@@ -1728,7 +1728,7 @@ fieldset.field legend { margin-bottom: 0.6rem; padding: 0; font-size: 0.875rem; 
 /* Where we tutor */
 .where-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 1.25rem;
 }
 .where-card {
@@ -1740,8 +1740,20 @@ fieldset.field legend { margin-bottom: 0.6rem; padding: 0; font-size: 0.875rem; 
 .where-card .pillar-icon { margin-bottom: 1.5rem; }
 .where-card .card-title { margin-bottom: 0.5rem; }
 .where-card .card-text { max-width: 24rem; }
-/* tags sit along the bottom, level across both cards */
+/* tags sit along the bottom, level across all cards */
 .where-card .tags { margin-top: auto; padding-top: 2rem; }
+/* office address sits just above its tags, at the bottom of the card */
+.where-address {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin-top: auto;
+  padding-top: 2rem;
+  font-style: normal;
+  line-height: 1.5;
+}
+.where-address .icon { flex: none; margin-top: 0.2em; color: var(--orange); }
+.where-card .where-address + .tags { margin-top: 0.75rem; padding-top: 0; }
 
 /* =========================================================
    Responsive
