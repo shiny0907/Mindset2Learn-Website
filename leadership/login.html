@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leadership sign in | Mindset2Learn Tutoring</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#F6F5EF">
+  <link rel="icon" href="/assets/images/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" href="/assets/images/favicon-192.png" sizes="192x192">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/leadership.css">
+</head>
+<body class="lead-auth">
+  <main class="lead-auth-main">
+    <a class="logo lead-auth-logo" href="/" aria-label="Mindset2Learn home">
+      <img class="logo-mark" src="/assets/images/logo-icon.png" alt="" width="200" height="255">
+      <img class="logo-word" src="/assets/images/logo-wordmark.png" alt="" width="1376" height="155">
+    </a>
+
+    <div class="card lead-auth-card">
+      <!-- Sign in -->
+      <section data-view="signin">
+        <p class="eyebrow">Leadership</p>
+        <h1 class="lead-auth-title">Sign in</h1>
+        <form class="lead-form" data-signin novalidate>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="username" placeholder="you@gmail.com" required>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+          <p class="form-status lead-status" data-status role="status" aria-live="polite"></p>
+        </form>
+        <button type="button" class="lead-link" data-show="forgot">Forgot your password?</button>
+      </section>
+
+      <!-- Forgot password -->
+      <section data-view="forgot" hidden>
+        <p class="eyebrow">Leadership</p>
+        <h1 class="lead-auth-title">Reset your password</h1>
+        <p class="lead-auth-sub">Enter your email and we’ll send you a link to choose a new password.</p>
+        <form class="lead-form" data-forgot novalidate>
+          <div class="field">
+            <label for="reset-email">Email</label>
+            <input id="reset-email" name="email" type="email" autocomplete="username" placeholder="you@gmail.com" required>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Send reset link</button>
+          <p class="form-status lead-status" data-status role="status" aria-live="polite"></p>
+        </form>
+        <button type="button" class="lead-link" data-show="signin">Back to sign in</button>
+      </section>
+    </div>
+
+    <a class="lead-back" href="/">← Back to mindset2learn.com</a>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+  <script src="/js/leadership/config.js"></script>
+  <script src="/js/leadership/auth.js"></script>
+  <script src="/js/leadership/login.js"></script>
+</body>
+</html>

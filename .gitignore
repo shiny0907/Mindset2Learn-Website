@@ -1,0 +1,6 @@
+# Never commit secrets (Supabase secret / service_role key, passwords, etc.)
+.env
+.env.*
+*.local
+supabase/.temp/
+supabase/.branches/

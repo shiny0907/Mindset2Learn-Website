@@ -1,0 +1,89 @@
+# Leadership area: Supabase setup
+
+The leadership area (`/leadership`) uses Supabase for sign-in and data.
+Everything private is protected by Row Level Security (RLS) in the database.
+The pages themselves are public files, so they never contain secrets.
+
+**Never commit the secret key / `service_role` key.** Only the *publishable*
+(anon) key goes in `js/leadership/config.js`.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `migrations/001_leaders.sql` | Leaders allow-list table, `is_leader()` check, RLS policy |
+| `setup/add-leader.sql` | Template for giving someone access (don't save real emails in it) |
+| `../js/leadership/config.js` | Project URL + publishable key (safe to commit) |
+
+Migrations are run by hand, in order, in **SQL Editor → New query → Run**.
+
+## One-time setup
+
+### 1. Create the project
+1. Go to <https://supabase.com> → **Start your project** → sign in (GitHub is easiest).
+2. **New project**:
+   - Organization: your personal one (Free plan)
+   - Name: `mindset2learn`
+   - Database password: click **Generate a password** and save it in your password manager. You rarely need it. Don't put it in this repo.
+   - Region: **East US (North Virginia)**
+3. **Create new project** and wait ~2 minutes for it to finish.
+
+### 2. Create the tables
+1. Left sidebar → **SQL Editor** → **New query**.
+2. Paste all of `migrations/001_leaders.sql` → **Run**.
+3. You should see *Success. No rows returned*.
+
+### 3. Lock down sign-in
+1. **Authentication** → **Sign In / Providers**.
+2. Turn **Allow new users to sign up** OFF → **Save**.
+3. Open the **Email** provider. Keep it enabled. If there's a **Minimum password length** setting, set it to `10` → **Save**.
+
+### 4. Tell Supabase where the site lives
+1. **Authentication** → **URL Configuration**.
+2. **Site URL**: `https://mindset2learn.com/leadership/set-password` → **Save**.
+   (Invite emails always send people here.)
+3. **Redirect URLs** → **Add URL**, add both:
+   - `https://mindset2learn.com/leadership/set-password`
+   - `http://localhost:3000/leadership/set-password` (for testing on your PC)
+
+### 5. Connect the website
+1. **Project Settings** (gear icon) → **API Keys**.
+   Copy the **Publishable key** (starts with `sb_publishable_`).
+   If you only see *Legacy API keys*, copy the **anon public** one.
+   **Do not copy the secret / service_role key.**
+2. **Project Settings** → **Data API** (or the **Connect** button at the top).
+   Copy the **Project URL** (`https://xxxxxxxx.supabase.co`).
+3. Paste both into `js/leadership/config.js`.
+
+### 6. Create your own account (for testing; no email needed)
+1. **Authentication** → **Users** → **Add user** → **Create new user**.
+2. Your email + a password (10+ characters), tick **Auto Confirm User** → **Create user**.
+3. **SQL Editor** → **New query** → paste `setup/add-leader.sql`, put in your
+   name and email → **Run**. The last result should list you.
+
+### 7. Invite the other leaders (after the pages are live on the site)
+1. **Authentication** → **Users** → **Add user** → **Send invitation** → their email.
+2. Right away, run `setup/add-leader.sql` for them (name + email).
+3. They click **Accept the invite** in the email, choose a password, and land in the leadership area.
+
+Invite links only work once and expire. If one expires, delete the user in
+**Authentication → Users** and invite them again (then re-run step 2).
+
+## Test on your PC
+
+1. In VS Code: **Terminal** → **New Terminal**, then run:
+   ```
+   npx serve .
+   ```
+2. Open <http://localhost:3000/leadership/login>.
+
+## Removing someone's access
+SQL Editor:
+```sql
+delete from public.leaders where lower(email) = lower('their.email@gmail.com');
+```
+Then delete them in **Authentication → Users** as well.
+
+## Free-plan notes
+- The project **pauses after ~7 days with no activity**. Open the Supabase dashboard and click **Restore**.
+- Supabase's built-in email only sends a few emails per hour. That's fine for invites and occasional resets.
