@@ -30,17 +30,27 @@
     return;
   }
 
-  if (initialHash.get('type') === 'invite') {
-    document.querySelector('[data-title]').textContent = 'Welcome! Set your password';
-    document.querySelector('[data-sub]').textContent = `You’ll use this with ${session.user.email} to sign in. Use at least ${MIN_PASSWORD} characters.`;
+  // New invitees also tell us their name (the leaders list starts with a placeholder)
+  const isInvite = initialHash.get('type') === 'invite';
+  const nameField = document.querySelector('[data-name-field]');
+  if (isInvite) {
+    document.querySelector('[data-title]').textContent = 'Welcome! Set up your account';
+    document.querySelector('[data-sub]').textContent = `You’ll sign in with ${session.user.email}. Choose a password with at least ${MIN_PASSWORD} characters.`;
+    nameField.hidden = false;
   }
   form.querySelector('[data-username]').value = session.user.email;
   show('form');
-  form.password.focus();
+  (isInvite ? form.full_name : form.password).focus();
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const password = form.password.value;
+    const fullName = form.full_name.value.trim().replace(/\s+/g, ' ');
+    if (isInvite && fullName.length < 2) {
+      setStatus(status, 'Enter your full name.', 'error');
+      form.full_name.focus();
+      return;
+    }
     if (password.length < MIN_PASSWORD) {
       setStatus(status, `Use at least ${MIN_PASSWORD} characters.`, 'error');
       form.password.focus();
@@ -66,6 +76,11 @@
         submit.disabled = true; // signed out now, so saving again would fail
         setStatus(status, 'Password saved, but this account doesn’t have leadership access yet. Ask another leader to add you.', 'error');
         return;
+      }
+      if (isInvite) {
+        // Not fatal if it fails: the password is already saved, and the
+        // placeholder name can be fixed later
+        await client.from('leaders').update({ full_name: fullName }).eq('user_id', session.user.id);
       }
       setBusy(submit, 'Password saved ✓');
       setTimeout(() => location.replace(PATHS.home), 800);

@@ -12,7 +12,8 @@ The pages themselves are public files, so they never contain secrets.
 | File | What it is |
 |---|---|
 | `migrations/001_leaders.sql` | Leaders allow-list table, `is_leader()` check, RLS policy |
-| `setup/add-leader.sql` | Template for giving someone access (don't save real emails in it) |
+| `migrations/002_auto_add_invited_leaders.sql` | Invited users join the leaders list automatically; leaders can edit their own name |
+| `setup/add-leader.sql` | Only for accounts made with "Create new user" (don't save real emails in it) |
 | `../js/leadership/config.js` | Project URL + publishable key (safe to commit) |
 
 Migrations are run by hand, in order, in **SQL Editor → New query → Run**.
@@ -61,13 +62,19 @@ Migrations are run by hand, in order, in **SQL Editor → New query → Run**.
 3. **SQL Editor** → **New query** → paste `setup/add-leader.sql`, put in your
    name and email → **Run**. The last result should list you.
 
-### 7. Invite the other leaders (after the pages are live on the site)
+### 7. Invite the other leaders
+(Needs `migrations/002_auto_add_invited_leaders.sql` to have been run once.)
+
 1. **Authentication** → **Users** → **Add user** → **Send invitation** → their email.
-2. Right away, run `setup/add-leader.sql` for them (name + email).
-3. They click **Accept the invite** in the email, choose a password, and land in the leadership area.
+2. That's it. They click **Accept the invite** in the email, type their name,
+   choose a password, and land in the leadership area. Invited people are
+   added to the leaders list automatically.
 
 Invite links only work once and expire. If one expires, delete the user in
-**Authentication → Users** and invite them again (then re-run step 2).
+**Authentication → Users** and invite them again.
+
+`setup/add-leader.sql` is only needed for accounts made with **Create new user**
+instead of an invite.
 
 ## Test on your PC
 
@@ -78,11 +85,8 @@ Invite links only work once and expire. If one expires, delete the user in
 2. Open <http://localhost:3000/leadership/login>.
 
 ## Removing someone's access
-SQL Editor:
-```sql
-delete from public.leaders where lower(email) = lower('their.email@gmail.com');
-```
-Then delete them in **Authentication → Users** as well.
+**Authentication → Users** → the person's row → **⋮** → **Delete user**.
+Their leaders-list entry is deleted with them, so they lose access right away.
 
 ## Free-plan notes
 - The project **pauses after ~7 days with no activity**. Open the Supabase dashboard and click **Restore**.
