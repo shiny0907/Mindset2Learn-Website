@@ -6,7 +6,7 @@
   const { configured, PATHS, getSession, getLeader, signOut, client } = window.M2L;
 
   const ICONS = {
-    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9"/>',
+    home: '<rect x="3" y="3" width="7.5" height="9" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="5" rx="1.5"/><rect x="13.5" y="11" width="7.5" height="10" rx="1.5"/><rect x="3" y="15" width="7.5" height="6" rx="1.5"/>',
     map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
     applications: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
     appointments: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',
@@ -18,7 +18,7 @@
   const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 
   const NAV = [
-    { id: 'home', label: 'Home', href: '/leadership/' },
+    { id: 'home', label: 'Dashboard', href: '/leadership/' },
     { id: 'map', label: 'Tutor Map', href: '/leadership/map' },
     { id: 'applications', label: 'Applications', href: '/leadership/applications' },
     { id: 'appointments', label: 'Appointments', soon: true },
@@ -44,7 +44,7 @@
     side.id = 'lead-side';
     side.innerHTML = `
       <div class="lead-side-top">
-        <a class="logo lead-side-logo" href="/leadership/" aria-label="Leadership home">
+        <a class="logo lead-side-logo" href="/leadership/" aria-label="Leadership dashboard">
           <img class="logo-mark" src="/assets/images/logo-icon.png" alt="" width="200" height="255">
           <img class="logo-word" src="/assets/images/logo-wordmark.png" alt="" width="1376" height="155">
         </a>
@@ -84,7 +84,7 @@
     bar.className = 'lead-topbar';
     bar.innerHTML = `
       <button type="button" class="lead-side-toggle" data-side-open aria-controls="lead-side" aria-label="Open menu">${icon('menu')}</button>
-      <a class="logo" href="/leadership/" aria-label="Leadership home">
+      <a class="logo" href="/leadership/" aria-label="Leadership dashboard">
         <img class="logo-mark" src="/assets/images/logo-icon.png" alt="" width="200" height="255">
         <img class="logo-word" src="/assets/images/logo-wordmark.png" alt="" width="1376" height="155">
       </a>`;

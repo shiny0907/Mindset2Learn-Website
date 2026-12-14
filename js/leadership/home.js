@@ -9,6 +9,9 @@
   const timeOfDay = hour >= 5 && hour < 12 ? 'morning' : hour >= 12 && hour < 17 ? 'afternoon' : 'evening';
   document.querySelector('[data-greeting]').textContent = `Good ${timeOfDay}, ${leader.full_name.split(' ')[0]}`;
 
+  growth(); // the graph (and the Clients/Tutors boxes) load on their own, alongside the team list
+  newApplications();
+
   // Leadership team list. Also a live check that RLS lets leaders read data.
   const list = document.querySelector('[data-team]');
   const load = (columns) => client.from('leaders').select(columns).order('full_name');
@@ -32,7 +35,105 @@
     text.append(span('lead-team-name', person.full_name));
     if (person.role) text.append(span('lead-team-role', person.role));
     who.append(window.M2L_APP.avatar(person.full_name || person.email), text);
-    li.append(who, span('lead-team-email', person.email));
+    const mail = document.createElement('a');
+    mail.className = 'lead-team-email';
+    mail.href = `mailto:${person.email}`;
+    mail.textContent = person.email;
+    mail.title = `Email ${person.full_name}`;
+    li.append(who, mail);
     list.append(li);
   });
+
+  // ---------- Tutors & clients graph ----------
+  async function growth() {
+    const host = document.querySelector('[data-chart]');
+    const note = document.querySelector('[data-chart-note]');
+    const { data, error } = await client
+      .from('headcounts')
+      .select('day, tutors, clients')
+      .order('day');
+
+    let rows = error ? [] : data;
+    glanceCounts(rows);
+    // Until there are 2 real days to connect, show made-up example numbers (and say so)
+    if (rows.length < 2) {
+      note.hidden = false;
+      note.textContent = error && error.code === '42P01'
+        ? 'Example data. Real numbers appear once the daily count is set up.'
+        : rows.length === 1
+          ? `Example data. Counting started ${new Date(`${rows[0].day}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}; the real graph appears tomorrow.`
+          : 'Example data. Real numbers appear once the daily count is set up.';
+      rows = exampleRows();
+    }
+
+    const chart = window.M2L_GROWTH.mount(host, rows);
+    const buttons = [...document.querySelectorAll('[data-range]')];
+    const last = rows[rows.length - 1];
+
+    const showRange = (btn) => {
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      const value = btn.dataset.range;
+      const shown = chart.setRange(value === 'all' ? 'all' : Number(value));
+      const first = shown[0];
+      ['tutors', 'clients'].forEach((key) => {
+        document.querySelector(`[data-now="${key}"]`).textContent = last[key];
+        const diff = last[key] - first[key];
+        const el = document.querySelector(`[data-change="${key}"]`);
+        el.textContent = diff > 0 ? `+${diff}` : diff < 0 ? `−${Math.abs(diff)}` : '±0';
+        el.dataset.dir = diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat';
+        el.title = `Change over ${btn.textContent === 'All' ? 'all time' : `the last ${btn.textContent}`}`;
+      });
+    };
+    buttons.forEach((b) => b.addEventListener('click', () => showRange(b)));
+    showRange(buttons.find((b) => b.getAttribute('aria-pressed') === 'true') || buttons[0]);
+  }
+
+  // A year and a bit of believable, made-up daily numbers (shown only as an example)
+  function exampleRows() {
+    const out = [];
+    const days = 420;
+    const today = new Date();
+    for (let i = days; i >= 0; i--) {
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i, 12);
+      const p = (days - i) / days; // 0 → 1 over the period
+      const tutors = 16 + 22 * p + 2.2 * Math.sin(p * 9) + 1.2 * Math.sin(p * 23);
+      const clients = 19 + 25 * p ** 1.15 + 3 * Math.sin(p * 7 + 1) - 1.5 * Math.sin(p * 17);
+      out.push({ day: d.toISOString().slice(0, 10), tutors: Math.round(tutors), clients: Math.round(clients) });
+    }
+    return out;
+  }
+
+  // ---------- At a glance ----------
+  // (a function declaration, so it's ready before the team list finishes loading)
+  function setGlance(key, value, sub) {
+    document.querySelector(`[data-glance="${key}"]`).textContent = value;
+    document.querySelector(`[data-glance-sub="${key}"]`).textContent = sub;
+  }
+
+  // Applicants nobody has moved past "New" yet
+  async function newApplications() {
+    const { count, error } = await client
+      .from('applications')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'New');
+    if (error) { setGlance('apps', '–', 'Couldn’t load'); return; }
+    setGlance('apps', count.toLocaleString(), count ? 'Waiting for a reply →' : 'All caught up →');
+  }
+
+  // Today's clients and tutors, and the change since the end of last month (real numbers only)
+  function glanceCounts(rows) {
+    if (!rows.length) {
+      ['clients', 'tutors'].forEach((key) => setGlance(key, '–', 'Not counted yet'));
+      return;
+    }
+    const last = rows[rows.length - 1];
+    const monthStart = `${last.day.slice(0, 7)}-01`;
+    const before = [...rows].reverse().find((r) => r.day < monthStart); // last count of last month
+    const base = before || rows.find((r) => r.day >= monthStart);
+    ['clients', 'tutors'].forEach((key) => {
+      const diff = last[key] - base[key];
+      const sub = diff > 0 ? `+${diff} this month` : diff < 0 ? `−${Math.abs(diff)} this month` : 'No change this month';
+      setGlance(key, last[key].toLocaleString(), sub);
+    });
+  }
 })();

@@ -1677,8 +1677,6 @@ fieldset.field legend { margin-bottom: 0.6rem; padding: 0; font-size: 0.875rem; 
   padding: 0.35rem;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--orange) transparent; /* matches the site's orange scrollbar */
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--card);

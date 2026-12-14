@@ -16,8 +16,11 @@ The pages themselves are public files, so they never contain secrets.
 | `migrations/003_tutors.sql` | Tutors table for the Tutor Map + the secret-protected sheet sync |
 | `migrations/004_leader_roles.sql` | Job title (role) shown under each leader's name |
 | `migrations/005_applications.sql` | Tutor applications table, private `resumes` bucket, submit + email-alert functions |
+| `migrations/006_headcounts.sql` | Daily tutor + client counts for the Dashboard graph |
 | `apps-script/tutor-sync.gs` | Sheet → Supabase tutor sync (Apps Script) |
 | `apps-script/application-alerts.gs` | Emails leaders about new applications (Apps Script, same project) |
+| `apps-script/headcount.gs` | Counts tutors + clients once a day for the Dashboard graph (Apps Script, same project) |
+| `setup/backfill-headcounts.sql` | One-time: past counts (Sep–Dec 2026) for the Dashboard graph |
 | `setup/add-leader.sql` | Only for accounts made with "Create new user" (don't save real emails in it) |
 | `../js/leadership/config.js` | Project URL + publishable key (safe to commit) |
 
@@ -169,3 +172,22 @@ Their leaders-list entry is deleted with them, so they lose access right away.
 ## Free-plan notes
 - The project **pauses after ~7 days with no activity**. Open the Supabase dashboard and click **Restore**.
 - Supabase's built-in email only sends a few emails per hour. That's fine for invites and occasional resets.
+
+## Dashboard graph: tutors and clients over time (one-time)
+
+Once a day the sheet's Apps Script looks at the **Tutor Assignments** tab and
+saves two numbers: **clients** (rows with a name in the Client column) and
+**tutors** (different people in the Tutor column, i.e. tutors with clients).
+No names leave the sheet. The graph shows example data until two real days
+are saved.
+
+1. **SQL Editor** → run `migrations/006_headcounts.sql`.
+2. Open the tutor sheet → **Extensions** → **Apps Script** → **+** next to
+   Files → **Script** → name it `headcount` → paste
+   `apps-script/headcount.gs` → **Save**.
+3. Pick **setupHeadcount** in the function menu → **Run**. The log should say
+   *Saved today: N tutors, N clients.* From then on it runs every morning
+   around 6 AM.
+4. Once only: **SQL Editor** → run `setup/backfill-headcounts.sql`. It adds the
+   history from the old sheet's versions (Sep 22 → Dec 10, 2026) and never
+   overwrites a day that's already saved.
