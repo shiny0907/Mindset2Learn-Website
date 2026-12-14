@@ -105,8 +105,11 @@
 
   // ---------- At a glance ----------
   // (a function declaration, so it's ready before the team list finishes loading)
+  // value: a number (counts up from 0) or text such as '–'
   function setGlance(key, value, sub) {
-    document.querySelector(`[data-glance="${key}"]`).textContent = value;
+    const box = document.querySelector(`[data-glance="${key}"]`);
+    if (typeof value === 'number') window.M2L_APP.countUp(box, value);
+    else box.textContent = value;
     document.querySelector(`[data-glance-sub="${key}"]`).textContent = sub;
   }
 
@@ -117,7 +120,7 @@
       .select('id', { count: 'exact', head: true })
       .eq('status', 'New');
     if (error) { setGlance('apps', '–', 'Couldn’t load'); return; }
-    setGlance('apps', count.toLocaleString(), count ? 'Waiting for a reply →' : 'All caught up →');
+    setGlance('apps', count, count ? 'Waiting for a reply →' : 'All caught up →');
   }
 
   // Today's clients and tutors, and the change since the end of last month (real numbers only)
@@ -133,7 +136,7 @@
     ['clients', 'tutors'].forEach((key) => {
       const diff = last[key] - base[key];
       const sub = diff > 0 ? `+${diff} this month` : diff < 0 ? `−${Math.abs(diff)} this month` : 'No change this month';
-      setGlance(key, last[key].toLocaleString(), sub);
+      setGlance(key, last[key], sub);
     });
   }
 })();

@@ -94,11 +94,12 @@
     const total = data.length + past.total;
     const hired = count(HIRED) + past.hired;
     const rejected = count(REJECTED) + past.not_selected;
-    const set = (key, text) => { document.querySelector(`[data-stat="${key}"]`).textContent = text; };
-    set('total', total.toLocaleString());
-    set('progress', count(IN_PROGRESS).toLocaleString());
-    set('hired', hired.toLocaleString());
-    set('rejected', rejected.toLocaleString());
+    const { countUp } = window.M2L_APP;
+    const set = (key, n) => countUp(document.querySelector(`[data-stat="${key}"]`), n);
+    set('total', total);
+    set('progress', count(IN_PROGRESS));
+    set('hired', hired);
+    set('rejected', rejected);
 
     const weekAgo = Date.now() - 7 * 864e5;
     const thisWeek = data.filter((a) => new Date(a.created_at).getTime() > weekAgo).length;
@@ -106,8 +107,9 @@
     document.querySelector('[data-stat="total"]').closest('.lead-stat').title = past.total
       ? `Includes ${past.total} from the old Google Form`
       : '';
-    document.querySelector('[data-stat-sub="hired"]').textContent = `${pct(hired, total)}% of applicants`;
-    document.querySelector('[data-stat-sub="rejected"]').textContent = `${pct(rejected, total)}% of applicants`;
+    const ofApplicants = (n) => `${n}% of applicants`;
+    countUp(document.querySelector('[data-stat-sub="hired"]'), pct(hired, total), ofApplicants);
+    countUp(document.querySelector('[data-stat-sub="rejected"]'), pct(rejected, total), ofApplicants);
   }
 
   // ---------- Filter button: a menu of statuses to tick ----------

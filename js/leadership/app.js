@@ -162,5 +162,27 @@
     return { leader, session, client };
   }
 
-  window.M2L_APP = { start, avatar };
+  // Counts a number up (or down) to its new value, e.g. 0 → 42 when a page loads.
+  // format turns the number into text (default 1,234). Skipped for reduced motion.
+  const shown = new WeakMap(); // the number each element shows right now
+  const frames = new WeakMap();
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function countUp(el, to, format = (n) => n.toLocaleString()) {
+    if (!el) return;
+    const from = shown.get(el) || 0;
+    shown.set(el, to);
+    cancelAnimationFrame(frames.get(el));
+    if (calm.matches || from === to) { el.textContent = format(to); return; }
+    const ms = 900;
+    const t0 = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / ms);
+      const eased = 1 - (1 - t) ** 3; // fast start, soft landing
+      el.textContent = format(Math.round(from + (to - from) * eased));
+      if (t < 1) frames.set(el, requestAnimationFrame(step));
+    };
+    frames.set(el, requestAnimationFrame(step));
+  }
+
+  window.M2L_APP = { start, avatar, countUp };
 })();
