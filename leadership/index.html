@@ -6,6 +6,7 @@
   <title>Leadership | Mindset2Learn Tutoring</title>
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#FFFEF9">
+  <script>try{if(localStorage.getItem('m2l-sidebar')==='collapsed')document.documentElement.classList.add('side-collapsed')}catch(e){}</script>
   <link rel="icon" href="/assets/images/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" href="/assets/images/favicon-192.png" sizes="192x192">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,41 +16,27 @@
   <link rel="stylesheet" href="/css/leadership.css">
 </head>
 <body class="lead-app">
-  <header class="site-header lead-header">
-    <div class="container header-inner">
-      <a class="logo" href="/leadership/" aria-label="Leadership home">
-        <img class="logo-mark" src="/assets/images/logo-icon.png" alt="" width="200" height="255">
-        <img class="logo-word" src="/assets/images/logo-wordmark.png" alt="" width="1376" height="155">
-      </a>
-      <div class="lead-header-user" data-user hidden>
-        <span class="lead-header-name" data-user-name></span>
-        <button type="button" class="btn btn-secondary lead-signout" data-signout>Sign out</button>
-      </div>
-    </div>
-  </header>
-
   <!-- Shown until the session and leader check finish -->
   <p class="lead-loading" data-loading>Loading…</p>
 
   <main class="lead-main" data-app hidden>
-    <div class="container">
-      <header class="lead-page-head">
-        <p class="eyebrow">Leadership</p>
-        <h1 class="page-title" data-greeting>Welcome</h1>
-        <p class="section-sub">This is the private leadership area. New tools will show up here as we build them.</p>
-      </header>
+    <header class="lead-page-head">
+      <p class="eyebrow">Leadership</p>
+      <h1 class="page-title" data-greeting>Welcome</h1>
+      <p class="section-sub">This is the private leadership area. Pick a tool from the sidebar.</p>
+    </header>
 
-      <section class="card lead-panel" aria-labelledby="team-title">
-        <h2 class="lead-panel-title" id="team-title">Leadership team</h2>
-        <p class="lead-panel-sub">Everyone with access to this area.</p>
-        <ul class="lead-team" data-team></ul>
-      </section>
-    </div>
+    <section class="card lead-panel" aria-labelledby="team-title">
+      <h2 class="lead-panel-title" id="team-title">Leadership team</h2>
+      <p class="lead-panel-sub">Everyone with access to this area.</p>
+      <ul class="lead-team" data-team></ul>
+    </section>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
   <script src="/js/leadership/config.js"></script>
   <script src="/js/leadership/auth.js"></script>
+  <script src="/js/leadership/app.js"></script>
   <script src="/js/leadership/home.js"></script>
 </body>
 </html>

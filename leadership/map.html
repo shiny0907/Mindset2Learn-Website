@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tutor Map | Mindset2Learn Leadership</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFFEF9">
+  <script>try{if(localStorage.getItem('m2l-sidebar')==='collapsed')document.documentElement.classList.add('side-collapsed')}catch(e){}</script>
+  <link rel="icon" href="/assets/images/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" href="/assets/images/favicon-192.png" sizes="192x192">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/leadership.css">
+</head>
+<body class="lead-app">
+  <p class="lead-loading" data-loading>Loading…</p>
+
+  <main class="lead-main" data-app hidden>
+    <header class="lead-page-head lead-page-head--tight">
+      <h1 class="page-title">Tutor Map</h1>
+      <p class="section-sub">Where our tutors live, and the office. Click a name below to find them on the map.</p>
+    </header>
+
+    <div class="lead-map-wrap">
+      <div class="lead-map" id="tutor-map" role="region" aria-label="Map of tutors"></div>
+      <p class="lead-map-msg" data-map-msg hidden></p>
+    </div>
+
+    <section class="lead-tutors" aria-labelledby="tutors-title">
+      <div class="lead-tutors-head">
+        <h2 class="lead-panel-title" id="tutors-title">Tutors</h2>
+        <span class="lead-count" data-count></span>
+      </div>
+      <ul class="lead-tutor-list" data-tutors></ul>
+      <p class="lead-unplaced" data-unplaced hidden></p>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+  <script src="/js/leadership/config.js"></script>
+  <script src="/js/leadership/auth.js"></script>
+  <script src="/js/leadership/app.js"></script>
+  <script src="/js/leadership/map.js"></script>
+</body>
+</html>

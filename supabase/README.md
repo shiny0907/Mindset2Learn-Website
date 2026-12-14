@@ -76,13 +76,51 @@ Invite links only work once and expire. If one expires, delete the user in
 `setup/add-leader.sql` is only needed for accounts made with **Create new user**
 instead of an invite.
 
+## Tutor Map: Google Sheet sync (one-time)
+
+The map reads the `tutors` table. The **Tutor Contacts** tab of the
+"Mindset2Learn-Tutor-Assignments" Google Sheet fills it through an Apps Script.
+Edit tutors in the sheet as usual; the map follows within seconds.
+Tutors with no address (or one Google can't find) are listed under the map
+instead of pinned. An optional **Zone** column in that tab colours the pins.
+
+1. **SQL Editor** → run `migrations/003_tutors.sql`.
+2. **SQL Editor** → run this to create the sync secret. Copy the value it
+   shows; you'll paste it into the script in step 4. (Running it again makes
+   a new secret and the old one stops working.)
+   ```sql
+   with s as (select encode(extensions.gen_random_bytes(24), 'hex') as secret),
+   ins as (
+     insert into private.sync_secrets (name, secret_hash)
+     select 'tutor_sheet', encode(extensions.digest(secret, 'sha256'), 'hex') from s
+     on conflict (name) do update set secret_hash = excluded.secret_hash
+     returning 1
+   )
+   select secret as copy_this_into_apps_script from s, ins;
+   ```
+3. Open the Google Sheet → **Extensions** → **Apps Script**. Delete what's in
+   `Code.gs`, paste all of `apps-script/tutor-sync.gs`, and click **Save**.
+4. In Apps Script: **Project Settings** (gear) → **Script properties** →
+   **Add script property**, three times:
+   - `SUPABASE_URL` = `https://msirwxlnrcyhnsxkyses.supabase.co`
+   - `SUPABASE_KEY` = the publishable key (same as `js/leadership/config.js`)
+   - `SYNC_SECRET` = the secret from step 2
+
+   → **Save script properties**.
+5. Back in the **Editor**, pick `setup` in the function dropdown → **Run**.
+   Google asks for permission the first time (it's your own script):
+   **Review permissions** → your account → **Advanced** → **Go to … (unsafe)**
+   → **Allow**. The log should end with `Synced 11 tutors.`
+
 ## Test on your PC
 
 1. In VS Code: **Terminal** → **New Terminal**, then run:
    ```
-   npx serve .
+   npx.cmd serve .
    ```
-2. Open <http://localhost:3000/leadership/login>.
+2. Open <http://localhost:3000/leadership/login> (or the port it prints).
+   VS Code's **Live Server** doesn't work here: it can't open addresses
+   without `.html`, like `/leadership/login`.
 
 ## Removing someone's access
 **Authentication → Users** → the person's row → **⋮** → **Delete user**.
