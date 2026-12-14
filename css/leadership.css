@@ -131,17 +131,37 @@ a.lead-nav-item:hover, button.lead-nav-item:hover { background: var(--bg-gray-da
   margin-top: auto;
   display: grid;
   gap: 0.25rem;
-  padding-top: 1rem;
+}
+/* Signed-in person: letter avatar, name, role */
+.lead-profile {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+  margin-top: 0.75rem;
+  padding: 1rem 0.35rem 0;
   border-top: 1px solid var(--line);
 }
-.lead-side-name {
-  padding: 0 0.85rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.875rem;
-  color: var(--muted);
+.lead-profile-text { display: grid; min-width: 0; line-height: 1.3; }
+.lead-profile-name,
+.lead-profile-role { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lead-profile-name { font-size: 0.9375rem; font-weight: 600; color: var(--ink); }
+.lead-profile-role { font-size: 0.8125rem; color: var(--muted); }
+.lead-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1;
 }
+.avatar-orange { background: var(--orange); color: #fff; }
+.avatar-yellow { background: var(--yellow); color: var(--ink); }
+.avatar-ink { background: var(--ink); color: #fff; }
+.avatar-peach { background: var(--peach-dark); color: var(--orange-dark); }
 .lead-signout { font-weight: 500; color: var(--muted); }
 .lead-signout:hover { color: var(--ink); }
 
@@ -149,7 +169,8 @@ a.lead-nav-item:hover, button.lead-nav-item:hover { background: var(--bg-gray-da
 html.side-collapsed .lead-side-top { flex-direction: column; padding-left: 0; }
 html.side-collapsed .lead-side-logo .logo-word,
 html.side-collapsed .lead-nav-label,
-html.side-collapsed .lead-side-name { display: none; }
+html.side-collapsed .lead-profile-text { display: none; }
+html.side-collapsed .lead-profile { justify-content: center; padding-inline: 0; }
 html.side-collapsed .lead-nav-item { justify-content: center; padding-inline: 0; }
 html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
 
@@ -197,7 +218,8 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
   html.side-collapsed .lead-side-top { flex-direction: row; padding-left: 0.35rem; }
   html.side-collapsed .lead-side-logo .logo-word,
   html.side-collapsed .lead-nav-label,
-  html.side-collapsed .lead-side-name { display: revert; }
+  html.side-collapsed .lead-profile-text { display: grid; }
+  html.side-collapsed .lead-profile { justify-content: flex-start; padding-inline: 0.35rem; }
   html.side-collapsed .lead-nav-item { justify-content: flex-start; padding-inline: 0.85rem; }
   html.side-collapsed .lead-side-toggle .icon { transform: none; }
   .lead-scrim {
@@ -232,7 +254,11 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
   padding-block: 0.85rem;
   border-bottom: 1px solid var(--line);
 }
+.lead-team li { align-items: center; }
+.lead-team-who { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.lead-team-text { display: grid; line-height: 1.3; }
 .lead-team-name { font-weight: 600; }
+.lead-team-role { color: var(--muted); font-size: 0.875rem; }
 .lead-team-email { color: var(--muted); font-size: 0.9375rem; overflow-wrap: anywhere; }
 .lead-team-empty { color: var(--muted); }
 

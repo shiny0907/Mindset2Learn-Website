@@ -13,6 +13,7 @@ The pages themselves are public files, so they never contain secrets.
 |---|---|
 | `migrations/001_leaders.sql` | Leaders allow-list table, `is_leader()` check, RLS policy |
 | `migrations/002_auto_add_invited_leaders.sql` | Invited users join the leaders list automatically; leaders can edit their own name |
+| `migrations/004_leader_roles.sql` | Job title (role) shown under each leader's name |
 | `setup/add-leader.sql` | Only for accounts made with "Create new user" (don't save real emails in it) |
 | `../js/leadership/config.js` | Project URL + publishable key (safe to commit) |
 
@@ -71,7 +72,7 @@ set up. Until then, create their accounts yourself:
    their email + a temporary password (10+ characters), tick
    **Auto Confirm User** → **Create user**.
 2. **SQL Editor** → **New query** → paste `setup/add-leader.sql`, put in their
-   name and email → **Run**.
+   name, job title and email → **Run**.
 3. Send them the login link (mindset2learn.com/leadership/login), their email,
    and the temporary password. They change it under **Account** in the sidebar.
 

@@ -50,11 +50,14 @@
   // The signed-in user's row in `leaders`, or null if they aren't a leader.
   async function getLeader(session) {
     if (!client || !session) return null;
-    const { data, error } = await client
+    const query = (columns) => client
       .from('leaders')
-      .select('user_id, full_name, email')
+      .select(columns)
       .eq('user_id', session.user.id)
       .maybeSingle();
+    let { data, error } = await query('user_id, full_name, email, role');
+    // Before migration 004 there's no role column: load without it
+    if (error && error.code === '42703') ({ data, error } = await query('user_id, full_name, email'));
     if (error) throw error;
     return data;
   }

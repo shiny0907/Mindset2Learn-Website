@@ -24,6 +24,20 @@
     { id: 'appointments', label: 'Appointments', soon: true },
   ];
 
+  // Letter avatar (like Google's): first letter of the name on a color
+  // from the site's palette. The same name always gets the same color.
+  const AVATAR_COLORS = ['avatar-orange', 'avatar-yellow', 'avatar-ink', 'avatar-peach'];
+  function avatar(name) {
+    const text = String(name || '?').trim();
+    let hash = 0;
+    for (const ch of text.toLowerCase()) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
+    const el = document.createElement('span');
+    el.className = `lead-avatar ${AVATAR_COLORS[hash % AVATAR_COLORS.length]}`;
+    el.setAttribute('aria-hidden', 'true');
+    el.textContent = (text[0] || '?').toUpperCase();
+    return el;
+  }
+
   const STORE = 'm2l-sidebar';
   const root = document.documentElement;
   const mobile = window.matchMedia('(max-width: 900px)');
@@ -49,11 +63,21 @@
         </ul>
       </nav>
       <div class="lead-side-user">
-        <span class="lead-side-name" data-user-name></span>
         <a class="lead-nav-item lead-signout${page === 'account' ? ' is-active' : ''}" href="/leadership/account" title="Your account"${page === 'account' ? ' aria-current="page"' : ''}>${icon('account')}<span class="lead-nav-label">Account</span></a>
         <button type="button" class="lead-nav-item lead-signout" data-signout title="Sign out">${icon('signout')}<span class="lead-nav-label">Sign out</span></button>
+      </div>
+      <div class="lead-profile">
+        <span class="lead-profile-text">
+          <span class="lead-profile-name" data-user-name></span>
+          <span class="lead-profile-role" data-user-role></span>
+        </span>
       </div>`;
+    const profile = side.querySelector('.lead-profile');
+    profile.prepend(avatar(leader.full_name || leader.email));
+    profile.title = leader.role ? `${leader.full_name} · ${leader.role}` : leader.full_name;
     side.querySelector('[data-user-name]').textContent = leader.full_name;
+    const role = side.querySelector('[data-user-role]');
+    if (leader.role) role.textContent = leader.role; else role.remove();
     side.querySelector('[data-signout]').addEventListener('click', signOut);
     return side;
   }
@@ -142,5 +166,5 @@
     return { leader, session, client };
   }
 
-  window.M2L_APP = { start };
+  window.M2L_APP = { start, avatar };
 })();
