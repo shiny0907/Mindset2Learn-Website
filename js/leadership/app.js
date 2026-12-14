@@ -24,15 +24,11 @@
     { id: 'appointments', label: 'Appointments', soon: true },
   ];
 
-  // Letter avatar (like Google's): first letter of the name on a color
-  // from the site's palette. The same name always gets the same color.
-  const AVATAR_COLORS = ['avatar-orange', 'avatar-yellow', 'avatar-ink', 'avatar-peach'];
+  // Letter avatar (like Google's): first letter of the name, in brand orange
   function avatar(name) {
     const text = String(name || '?').trim();
-    let hash = 0;
-    for (const ch of text.toLowerCase()) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
     const el = document.createElement('span');
-    el.className = `lead-avatar ${AVATAR_COLORS[hash % AVATAR_COLORS.length]}`;
+    el.className = 'lead-avatar';
     el.setAttribute('aria-hidden', 'true');
     el.textContent = (text[0] || '?').toUpperCase();
     return el;
@@ -65,12 +61,12 @@
       <div class="lead-side-user">
         <a class="lead-nav-item lead-signout${page === 'account' ? ' is-active' : ''}" href="/leadership/account" title="Your account"${page === 'account' ? ' aria-current="page"' : ''}>${icon('account')}<span class="lead-nav-label">Account</span></a>
         <button type="button" class="lead-nav-item lead-signout" data-signout title="Sign out">${icon('signout')}<span class="lead-nav-label">Sign out</span></button>
-      </div>
-      <div class="lead-profile">
-        <span class="lead-profile-text">
-          <span class="lead-profile-name" data-user-name></span>
-          <span class="lead-profile-role" data-user-role></span>
-        </span>
+        <div class="lead-profile">
+          <span class="lead-profile-text">
+            <span class="lead-profile-name" data-user-name></span>
+            <span class="lead-profile-role" data-user-role></span>
+          </span>
+        </div>
       </div>`;
     const profile = side.querySelector('.lead-profile');
     profile.prepend(avatar(leader.full_name || leader.email));

@@ -138,8 +138,8 @@ a.lead-nav-item:hover, button.lead-nav-item:hover { background: var(--bg-gray-da
   align-items: center;
   gap: 0.7rem;
   min-width: 0;
-  margin-top: 0.75rem;
-  padding: 1rem 0.35rem 0;
+  margin-top: 0.35rem;
+  padding: 0.75rem 0.35rem 0;
   border-top: 1px solid var(--line);
 }
 .lead-profile-text { display: grid; min-width: 0; line-height: 1.3; }
@@ -154,14 +154,12 @@ a.lead-nav-item:hover, button.lead-nav-item:hover { background: var(--bg-gray-da
   width: 2.5rem;
   height: 2.5rem;
   border-radius: 50%;
+  background: var(--orange);
+  color: #fff;
   font-size: 1.05rem;
   font-weight: 600;
   line-height: 1;
 }
-.avatar-orange { background: var(--orange); color: #fff; }
-.avatar-yellow { background: var(--yellow); color: var(--ink); }
-.avatar-ink { background: var(--ink); color: #fff; }
-.avatar-peach { background: var(--peach-dark); color: var(--orange-dark); }
 .lead-signout { font-weight: 500; color: var(--muted); }
 .lead-signout:hover { color: var(--ink); }
 
