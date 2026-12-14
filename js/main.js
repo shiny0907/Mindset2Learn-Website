@@ -1313,6 +1313,7 @@
     for (const c of field.querySelectorAll('input, select, textarea')) {
       if (c.validity.valueMissing) return [c, c.type === 'file' ? 'Please attach your resume.' : 'This field is required.'];
       if (c.validity.typeMismatch) return [c, 'Please enter a valid email address.'];
+      if (c.type === 'number' && !c.validity.valid) return [c, `Please enter a whole number from ${c.min} to ${c.max}.`];
       if (c.type === 'tel' && c.value && c.value.replace(/\D/g, '').length < 10) {
         return [c, 'Please enter a valid phone number.'];
       }
@@ -1537,6 +1538,101 @@
         });
     });
   });
+
+  /* ---------------------------------------------------------
+     Job application extras: availability week grid
+     One checkbox per day and hour (value like "Mon 3 PM" = 3–4 PM).
+     Mouse/pen: click, or press and drag to paint (dragging from an
+     orange box clears instead). Touch: tap boxes, so the page still
+     scrolls. Keyboard: Tab to a box, Space toggles it.
+     --------------------------------------------------------- */
+  const availGrid = document.querySelector('[data-avail-grid]');
+  if (availGrid) {
+    const DAYS = [['Mon', 'Monday'], ['Tue', 'Tuesday'], ['Wed', 'Wednesday'], ['Thu', 'Thursday'], ['Fri', 'Friday'], ['Sat', 'Saturday'], ['Sun', 'Sunday']];
+    const FIRST_HOUR = 8;  // 8 AM
+    const LAST_HOUR = 20;  // last box starts at 8 PM (ends 9 PM)
+    const hourText = (h) => `${h % 12 || 12} ${h < 12 || h === 24 ? 'AM' : 'PM'}`;
+    const make = (tag, cls, text) => {
+      const el = document.createElement(tag);
+      el.className = cls;
+      if (text) el.textContent = text;
+      return el;
+    };
+
+    availGrid.append(make('span', 'avail-head'));
+    DAYS.forEach(([short]) => availGrid.append(make('span', 'avail-head', short)));
+    for (let h = FIRST_HOUR; h <= LAST_HOUR; h++) {
+      availGrid.append(make('span', 'avail-time', hourText(h)));
+      DAYS.forEach(([short, long]) => {
+        const cell = make('label', 'avail-cell');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.name = 'availability';
+        input.value = `${short} ${hourText(h)}`;
+        input.setAttribute('aria-label', `${long} ${hourText(h)} to ${hourText(h + 1)}`);
+        cell.append(input, document.createElement('span'));
+        availGrid.append(cell);
+      });
+    }
+
+    const countEl = document.querySelector('[data-avail-count]');
+    const boxes = [...availGrid.querySelectorAll('input')];
+    const updateCount = () => {
+      const n = boxes.filter((b) => b.checked).length;
+      countEl.textContent = n ? `${n} hour${n === 1 ? '' : 's'} picked` : 'No hours picked yet';
+    };
+    // Re-checks the field (clears "pick at least one" once fixed) and the count
+    const changed = () => {
+      updateCount();
+      availGrid.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    availGrid.addEventListener('change', updateCount);
+
+    let painting = null;   // true = turning boxes on, false = off, null = not dragging
+    let lastPointer = '';
+    const boxAt = (x, y) => {
+      const el = document.elementFromPoint(x, y);
+      const cell = el && el.closest('.avail-cell');
+      return cell && availGrid.contains(cell) ? cell.querySelector('input') : null;
+    };
+    availGrid.addEventListener('pointerdown', (e) => {
+      lastPointer = e.pointerType;
+      if (e.pointerType === 'touch' || e.button !== 0) return;
+      const box = boxAt(e.clientX, e.clientY);
+      if (!box) return;
+      e.preventDefault(); // no text selection while dragging
+      painting = !box.checked;
+      box.checked = painting;
+      box.focus({ preventScroll: true });
+      updateCount();
+    });
+    availGrid.addEventListener('pointermove', (e) => {
+      if (painting === null) return;
+      const box = boxAt(e.clientX, e.clientY);
+      if (box && box.checked !== painting) {
+        box.checked = painting;
+        updateCount();
+      }
+    });
+    const stopPainting = () => {
+      if (painting === null) return;
+      painting = null;
+      changed();
+    };
+    window.addEventListener('pointerup', stopPainting);
+    window.addEventListener('pointercancel', stopPainting);
+    // Mouse clicks were already handled on pointerdown; stop the label from
+    // toggling the box back. Taps and the keyboard (Space) work normally.
+    availGrid.addEventListener('click', (e) => {
+      if (e.detail !== 0 && lastPointer && lastPointer !== 'touch' && e.target.closest('.avail-cell')) e.preventDefault();
+    });
+
+    document.querySelector('[data-avail-clear]').addEventListener('click', () => {
+      boxes.forEach((b) => { b.checked = false; });
+      changed();
+    });
+    availGrid.closest('form').addEventListener('reset', () => setTimeout(updateCount));
+  }
 
   /* ---------------------------------------------------------
      Job application extras: resume drop box

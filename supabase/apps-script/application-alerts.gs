@@ -77,15 +77,40 @@ function details_(a) {
     ['Applied', Utilities.formatDate(new Date(a.created_at), 'America/New_York', 'EEE, MMM d, yyyy h:mm a')],
     ['Email', a.email],
     ['Phone', a.phone],
-    ['Available', list(a.availability)],
-    ['Hours a week', a.hours_per_week || '—'],
-    ['Will drive', a.drive_time || '—'],
+    ['Available', availabilitySummary_(a.availability)],
+    ['Hours a week', a.hours_per_week ? a.hours_per_week + ' hrs' : '—'],
+    ['Will drive', a.drive_time === '0' ? 'Doesn’t drive' : a.drive_time ? a.drive_time + ' min' : '—'],
     ['Subjects', list(a.subjects)],
     ['Math grades', a.math_grades || '—'],
     ['Reading/writing grades', a.reading_grades || '—'],
     ['Heard about us', a.heard_from || '—'],
     ['Resume', a.resume_name || a.resume_path],
   ];
+}
+
+/** ["Mon 3 PM", "Mon 4 PM", "Sat 9 AM"] → "Mon 3 PM–5 PM; Sat 9 AM–10 AM (3 hrs/week)" */
+function availabilitySummary_(slots) {
+  const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const hourText = (h) => (h % 12 || 12) + (h < 12 || h === 24 ? ' AM' : ' PM');
+  const byDay = {};
+  (slots || []).forEach((slot) => {
+    const m = /^(\w{3}) (\d{1,2}) (AM|PM)$/.exec(slot);
+    if (!m) return;
+    const h = (Number(m[2]) % 12) + (m[3] === 'PM' ? 12 : 0);
+    (byDay[m[1]] = byDay[m[1]] || []).push(h);
+  });
+  const days = DAYS.filter((d) => byDay[d]).map((d) => {
+    const hours = Array.from(new Set(byDay[d])).sort((x, y) => x - y);
+    const ranges = [];
+    let start = hours[0];
+    for (let i = 1; i <= hours.length; i++) {
+      if (hours[i] === hours[i - 1] + 1) continue;
+      ranges.push(hourText(start) + '–' + hourText(hours[i - 1] + 1));
+      start = hours[i];
+    }
+    return d + ' ' + ranges.join(', ');
+  });
+  return days.length ? days.join('; ') + ' (' + (slots || []).length + ' hrs/week)' : '—';
 }
 
 function emailHtml_(a, name) {

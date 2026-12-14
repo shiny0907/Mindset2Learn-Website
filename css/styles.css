@@ -1611,11 +1611,40 @@ fieldset.field legend { margin-bottom: 0.6rem; padding: 0; font-size: 0.875rem; 
 
 /* Application form: full-width dropdowns (hours, driving, how you heard) */
 .field select.select-full { width: 100%; }
+/* Number boxes (hours a week): no up/down arrows, same look as the other fields */
+.field input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+.field input[type="number"]::-webkit-inner-spin-button,
+.field input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
-/* Availability: one row of time chips per day */
-.avail { display: grid; gap: 0.5rem; }
-.avail-row { display: grid; grid-template-columns: 2.5rem 1fr; align-items: center; gap: 0.75rem; }
-.avail-day { font-size: 0.875rem; font-weight: 600; color: var(--muted); }
+/* Availability: a week grid, one box per day and hour (click or drag) */
+.avail-grid {
+  display: grid;
+  grid-template-columns: 3.25rem repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.avail-head { padding-bottom: 0.25rem; font-size: 0.8125rem; font-weight: 600; text-align: center; color: var(--muted); }
+.avail-time { align-self: center; padding-right: 0.5rem; font-size: 0.75rem; text-align: right; white-space: nowrap; color: var(--muted); }
+.field .avail-cell { position: relative; display: block; font-weight: 400; cursor: pointer; touch-action: manipulation; }
+.avail-cell input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.avail-cell span {
+  display: block;
+  height: 1.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  transition: background-color var(--dur), border-color var(--dur);
+}
+.avail-cell:hover span { background: var(--yellow-soft); }
+.avail-cell input:checked + span { border-color: var(--orange); background: var(--orange); }
+.avail-cell:hover input:checked + span { border-color: var(--orange-dark); background: var(--orange-dark); }
+.avail-cell input:focus-visible + span { outline: 2px solid var(--orange); outline-offset: 2px; }
+.field.has-error .avail-cell span { border-color: var(--error); }
+.avail-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.6rem; }
+.avail-count { font-size: 0.875rem; color: var(--muted); }
+.avail-clear { padding: 0; border: 0; background: none; font: inherit; font-size: 0.875rem; font-weight: 500; color: var(--orange); cursor: pointer; transition: color var(--dur); }
+.avail-clear:hover { color: var(--orange-dark); }
 
 /* Resume upload: the file input covers the whole box, so click and drop both work */
 .field .dropzone {

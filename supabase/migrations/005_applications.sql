@@ -27,7 +27,7 @@ create table if not exists public.applications (
   subjects        text[] not null default '{}',
   math_grades     text,
   reading_grades  text,
-  availability    text[] not null default '{}',
+  availability    text[] not null default '{}',  -- one entry per free hour, e.g. 'Mon 3 PM' = 3–4 PM
   hours_per_week  text,
   drive_time      text,
   heard_from      text,
@@ -130,7 +130,7 @@ declare
   );
   v_avail text[] := (
     select coalesce(array_agg(left(trim(x), 40)), '{}')
-    from (select jsonb_array_elements_text(case when jsonb_typeof(p->'availability') = 'array' then p->'availability' else '[]' end) as x limit 40) s
+    from (select jsonb_array_elements_text(case when jsonb_typeof(p->'availability') = 'array' then p->'availability' else '[]' end) as x limit 200) s
     where trim(x) <> ''
   );
 begin
@@ -150,7 +150,7 @@ begin
     raise exception 'Please enter a valid phone number.' using errcode = '22023';
   end if;
   if cardinality(v_avail) = 0 then
-    raise exception 'Please pick at least one time you''re available.' using errcode = '22023';
+    raise exception 'Please pick at least one hour you''re available.' using errcode = '22023';
   end if;
 
   -- The resume has to be a real uploaded file that isn't attached yet
