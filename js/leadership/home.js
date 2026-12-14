@@ -35,12 +35,7 @@
     text.append(span('lead-team-name', person.full_name));
     if (person.role) text.append(span('lead-team-role', person.role));
     who.append(window.M2L_APP.avatar(person.full_name || person.email), text);
-    const mail = document.createElement('a');
-    mail.className = 'lead-team-email';
-    mail.href = `mailto:${person.email}`;
-    mail.textContent = person.email;
-    mail.title = `Email ${person.full_name}`;
-    li.append(who, mail);
+    li.append(who);
     list.append(li);
   });
 
