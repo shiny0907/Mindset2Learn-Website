@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Appointments | Mindset2Learn Leadership</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFFEF9">
+  <script>try{if(localStorage.getItem('m2l-sidebar')==='collapsed')document.documentElement.classList.add('side-collapsed')}catch(e){}</script>
+  <link rel="icon" href="/assets/images/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" href="/assets/images/favicon-192.png" sizes="192x192">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/leadership.css">
+</head>
+<body class="lead-app">
+  <p class="lead-loading" data-loading role="status"><span class="lead-spinner" aria-hidden="true"></span><span class="sr-only">Loading…</span></p>
+
+  <main class="lead-main" data-app hidden>
+    <header class="lead-page-head lead-page-head--tight lead-appt-head">
+      <h1 class="page-title">Appointments</h1>
+      <!-- One week at a time (Sunday to Saturday, Eastern Time) -->
+      <div class="lead-week-nav">
+        <button type="button" class="lead-week-arrow" data-week-prev aria-label="Previous week">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+        </button>
+        <span class="lead-week-label" data-week-label aria-live="polite"></span>
+        <button type="button" class="lead-week-arrow" data-week-next aria-label="Next week">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+        <button type="button" class="lead-week-today" data-week-today>This week</button>
+      </div>
+    </header>
+
+    <div class="lead-appt">
+      <!-- Invite an applicant to pick a time -->
+      <section class="card lead-panel lead-invite" aria-labelledby="invite-title">
+        <form class="lead-invite-form" data-invite-form novalidate>
+          <div class="lead-invite-text">
+            <h2 class="lead-panel-title" id="invite-title">Invite an applicant</h2>
+            <p class="lead-panel-sub">They get a private link to pick one of the open times below.</p>
+          </div>
+          <div class="field">
+            <label for="invite-name">Name</label>
+            <input id="invite-name" name="name" autocomplete="off" maxlength="120" placeholder="Applicant's full name" required>
+          </div>
+          <div class="field">
+            <label for="invite-email">Email</label>
+            <input id="invite-email" name="email" type="email" autocomplete="off" maxlength="254" placeholder="Applicant's email" required>
+          </div>
+          <button type="submit" class="btn btn-primary" data-invite-send>Send invite</button>
+        </form>
+        <p class="lead-invite-msg" data-invite-msg role="status" aria-live="polite"></p>
+        <!-- Until email is connected: show the link to copy and send by hand -->
+        <div class="lead-invite-link" data-invite-link hidden>
+          <p class="lead-invite-link-note" data-invite-note></p>
+          <div class="lead-invite-link-row">
+            <input type="text" readonly data-invite-url aria-label="Booking link">
+            <button type="button" class="btn btn-secondary" data-invite-copy>Copy link</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Everyone's blocks for the week: one row per day, hours left to right -->
+      <section class="card lead-panel lead-tl-panel" aria-labelledby="week-title">
+        <div class="lead-avail-head">
+          <div>
+            <h2 class="lead-panel-title" id="week-title">Everyone's times</h2>
+            <p class="lead-panel-sub">Applicants see these times without names.</p>
+          </div>
+          <ul class="lead-tl-legend" data-legend></ul>
+        </div>
+        <div class="lead-tl" data-timeline></div>
+      </section>
+
+      <!-- My free time: click or drag on the grid -->
+      <section class="card lead-panel lead-avail" aria-labelledby="avail-title">
+        <div class="lead-avail-head">
+          <div>
+            <h2 class="lead-panel-title" id="avail-title">Your availability</h2>
+            <p class="lead-panel-sub">Click or drag the times you're free to interview. It saves on its own.</p>
+          </div>
+          <div class="lead-avail-tools">
+            <button type="button" class="lead-week-today" data-copy-week>Copy last week</button>
+            <button type="button" class="lead-week-today" data-clear-week>Clear week</button>
+          </div>
+        </div>
+        <div class="lead-avail-grid" data-grid role="group" aria-label="Your availability this week"></div>
+        <div class="lead-avail-foot">
+          <span class="lead-avail-key"><i class="lead-avail-swatch"></i>You're free</span>
+          <span class="lead-avail-others" data-grid-legend></span>
+          <span class="lead-avail-status" data-save-status role="status" aria-live="polite"></span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+  <script src="/js/leadership/config.js"></script>
+  <script src="/js/leadership/auth.js"></script>
+  <script src="/js/leadership/app.js"></script>
+  <script src="/js/leadership/appointments.js"></script>
+</body>
+</html>

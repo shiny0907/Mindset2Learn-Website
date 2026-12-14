@@ -1,0 +1,117 @@
+// Notifications: what's happened with interviews, for every leader to see
+// (invites sent, interviews booked or cancelled). Opening this page clears
+// your unread count. Everything is shown in Eastern Time.
+(async () => {
+  'use strict';
+
+  const { client, leader } = await window.M2L_APP.start('notifications');
+  const me = leader.user_id;
+  const TZ = 'America/New_York';
+
+  const listEl = document.querySelector('[data-notes]');
+  const emptyEl = document.querySelector('[data-notes-empty]');
+
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const ICONS = {
+    invite_sent: '<path d="M3 6h18v12H3z"/><path d="m3 7 9 6 9-6"/>',
+    invite_cancelled: '<path d="M3 6h18v12H3z"/><path d="m3 7 9 6 9-6"/><path d="M16 15l4 4M20 15l-4 4"/>',
+    interview_booked: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M9 16l2 2 4-4"/>',
+    interview_cancelled: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M10 14l4 4M14 14l-4 4"/>',
+  };
+
+  const names = new Map();
+  const [{ data: team }, { data: mine }] = await Promise.all([
+    client.from('leaders').select('user_id, full_name'),
+    client.from('leaders').select('notifications_seen_at').eq('user_id', me).maybeSingle(),
+  ]);
+  (team || []).forEach((l) => names.set(l.user_id, l.full_name));
+  const who = (id) => (id === me ? 'You' : (names.get(id) || 'A leader').split(' ')[0]);
+  const seenAt = mine && mine.notifications_seen_at ? new Date(mine.notifications_seen_at).getTime() : 0;
+
+  const { data, error } = await client
+    .from('activity')
+    .select('id, created_at, kind, actor_id, interviewer_id, applicant_name, starts_at, mode')
+    .order('created_at', { ascending: false })
+    .limit(100);
+
+  if (error) {
+    emptyEl.hidden = false;
+    emptyEl.textContent = error.code === 'PGRST205' || error.code === '42P01'
+      ? 'Run migration 009 in Supabase to turn this on.'
+      : 'Couldn’t load notifications. Refresh to try again.';
+    return;
+  }
+
+  // ---------- Dates ----------
+  const dayKey = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d); // 2026-12-14
+  const timeFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
+  const shortFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'short', day: 'numeric' });
+  const fullFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const slotFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+  function when(iso) {
+    const d = new Date(iso);
+    const mins = Math.round((Date.now() - d.getTime()) / 60000);
+    if (mins < 1) return 'Just now';
+    if (mins < 60) return `${mins} min ago`;
+    const today = dayKey(new Date());
+    const yesterday = dayKey(new Date(Date.now() - 864e5));
+    if (dayKey(d) === today) return `Today, ${timeFmt.format(d)}`;
+    if (dayKey(d) === yesterday) return `Yesterday, ${timeFmt.format(d)}`;
+    return `${shortFmt.format(d)}, ${timeFmt.format(d)}`;
+  }
+  const modeText = (m) => (m === 'virtual' ? 'Virtual (Google Meet)' : m === 'in_person' ? 'In person at the office' : '');
+
+  // ---------- One line per event (names inserted as text, never HTML) ----------
+  function sentence(a) {
+    const p = el('p', 'lead-note-text');
+    const b = (text) => el('b', null, text);
+    const applicant = a.applicant_name || 'An applicant';
+    switch (a.kind) {
+      case 'invite_sent':
+        p.append(b(who(a.actor_id)), ' invited ', b(applicant), ' to book an interview');
+        break;
+      case 'invite_cancelled':
+        p.append(b(who(a.actor_id)), ' cancelled ', b(applicant), '’s booking link');
+        break;
+      case 'interview_booked':
+        p.append(b(applicant), ' booked an interview with ', b(a.interviewer_id === me ? 'you' : who(a.interviewer_id)));
+        break;
+      case 'interview_cancelled':
+        p.append(b(who(a.actor_id)), ' cancelled ', b(applicant), '’s interview');
+        if (a.interviewer_id && a.interviewer_id !== a.actor_id) p.append(' with ', b(a.interviewer_id === me ? 'you' : who(a.interviewer_id)));
+        break;
+      default:
+        p.append(applicant);
+    }
+    return p;
+  }
+
+  listEl.replaceChildren();
+  data.forEach((a) => {
+    const isNew = new Date(a.created_at).getTime() > seenAt && a.actor_id !== me;
+    const li = el('li', `lead-note lead-note--${a.kind}${isNew ? ' is-new' : ''}`);
+    const icon = el('span', 'lead-note-icon');
+    icon.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[a.kind] || ICONS.invite_sent}</svg>`;
+    const body = el('div', 'lead-note-body');
+    body.append(sentence(a));
+    if (a.starts_at) {
+      body.append(el('p', 'lead-note-detail', [slotFmt.format(new Date(a.starts_at)), modeText(a.mode)].filter(Boolean).join(' · ')));
+    }
+    const time = el('time', 'lead-note-time', when(a.created_at));
+    time.dateTime = a.created_at;
+    time.dataset.tip = fullFmt.format(new Date(a.created_at));
+    if (isNew) li.append(el('span', 'sr-only', 'New: '));
+    li.append(icon, body, time);
+    listEl.append(li);
+  });
+  emptyEl.hidden = data.length > 0;
+
+  // Opened = seen (the "new" highlight stays until you leave the page)
+  await client.rpc('mark_notifications_seen');
+})();

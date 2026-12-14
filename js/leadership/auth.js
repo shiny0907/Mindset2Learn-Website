@@ -7,10 +7,27 @@
 (() => {
   'use strict';
 
+  // GitHub Pages serves /leadership/login from login.html, but a local test
+  // server (VS Code Live Server at 127.0.0.1:5500) needs the ".html". On a
+  // local server only, add it to our paths and to clicked /leadership links.
+  const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const page = (path) => (LOCAL && !/\/$|\.\w+$/.test(path) ? `${path}.html` : path);
+  if (LOCAL) {
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('a[href^="/leadership/"]');
+      if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      const url = new URL(a.href);
+      const fixed = page(url.pathname);
+      if (fixed === url.pathname) return;
+      e.preventDefault();
+      location.href = fixed + url.search + url.hash;
+    });
+  }
+
   const PATHS = {
     home: '/leadership/',
-    login: '/leadership/login',
-    setPassword: '/leadership/set-password',
+    login: page('/leadership/login'),
+    setPassword: page('/leadership/set-password'),
   };
   const MIN_PASSWORD = 6;
 

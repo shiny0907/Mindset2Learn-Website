@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notifications | Mindset2Learn Leadership</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFFEF9">
+  <script>try{if(localStorage.getItem('m2l-sidebar')==='collapsed')document.documentElement.classList.add('side-collapsed')}catch(e){}</script>
+  <link rel="icon" href="/assets/images/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" href="/assets/images/favicon-192.png" sizes="192x192">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/leadership.css">
+</head>
+<body class="lead-app">
+  <p class="lead-loading" data-loading role="status"><span class="lead-spinner" aria-hidden="true"></span><span class="sr-only">Loading…</span></p>
+
+  <main class="lead-main" data-app hidden>
+    <header class="lead-page-head lead-page-head--tight">
+      <h1 class="page-title">Notifications</h1>
+    </header>
+
+    <section class="card lead-panel lead-notes" aria-label="Recent activity">
+      <ol class="lead-notes-list" data-notes></ol>
+      <p class="lead-notes-empty" data-notes-empty hidden>Nothing yet. Invites you send and interviews applicants book will show up here for everyone.</p>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+  <script src="/js/leadership/config.js"></script>
+  <script src="/js/leadership/auth.js"></script>
+  <script src="/js/leadership/app.js"></script>
+  <script src="/js/leadership/notifications.js"></script>
+</body>
+</html>

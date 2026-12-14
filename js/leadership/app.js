@@ -9,6 +9,7 @@
     home: '<rect x="3" y="3" width="7.5" height="9" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="5" rx="1.5"/><rect x="13.5" y="11" width="7.5" height="10" rx="1.5"/><rect x="3" y="15" width="7.5" height="6" rx="1.5"/>',
     map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
     applications: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+    notifications: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
     appointments: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',
     collapse: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 10l-2 2 2 2"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
@@ -19,9 +20,10 @@
 
   const NAV = [
     { id: 'home', label: 'Dashboard', href: '/leadership/' },
-    { id: 'map', label: 'Tutor Map', href: '/leadership/map' },
+    { id: 'notifications', label: 'Notifications', href: '/leadership/notifications', badge: true },
     { id: 'applications', label: 'Applications', href: '/leadership/applications' },
-    { id: 'appointments', label: 'Appointments', soon: true },
+    { id: 'appointments', label: 'Appointments', href: '/leadership/appointments' },
+    { id: 'map', label: 'Tutor Map', href: '/leadership/map' },
   ];
 
   // Letter avatar (like Google's): first letter of the name, in brand orange
@@ -53,14 +55,14 @@
       <nav class="lead-nav" aria-label="Leadership">
         <ul>
           ${NAV.map((item) => item.soon
-            ? `<li><span class="lead-nav-item is-soon" title="${item.label} (coming soon)">${icon(item.id)}<span class="lead-nav-label">${item.label}</span></span></li>`
-            : `<li><a class="lead-nav-item${item.id === page ? ' is-active' : ''}" href="${item.href}" title="${item.label}"${item.id === page ? ' aria-current="page"' : ''}>${icon(item.id)}<span class="lead-nav-label">${item.label}</span></a></li>`
+            ? `<li><span class="lead-nav-item is-soon" data-tip="${item.label} (coming soon)" data-tip-side="right">${icon(item.id)}<span class="lead-nav-label">${item.label}</span></span></li>`
+            : `<li><a class="lead-nav-item${item.id === page ? ' is-active' : ''}" href="${item.href}" data-tip="${item.label}" data-tip-side="right"${item.id === page ? ' aria-current="page"' : ''}>${icon(item.id)}<span class="lead-nav-label">${item.label}</span>${item.badge ? '<span class="lead-nav-badge" data-nav-badge hidden></span>' : ''}</a></li>`
           ).join('')}
         </ul>
       </nav>
       <div class="lead-side-user">
-        <a class="lead-nav-item lead-signout${page === 'account' ? ' is-active' : ''}" href="/leadership/account" title="Your account"${page === 'account' ? ' aria-current="page"' : ''}>${icon('account')}<span class="lead-nav-label">Account</span></a>
-        <button type="button" class="lead-nav-item lead-signout" data-signout title="Sign out">${icon('signout')}<span class="lead-nav-label">Sign out</span></button>
+        <a class="lead-nav-item lead-signout${page === 'account' ? ' is-active' : ''}" href="/leadership/account" data-tip="Account" data-tip-side="right"${page === 'account' ? ' aria-current="page"' : ''}>${icon('account')}<span class="lead-nav-label">Account</span></a>
+        <button type="button" class="lead-nav-item lead-signout" data-signout data-tip="Sign out" data-tip-side="right">${icon('signout')}<span class="lead-nav-label">Sign out</span></button>
         <div class="lead-profile">
           <span class="lead-profile-text">
             <span class="lead-profile-name" data-user-name></span>
@@ -70,7 +72,8 @@
       </div>`;
     const profile = side.querySelector('.lead-profile');
     profile.prepend(avatar(leader.full_name || leader.email));
-    profile.title = leader.role ? `${leader.full_name} · ${leader.role}` : leader.full_name;
+    profile.dataset.tip = leader.role ? `${leader.full_name}\n${leader.role}` : leader.full_name;
+    profile.dataset.tipSide = 'right';
     side.querySelector('[data-user-name]').textContent = leader.full_name;
     const role = side.querySelector('[data-user-role]');
     if (leader.role) role.textContent = leader.role; else role.remove();
@@ -104,7 +107,8 @@
         const collapsed = root.classList.contains('side-collapsed');
         toggle.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
         toggle.setAttribute('aria-expanded', String(!collapsed));
-        toggle.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+        toggle.dataset.tip = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+        toggle.dataset.tipSide = 'right';
       }
     };
     const setOpen = (open) => {
@@ -159,8 +163,113 @@
 
     if (loading) loading.hidden = true;
     document.querySelector('[data-app]').hidden = false;
+    me = leader.user_id;
+    if (page !== 'notifications') refreshNotifications();
     return { leader, session, client };
   }
+
+  // ---------- Unread notifications (badge on the sidebar's Notifications) ----------
+  // Counts what happened since this leader last opened Notifications,
+  // leaving out their own actions. Quietly shows nothing before migration 009.
+  let me = null;
+  async function refreshNotifications() {
+    const badge = document.querySelector('[data-nav-badge]');
+    if (!badge || !me) return;
+    const { data: mine } = await client.from('leaders').select('notifications_seen_at').eq('user_id', me).maybeSingle();
+    let q = client.from('activity').select('id', { count: 'exact', head: true }).or(`actor_id.is.null,actor_id.neq.${me}`);
+    if (mine && mine.notifications_seen_at) q = q.gt('created_at', mine.notifications_seen_at);
+    const { count, error } = await q;
+    const n = error ? 0 : count || 0;
+    badge.hidden = !n;
+    badge.textContent = n > 99 ? '99+' : String(n);
+    const link = badge.closest('a');
+    link.dataset.tip = n ? `Notifications (${n} new)` : 'Notifications';
+    link.setAttribute('aria-label', n ? `Notifications, ${n} new` : 'Notifications');
+  }
+
+  // ---------- Tooltips ----------
+  // Anything with data-tip gets the site's tooltip on mouse hover or keyboard
+  // focus (a title attribute is turned into data-tip, so the browser's plain
+  // one never shows). "\n" starts a new line; with two or more lines the first
+  // is bold. data-tip-side="right" puts it to the right (sidebar); otherwise
+  // it sits above, or below when there's no room.
+  const tip = document.createElement('div');
+  tip.className = 'lead-tip';
+  tip.setAttribute('role', 'tooltip');
+  tip.hidden = true;
+  document.body.append(tip);
+  let tipFor = null;
+  let tipTimer = 0;
+  let tipHiddenAt = 0;
+  let tipByKeyboard = false;
+
+  function tipTarget(node) {
+    const t = node && node.closest ? node.closest('[data-tip], [title]') : null;
+    if (t && t.hasAttribute('title')) { t.dataset.tip = t.title; t.removeAttribute('title'); }
+    return t;
+  }
+  function showTip(t) {
+    // Sidebar items only need it when collapsed to icons (label hidden)
+    const own = t.querySelector('.lead-nav-label, .lead-profile-text');
+    if (own && own.offsetWidth > 0) return;
+    const lines = (t.dataset.tip || '').split('\n').filter(Boolean);
+    if (!lines.length) return;
+    tip.replaceChildren(...lines.map((line, i) => {
+      const part = document.createElement(i === 0 && lines.length > 1 ? 'strong' : 'span');
+      part.textContent = line;
+      return part;
+    }));
+    tip.hidden = false;
+    const r = t.getBoundingClientRect();
+    const w = tip.offsetWidth;
+    const h = tip.offsetHeight;
+    const gap = 8;
+    let side = t.dataset.tipSide === 'right' ? 'right' : 'top';
+    let x;
+    let y;
+    if (side === 'right') {
+      x = r.right + gap + 2;
+      y = r.top + r.height / 2 - h / 2;
+    } else {
+      x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
+      y = r.top - h - gap;
+      if (y < 8) { side = 'bottom'; y = r.bottom + gap; }
+    }
+    tip.dataset.side = side;
+    tip.style.left = `${Math.round(x)}px`;
+    tip.style.top = `${Math.round(y)}px`;
+    tip.style.setProperty('--ax', `${Math.round(r.left + r.width / 2 - x)}px`); // arrow points at the middle
+  }
+  function hideTip() {
+    clearTimeout(tipTimer);
+    if (!tip.hidden) tipHiddenAt = Date.now();
+    tip.hidden = true;
+    tipFor = null;
+  }
+  // Wait a moment before the first one; after that, moving to the next
+  // thing (e.g. across the availability grid) updates it right away
+  function queueTip(t) {
+    clearTimeout(tipTimer);
+    tipFor = t;
+    tipByKeyboard = false;
+    if (!tip.hidden || Date.now() - tipHiddenAt < 400) showTip(t);
+    else tipTimer = setTimeout(() => showTip(t), 350);
+  }
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType === 'touch') return;
+    const t = tipTarget(e.target);
+    if (t === tipFor) return;
+    if (t) queueTip(t); else hideTip();
+  });
+  document.addEventListener('pointerout', (e) => { if (!e.relatedTarget) hideTip(); });
+  document.addEventListener('focusin', (e) => {
+    const t = tipTarget(e.target);
+    // the focused thing, or the box inside a grid cell
+    if (t && e.target.matches(':focus-visible')) { tipFor = t; tipByKeyboard = true; showTip(t); }
+  });
+  document.addEventListener('focusout', () => { if (tipByKeyboard) hideTip(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
+  window.addEventListener('scroll', hideTip, true);
 
   // Counts a number up (or down) to its new value, e.g. 0 → 42 when a page loads.
   // format turns the number into text (default 1,234). Skipped for reduced motion.
@@ -184,5 +293,5 @@
     frames.set(el, requestAnimationFrame(step));
   }
 
-  window.M2L_APP = { start, avatar, countUp };
+  window.M2L_APP = { start, avatar, countUp, refreshNotifications };
 })();
