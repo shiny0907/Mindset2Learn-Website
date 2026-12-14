@@ -62,19 +62,33 @@ Migrations are run by hand, in order, in **SQL Editor → New query → Run**.
 3. **SQL Editor** → **New query** → paste `setup/add-leader.sql`, put in your
    name and email → **Run**. The last result should list you.
 
-### 7. Invite the other leaders
-(Needs `migrations/002_auto_add_invited_leaders.sql` to have been run once.)
+### 7. Add the other leaders (no email needed)
+Supabase's built-in email only sends to members of your Supabase team, so
+invite emails won't reach other leaders until a custom email sender (SMTP) is
+set up. Until then, create their accounts yourself:
 
-1. **Authentication** → **Users** → **Add user** → **Send invitation** → their email.
-2. That's it. They click **Accept the invite** in the email, type their name,
-   choose a password, and land in the leadership area. Invited people are
-   added to the leaders list automatically.
+1. **Authentication** → **Users** → **Add user** → **Create new user** →
+   their email + a temporary password (10+ characters), tick
+   **Auto Confirm User** → **Create user**.
+2. **SQL Editor** → **New query** → paste `setup/add-leader.sql`, put in their
+   name and email → **Run**.
+3. Send them the login link (mindset2learn.com/leadership/login), their email,
+   and the temporary password. They change it under **Account** in the sidebar.
 
-Invite links only work once and expire. If one expires, delete the user in
-**Authentication → Users** and invite them again.
+If someone forgets their password, give them a new temporary one:
+**SQL Editor** → **New query** → put in a new password and their email → **Run**:
 
-`setup/add-leader.sql` is only needed for accounts made with **Create new user**
-instead of an invite.
+```sql
+update auth.users
+set encrypted_password = extensions.crypt('New-Temp-Password-123', extensions.gen_salt('bf'))
+where lower(email) = lower('their.email@gmail.com');
+```
+
+Send them the new password; they change it under **Account**.
+
+Once a custom SMTP sender is set up, **Add user** → **Send invitation** also
+works (needs `migrations/002_auto_add_invited_leaders.sql` run once): invited
+people type their name, choose a password, and are added automatically.
 
 ## Tutor Map: Google Sheet sync (one-time)
 

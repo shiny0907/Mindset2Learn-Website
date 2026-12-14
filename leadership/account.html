@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your account | Leadership | Mindset2Learn Tutoring</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFFEF9">
+  <script>try{if(localStorage.getItem('m2l-sidebar')==='collapsed')document.documentElement.classList.add('side-collapsed')}catch(e){}</script>
+  <link rel="icon" href="/assets/images/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" href="/assets/images/favicon-192.png" sizes="192x192">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/leadership.css">
+</head>
+<body class="lead-app">
+  <!-- Shown until the session and leader check finish -->
+  <p class="lead-loading" data-loading>Loading…</p>
+
+  <main class="lead-main" data-app hidden>
+    <header class="lead-page-head">
+      <p class="eyebrow">Leadership</p>
+      <h1 class="page-title">Your account</h1>
+      <p class="section-sub" data-signed-in-as></p>
+    </header>
+
+    <section class="card lead-panel" aria-labelledby="password-title">
+      <h2 class="lead-panel-title" id="password-title">Change your password</h2>
+      <p class="lead-panel-sub">Got a temporary password? Replace it with your own here. Use at least 10 characters.</p>
+      <form class="lead-form" data-change-password novalidate>
+        <!-- lets password managers update the saved login for this email -->
+        <input type="email" name="username" autocomplete="username" data-username hidden>
+        <div class="field">
+          <label for="current-password">Current password</label>
+          <input id="current-password" name="current" type="password" autocomplete="current-password" required>
+        </div>
+        <div class="field">
+          <label for="new-password">New password</label>
+          <input id="new-password" name="password" type="password" autocomplete="new-password" minlength="10" required>
+        </div>
+        <div class="field">
+          <label for="confirm-password">Type it again</label>
+          <input id="confirm-password" name="confirm" type="password" autocomplete="new-password" minlength="10" required>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Save new password</button>
+        <p class="form-status lead-status" data-status role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+  <script src="/js/leadership/config.js"></script>
+  <script src="/js/leadership/auth.js"></script>
+  <script src="/js/leadership/app.js"></script>
+  <script src="/js/leadership/account.js"></script>
+</body>
+</html>

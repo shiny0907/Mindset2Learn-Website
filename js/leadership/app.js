@@ -12,6 +12,7 @@
     appointments: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',
     collapse: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 10l-2 2 2 2"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    account: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     signout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   };
   const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -49,6 +50,7 @@
       </nav>
       <div class="lead-side-user">
         <span class="lead-side-name" data-user-name></span>
+        <a class="lead-nav-item lead-signout${page === 'account' ? ' is-active' : ''}" href="/leadership/account" title="Your account"${page === 'account' ? ' aria-current="page"' : ''}>${icon('account')}<span class="lead-nav-label">Account</span></a>
         <button type="button" class="lead-nav-item lead-signout" data-signout title="Sign out">${icon('signout')}<span class="lead-nav-label">Sign out</span></button>
       </div>`;
     side.querySelector('[data-user-name]').textContent = leader.full_name;
