@@ -22,7 +22,10 @@ const HEADER_ROW = 5; // row with "Name | Address | Phone | Email"
 
 /** Run once by hand: creates the triggers and does a first sync. */
 function setup() {
-  ScriptApp.getProjectTriggers().forEach((t) => ScriptApp.deleteTrigger(t));
+  // Replace only this script's triggers (the application emails have their own)
+  ScriptApp.getProjectTriggers()
+    .filter((t) => t.getHandlerFunction() === 'syncTutors')
+    .forEach((t) => ScriptApp.deleteTrigger(t));
   const ss = SpreadsheetApp.getActive();
   ScriptApp.newTrigger('syncTutors').forSpreadsheet(ss).onEdit().create();
   ScriptApp.newTrigger('syncTutors').forSpreadsheet(ss).onChange().create();

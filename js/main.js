@@ -1302,12 +1302,16 @@
      Forms (client-side validation): assessment + job application.
      Each .field is checked as a unit, since some hold several controls.
      --------------------------------------------------------- */
-  const MAX_UPLOAD_MB = 10;
+  const MAX_UPLOAD_MB = 5; // matches the Supabase "resumes" bucket limit
 
   // First problem in a field as [control, message], or null when it's fine
   function fieldProblem(field) {
+    // Checkbox groups where at least one must be ticked (availability)
+    if (field.dataset.needOne && !field.querySelector('input[type="checkbox"]:checked')) {
+      return [field.querySelector('input[type="checkbox"]'), field.dataset.needOne];
+    }
     for (const c of field.querySelectorAll('input, select, textarea')) {
-      if (c.validity.valueMissing) return [c, 'This field is required.'];
+      if (c.validity.valueMissing) return [c, c.type === 'file' ? 'Please attach your resume.' : 'This field is required.'];
       if (c.validity.typeMismatch) return [c, 'Please enter a valid email address.'];
       if (c.type === 'tel' && c.value && c.value.replace(/\D/g, '').length < 10) {
         return [c, 'Please enter a valid phone number.'];
@@ -1340,13 +1344,14 @@
       err.className = 'field-error';
       field.appendChild(err);
     }
-    err.id = `${control.id}-error`;
+    err.id = `${control.id || control.name}-error`;
     err.textContent = msg;
     control.setAttribute('aria-invalid', 'true');
     control.setAttribute('aria-describedby', err.id);
   }
 
-  /* Where each form's answers go: a Google Form per site form.
+  /* Where the "Get Started" form's answers go: a Google Form.
+     (Tutor applications go to Supabase instead; see sendApplication.)
      url    = the Google Form's ".../formResponse" address
      fields = which Google question (entry.NNN) gets which answer
      Both come from the Google Form's "Get pre-filled link". Leave url empty
@@ -1361,18 +1366,6 @@
         address: 'entry.998160667',
         phone: 'entry.1909634487',
         message: 'entry.41955298',
-      },
-    },
-    application: { // Tutor application (apply-tutor)
-      url: 'https://docs.google.com/forms/d/e/1FAIpQLSf0tswpGOo0NCHoDfkTzRcC4KqZIUpCxGIq0XxTx-q24oTBXw/formResponse',
-      fields: {
-        first_name: 'entry.808044195',
-        last_name: 'entry.1382229433',
-        email: 'entry.1584541573',
-        phone: 'entry.1985372643',
-        subjects: 'entry.867968681',       // all checked subjects, e.g. "Algebra, SAT prep"
-        math_grades: 'entry.1103633535',   // e.g. "K to 5"
-        reading_grades: 'entry.1508273640', // e.g. "6 to College"
       },
     },
   };
@@ -1394,6 +1387,67 @@
       }
     });
     return answers;
+  }
+
+  /* Tutor applications: the resume goes into Supabase's private "resumes"
+     bucket, then the answers are saved with submit_application(). The
+     public can only add; only leaders can read (Row Level Security). */
+  const RESUME_TYPES = {
+    pdf: 'application/pdf',
+    doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  };
+  let supabaseClient = null;
+
+  async function sendApplication(form, say) {
+    const cfg = window.M2L_SUPABASE || {};
+    if (!window.supabase || !cfg.url || !cfg.key) throw new Error('not-configured');
+    supabaseClient = supabaseClient || window.supabase.createClient(cfg.url, cfg.key, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+
+    const data = new FormData(form);
+    if (data.get('website')) return; // spam trap filled in: act like it worked
+
+    const file = form.querySelector('input[type="file"]').files[0];
+    const ext = file.name.split('.').pop().toLowerCase();
+    const path = `applications/${crypto.randomUUID()}.${ext}`;
+
+    say('Uploading your resume…', 'sending');
+    const upload = await supabaseClient.storage
+      .from('resumes')
+      .upload(path, file, { contentType: RESUME_TYPES[ext], upsert: false });
+    if (upload.error) throw upload.error;
+
+    const answers = formAnswers(form); // grade ranges as text, e.g. "K to 5"
+    say('Sending…', 'sending');
+    const { error } = await supabaseClient.rpc('submit_application', {
+      p: {
+        first_name: data.get('first_name'),
+        last_name: data.get('last_name'),
+        email: data.get('email'),
+        phone: data.get('phone'),
+        subjects: data.getAll('subjects'),
+        math_grades: answers.math_grades || '',
+        reading_grades: answers.reading_grades || '',
+        availability: data.getAll('availability'),
+        hours_per_week: data.get('hours_per_week'),
+        drive_time: data.get('drive_time'),
+        heard_from: data.get('heard_from'),
+        resume_path: path,
+        resume_name: file.name,
+      },
+    });
+    if (error) throw error;
+  }
+
+  // Plain-English version of an upload/submit problem
+  function applicationError(err) {
+    const msg = String((err && err.message) || '').toLowerCase();
+    if (err && err.code === '22023' && err.message) return err.message; // our own checks
+    if (msg.includes('maximum allowed size') || msg.includes('too large')) return `Your resume is too big. Please upload a file under ${MAX_UPLOAD_MB}MB.`;
+    if (msg.includes('mime type')) return 'Please upload your resume as a PDF or Word file.';
+    return null;
   }
 
   document.querySelectorAll('[data-form]').forEach((form) => {
@@ -1436,6 +1490,24 @@
         status.classList.toggle('is-error', state === 'error');
         status.classList.toggle('is-sending', state === 'sending');
       };
+      if (form.dataset.form === 'application') {
+        const submit = form.querySelector('[type="submit"]');
+        if (submit) submit.disabled = true;
+        sendApplication(form, say)
+          .then(() => {
+            say(form.dataset.success);
+            form.reset();
+          })
+          .catch((err) => {
+            const known = applicationError(err);
+            say(known || `Sorry, something went wrong sending your application. ${fallback}`, 'error');
+          })
+          .finally(() => {
+            if (submit) submit.disabled = false;
+          });
+        return;
+      }
+
       const target = GOOGLE_FORMS[form.dataset.form];
       if (!target || !target.url) {
         say(`Sorry, online sending isn’t set up yet. ${fallback}`, 'error');
@@ -1465,6 +1537,25 @@
         });
     });
   });
+
+  /* ---------------------------------------------------------
+     Job application extras: resume drop box
+     --------------------------------------------------------- */
+  const dropzone = document.querySelector('[data-dropzone]');
+  if (dropzone) {
+    const input = dropzone.querySelector('input[type="file"]');
+    const nameEl = dropzone.querySelector('[data-file-name]');
+    const emptyText = nameEl.textContent;
+    const sync = () => {
+      const file = input.files[0];
+      nameEl.textContent = file ? file.name : emptyText;
+      dropzone.classList.toggle('has-file', Boolean(file));
+    };
+    input.addEventListener('change', sync);
+    ['dragenter', 'dragover'].forEach((t) => input.addEventListener(t, () => dropzone.classList.add('is-dragover')));
+    ['dragleave', 'drop'].forEach((t) => input.addEventListener(t, () => dropzone.classList.remove('is-dragover')));
+    input.closest('form').addEventListener('reset', () => setTimeout(sync));
+  }
 
   /* ---------------------------------------------------------
      Job application extras: add-a-subject chip

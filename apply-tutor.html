@@ -42,6 +42,7 @@
       <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
       <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M3 13h18"/></symbol>
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
       <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
       <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
       <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
@@ -140,7 +141,6 @@
             </section>
           </div>
 
-          <!-- TODO: point action at your form handler (e.g. Formspree, Netlify Forms, or your own endpoint) -->
           <form class="apply-form" data-form="application" data-success="Thanks for applying! We’ll review your application and be in touch soon." action="#" method="post" novalidate>
             <div class="form-row">
               <div class="field">
@@ -202,7 +202,67 @@
                 <select id="reading-high" name="reading_grade_high" aria-label="Highest reading and writing grade" data-grade required><option value="">–</option><option value="-1">Pre-K</option><option value="0">K</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">College</option></select>
               </div>
             </fieldset>
-            <p class="form-note">Have a resume? Email it to <a href="mailto:ljrobinson@mindset2learn.com?subject=Tutor%20application%20resume">ljrobinson@mindset2learn.com</a> with your name in the subject line.</p>
+            <fieldset class="field" data-need-one="Please pick at least one time you’re available.">
+              <legend>When are you available? <span class="legend-note">(pick all that work)</span><span class="req" aria-hidden="true">*</span></legend>
+              <div class="avail">
+                <div class="avail-row"><span class="avail-day" aria-hidden="true">Mon</span><div class="chips"><label class="chip"><input type="checkbox" name="availability" value="Mon 3–6 PM" aria-label="Monday 3–6 PM"><span>3–6 PM</span></label><label class="chip"><input type="checkbox" name="availability" value="Mon 6–9 PM" aria-label="Monday 6–9 PM"><span>6–9 PM</span></label></div></div>
+                <div class="avail-row"><span class="avail-day" aria-hidden="true">Tue</span><div class="chips"><label class="chip"><input type="checkbox" name="availability" value="Tue 3–6 PM" aria-label="Tuesday 3–6 PM"><span>3–6 PM</span></label><label class="chip"><input type="checkbox" name="availability" value="Tue 6–9 PM" aria-label="Tuesday 6–9 PM"><span>6–9 PM</span></label></div></div>
+                <div class="avail-row"><span class="avail-day" aria-hidden="true">Wed</span><div class="chips"><label class="chip"><input type="checkbox" name="availability" value="Wed 3–6 PM" aria-label="Wednesday 3–6 PM"><span>3–6 PM</span></label><label class="chip"><input type="checkbox" name="availability" value="Wed 6–9 PM" aria-label="Wednesday 6–9 PM"><span>6–9 PM</span></label></div></div>
+                <div class="avail-row"><span class="avail-day" aria-hidden="true">Thu</span><div class="chips"><label class="chip"><input type="checkbox" name="availability" value="Thu 3–6 PM" aria-label="Thursday 3–6 PM"><span>3–6 PM</span></label><label class="chip"><input type="checkbox" name="availability" value="Thu 6–9 PM" aria-label="Thursday 6–9 PM"><span>6–9 PM</span></label></div></div>
+                <div class="avail-row"><span class="avail-day" aria-hidden="true">Fri</span><div class="chips"><label class="chip"><input type="checkbox" name="availability" value="Fri 3–6 PM" aria-label="Friday 3–6 PM"><span>3–6 PM</span></label><label class="chip"><input type="checkbox" name="availability" value="Fri 6–9 PM" aria-label="Friday 6–9 PM"><span>6–9 PM</span></label></div></div>
+                <div class="avail-row"><span class="avail-day" aria-hidden="true">Sat</span><div class="chips"><label class="chip"><input type="checkbox" name="availability" value="Sat 9 AM–12 PM" aria-label="Saturday 9 AM–12 PM"><span>9 AM–12 PM</span></label><label class="chip"><input type="checkbox" name="availability" value="Sat 12–3 PM" aria-label="Saturday 12–3 PM"><span>12–3 PM</span></label><label class="chip"><input type="checkbox" name="availability" value="Sat 3–6 PM" aria-label="Saturday 3–6 PM"><span>3–6 PM</span></label><label class="chip"><input type="checkbox" name="availability" value="Sat 6–9 PM" aria-label="Saturday 6–9 PM"><span>6–9 PM</span></label></div></div>
+                <div class="avail-row"><span class="avail-day" aria-hidden="true">Sun</span><div class="chips"><label class="chip"><input type="checkbox" name="availability" value="Sun 9 AM–12 PM" aria-label="Sunday 9 AM–12 PM"><span>9 AM–12 PM</span></label><label class="chip"><input type="checkbox" name="availability" value="Sun 12–3 PM" aria-label="Sunday 12–3 PM"><span>12–3 PM</span></label><label class="chip"><input type="checkbox" name="availability" value="Sun 3–6 PM" aria-label="Sunday 3–6 PM"><span>3–6 PM</span></label><label class="chip"><input type="checkbox" name="availability" value="Sun 6–9 PM" aria-label="Sunday 6–9 PM"><span>6–9 PM</span></label></div></div>
+              </div>
+            </fieldset>
+            <div class="field">
+              <label for="hours">How many hours a week do you want?<span class="req" aria-hidden="true">*</span></label>
+              <select id="hours" name="hours_per_week" class="select-full" required>
+                <option value="">Select one</option>
+                <option>1–3 hours</option>
+                <option>4–6 hours</option>
+                <option>7–10 hours</option>
+                <option>More than 10 hours</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="drive">How far are you willing to drive to a student?<span class="req" aria-hidden="true">*</span></label>
+              <select id="drive" name="drive_time" class="select-full" required>
+                <option value="">Select one</option>
+                <option>Up to 15 minutes</option>
+                <option>Up to 30 minutes</option>
+                <option>Up to 45 minutes</option>
+                <option>More than 45 minutes</option>
+                <option>I don’t drive (online or office only)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="heard">How did you hear about us?<span class="req" aria-hidden="true">*</span></label>
+              <select id="heard" name="heard_from" class="select-full" required>
+                <option value="">Select one</option>
+                <option>LinkedIn</option>
+                <option>Handshake</option>
+                <option>Indeed</option>
+                <option>Google search</option>
+                <option>Our website</option>
+                <option>Social media</option>
+                <option>A friend or referral</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <fieldset class="field">
+              <legend>Resume<span class="req" aria-hidden="true">*</span></legend>
+              <label class="dropzone" data-dropzone>
+                <input id="resume" name="resume" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-label="Upload your resume" required>
+                <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>
+                <span class="dropzone-title" data-file-name>Upload a file or drag it here</span>
+                <span class="dropzone-hint">PDF or Word, up to 5MB</span>
+              </label>
+            </fieldset>
+            <!-- Spam trap: hidden from people; bots that fill it in are ignored -->
+            <div class="hp-field" aria-hidden="true">
+              <label for="website">Website</label>
+              <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+            </div>
             <button class="btn btn-primary btn-block" type="submit">Submit Application</button>
             <p class="form-status" data-form-status role="status" aria-live="polite"></p>
           </form>
@@ -277,6 +337,9 @@
   </footer>
 
   <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+  <!-- Applications go to Supabase (resume upload + submit) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous" defer></script>
+  <script src="/js/leadership/config.js" defer></script>
   <script src="js/main.js" defer></script>
   <!-- Cloudflare Web Analytics (cookie-free visitor stats) -->
   <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "49812268f6d94f899c4c43f275f93ea6"}'></script>

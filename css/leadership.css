@@ -95,8 +95,8 @@ html.side-collapsed .lead-app { --side-w: var(--side-w-mini); }
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.5rem;
+  height: 2.5rem;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -177,7 +177,8 @@ html.side-collapsed .lead-side-logo .logo-word,
 html.side-collapsed .lead-nav-label,
 html.side-collapsed .lead-profile-text { display: none; }
 html.side-collapsed .lead-profile { justify-content: center; padding-inline: 0; }
-html.side-collapsed .lead-nav-item { justify-content: center; padding-inline: 0; }
+/* Collapsed: every button is a perfect circle, same size as the toggle and avatar */
+html.side-collapsed .lead-nav-item { justify-content: center; width: 2.5rem; height: 2.5rem; margin-inline: auto; padding: 0; }
 html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
 
 .lead-topbar, .lead-scrim { display: none; }
@@ -245,7 +246,7 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
   html.side-collapsed .lead-nav-label,
   html.side-collapsed .lead-profile-text { display: grid; }
   html.side-collapsed .lead-profile { justify-content: flex-start; padding-inline: 0.35rem; }
-  html.side-collapsed .lead-nav-item { justify-content: flex-start; padding-inline: 0.85rem; }
+  html.side-collapsed .lead-nav-item { justify-content: flex-start; width: 100%; height: auto; margin-inline: 0; padding: 0.55rem 0.9rem; }
   html.side-collapsed .lead-side-toggle .icon { transform: none; }
   .lead-scrim {
     position: fixed;

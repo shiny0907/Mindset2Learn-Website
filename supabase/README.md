@@ -13,7 +13,11 @@ The pages themselves are public files, so they never contain secrets.
 |---|---|
 | `migrations/001_leaders.sql` | Leaders allow-list table, `is_leader()` check, RLS policy |
 | `migrations/002_auto_add_invited_leaders.sql` | Invited users join the leaders list automatically; leaders can edit their own name |
+| `migrations/003_tutors.sql` | Tutors table for the Tutor Map + the secret-protected sheet sync |
 | `migrations/004_leader_roles.sql` | Job title (role) shown under each leader's name |
+| `migrations/005_applications.sql` | Tutor applications table, private `resumes` bucket, submit + email-alert functions |
+| `apps-script/tutor-sync.gs` | Sheet → Supabase tutor sync (Apps Script) |
+| `apps-script/application-alerts.gs` | Emails leaders about new applications (Apps Script, same project) |
 | `setup/add-leader.sql` | Only for accounts made with "Create new user" (don't save real emails in it) |
 | `../js/leadership/config.js` | Project URL + publishable key (safe to commit) |
 
@@ -126,6 +130,27 @@ instead of pinned. An optional **Zone** column in that tab colours the pins.
    Google asks for permission the first time (it's your own script):
    **Review permissions** → your account → **Advanced** → **Go to … (unsafe)**
    → **Allow**. The log should end with `Synced 11 tutors.`
+
+## Tutor applications (one-time)
+
+The Apply page (apply-tutor) saves applications straight to Supabase; there's
+no Google Form. Applicants must attach a resume (PDF or Word, 5 MB max),
+which goes into the private `resumes` bucket. The public can only submit;
+only leaders can read applications or open resumes.
+
+1. **SQL Editor** → run `migrations/005_applications.sql`.
+   Do this **before** the new Apply page goes live, or applications fail.
+2. Email alerts: open the tutor sheet → **Extensions** → **Apps Script** →
+   **+** next to Files → **Script** → name it `application-alerts` → paste
+   `apps-script/application-alerts.gs` → **Save**.
+3. **Project Settings** (gear) → **Script properties** → **Add script property**:
+   `ALERT_EMAILS` = the addresses to notify, comma-separated → **Save**.
+4. Back in the editor, pick **setupApplicationAlerts** in the function menu →
+   **Run** → allow the new permissions (send email as you).
+   From then on it checks every 5 minutes.
+
+Until the Applications tab is built, resumes are in Supabase under
+**Storage** → **resumes** → **applications**.
 
 ## Test on your PC
 
