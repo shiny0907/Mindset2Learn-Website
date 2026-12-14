@@ -321,7 +321,7 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
 .lead-count { color: var(--muted); font-size: 0.9375rem; }
 .lead-tutor-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
   gap: 0.75rem;
 }
 /* Card: the top (name + address) jumps to the map; contact links below */
@@ -357,11 +357,11 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
   gap: 0.5rem;
   min-width: 0;
   padding-block: 0.2rem;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   color: var(--ink);
   transition: color var(--dur);
 }
-.lead-tutor-link span { overflow-wrap: anywhere; }
+.lead-tutor-link span { overflow-wrap: break-word; }
 .lead-tutor-link .icon { width: 0.95rem; height: 0.95rem; color: var(--orange); }
 .lead-tutor-link:hover { color: var(--orange); }
 .lead-tutor.is-active { border-color: var(--orange); box-shadow: 0 0 0 1px var(--orange); }
