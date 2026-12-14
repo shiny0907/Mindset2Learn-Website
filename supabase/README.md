@@ -20,6 +20,7 @@ The pages themselves are public files, so they never contain secrets.
 | `migrations/007_past_application_totals.sql` | Totals from the old Google Form (42 applicants), added to the Applications boxes |
 | `migrations/008_availability.sql` | Interview availability: leaders post their free times in the Appointments tab |
 | `migrations/009_invites_and_notifications.sql` | Interview invites (private booking links, stored only as a hash) and the Notifications feed |
+| `migrations/010_leader_colors.sql` | A color for each leader on the Appointments timeline and grid |
 | `apps-script/tutor-sync.gs` | Sheet → Supabase tutor sync (Apps Script) |
 | `apps-script/application-alerts.gs` | Emails leaders about new applications (Apps Script, same project) |
 | `apps-script/headcount.gs` | Counts tutors + clients once a day for the Dashboard graph (Apps Script, same project) |

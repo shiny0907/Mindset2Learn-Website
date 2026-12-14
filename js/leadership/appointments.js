@@ -69,21 +69,39 @@
   const { client, leader } = await window.M2L_APP.start('appointments');
   const me = leader.user_id;
 
+  // Each leader's color (leaders.color, migration 010), used everywhere,
+  // including on your own grid boxes. Leaders without one get a free color
+  // in name order. Gold is light, so it gets dark text.
+  const PALETTE = {
+    gold: ['var(--yellow)', 'var(--ink)'],
+    orange: ['var(--orange)', '#fff'],
+    blue: ['var(--chart-blue)', '#fff'],
+    brown: ['#8B5A2B', '#fff'],
+    purple: ['#8A4FBF', '#fff'],
+    teal: ['#1C8C8C', '#fff'],
+    red: ['var(--error)', '#fff'],
+    gray: ['var(--muted)', '#fff'],
+  };
   const names = new Map();
-  const { data: team } = await client.from('leaders').select('user_id, full_name');
+  let { data: team, error: teamError } = await client.from('leaders').select('user_id, full_name, color');
+  if (teamError && teamError.code === '42703') ({ data: team } = await client.from('leaders').select('user_id, full_name')); // before migration 010
   (team || []).forEach((l) => names.set(l.user_id, l.full_name));
   const firstName = (id) => (names.get(id) || 'Leader').split(' ')[0];
 
-  // One color per leader, the same for everyone viewing (by name order:
-  // Jerome purple, Neena blue, …). Your own times always show in orange,
-  // like your boxes on the grid. Colors are ones the site already uses.
-  const LEADER_COLORS = ['#8A4FBF', 'var(--chart-blue)', '#1C8C8C', '#8B5A2B', '#C2331B', '#5F5D56'];
-  const colors = new Map();
-  [...names.entries()]
-    .sort((a, b) => a[1].localeCompare(b[1]))
-    .forEach(([id], i) => colors.set(id, LEADER_COLORS[i % LEADER_COLORS.length]));
-  colors.set(me, 'var(--orange)');
-  const colorOf = (id) => colors.get(id) || 'var(--muted)';
+  const colors = new Map(); // leader id → [color, text color]
+  (team || []).forEach((l) => { if (PALETTE[l.color]) colors.set(l.user_id, PALETTE[l.color]); });
+  const spare = Object.keys(PALETTE).filter((k) => ![...colors.values()].includes(PALETTE[k]));
+  (team || [])
+    .filter((l) => !colors.has(l.user_id))
+    .sort((a, b) => a.full_name.localeCompare(b.full_name))
+    .forEach((l, i) => colors.set(l.user_id, PALETTE[spare[i % spare.length] || 'gray']));
+  const colorOf = (id) => (colors.get(id) || PALETTE.gray)[0];
+  const inkOf = (id) => (colors.get(id) || PALETTE.gray)[1];
+  // paint something in a leader's color (CSS reads --c and --ci)
+  const tint = (node, id) => { node.style.setProperty('--c', colorOf(id)); node.style.setProperty('--ci', inkOf(id)); };
+  // my boxes on the grid + the "You're free" key use my color
+  const availCard = document.querySelector('.lead-avail');
+  availCard.style.setProperty('--me', colorOf(me));
 
   const grid = document.querySelector('[data-grid]');
   const timeline = document.querySelector('[data-timeline]');
@@ -168,7 +186,7 @@
         box.setAttribute('aria-label', `${longDayFmt.format(noon(day))}, ${rangeLabel(min, min + CELL)}`);
         const face = el('span');
         const others = [...new Set(rows.filter((x) => x.leader_id !== me && covers(x, start)).map((x) => x.leader_id))];
-        others.forEach((id) => { const i = el('i', null, firstName(id)[0]); i.style.setProperty('--c', colorOf(id)); face.append(i); });
+        others.forEach((id) => { const i = el('i', null, firstName(id)[0]); tint(i, id); face.append(i); });
         // Hover: "Tue, Dec 15" / "6:30 – 7:00 PM" / who else is free
         cell.dataset.tip = [longDayFmt.format(noon(day)), rangeLabel(min, min + CELL), others.length ? `${others.map(firstName).join(', ')} free` : ''].filter(Boolean).join('\n');
         cell.append(box, face);
@@ -334,7 +352,7 @@
       .sort((a, b) => names.get(a).localeCompare(names.get(b)))].forEach((id) => {
       const li = el('li');
       const dot = el('i');
-      dot.style.setProperty('--c', colorOf(id));
+      tint(dot, id);
       li.append(dot, label(id));
       legend.append(li);
     });
@@ -345,7 +363,7 @@
       .forEach((id) => {
         const key = el('span', 'lead-avail-key');
         const chip = el('i', 'lead-avail-initial', firstName(id)[0]);
-        chip.style.setProperty('--c', colorOf(id));
+        tint(chip, id);
         key.append(chip, `${firstName(id)} is free`);
         gridLegend.append(key);
       });
@@ -390,7 +408,7 @@
           const bar = el('span', `lead-tl-bar${new Date(x.end_at).getTime() <= now ? ' is-past' : ''}`);
           bar.style.left = pct(s);
           bar.style.width = `calc(${pct(e)} - ${pct(s)})`;
-          bar.style.setProperty('--c', colorOf(x.leader_id));
+          tint(bar, x.leader_id);
           bar.dataset.tip = `${label(x.leader_id)}\n${dowFmt.format(noon(day))}, ${rangeLabel(s, e)}`;
           bar.dataset.name = label(x.leader_id);
           bar.append(el('b', null, label(x.leader_id)), ` ${rangeLabel(s, e)}`);
