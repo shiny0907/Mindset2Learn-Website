@@ -339,14 +339,14 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
   padding: 0.5rem 0.9rem 0.5rem 2.25rem;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--card);
+  background: #F0EEE6;
   font: inherit;
   font-size: 0.9rem;
   color: var(--ink);
   transition: border-color var(--dur), box-shadow var(--dur);
 }
 .lead-search input::placeholder { color: var(--placeholder); }
-.lead-search input:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 3px rgba(242, 106, 27, 0.15); }
+.lead-search input:focus { outline: none; background: var(--card); border-color: var(--orange); box-shadow: 0 0 0 3px rgba(242, 106, 27, 0.15); }
 .lead-tutor[hidden] { display: none; }
 .lead-no-match { color: var(--muted); font-size: 0.9375rem; padding: 1rem 0; }
 @media (max-width: 560px) {
