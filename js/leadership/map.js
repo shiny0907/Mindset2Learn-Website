@@ -147,11 +147,33 @@
       li.append(contact);
     }
     marker.on('click', () => { if (activeItem) activeItem.classList.remove('is-active'); activeItem = li; li.classList.add('is-active'); });
+    // Text the search box matches against (phone also without dashes/spaces)
+    const fields = [person.name, person.zone, person.address, person.email, person.phone];
+    li.dataset.search = (fields.filter(Boolean).join(' ') + ' ' + (person.phone || '').replace(/\D/g, '')).toLowerCase();
     listEl.append(li);
   });
 
   // Tutors with no address (or one Google couldn't find) are simply left off
-  countEl.textContent = `${placed.length} on the map`;
+  const totalText = `${placed.length} on the map`;
+  countEl.textContent = totalText;
+
+  // Search: every word typed must appear somewhere on the card
+  const searchEl = document.querySelector('[data-search]');
+  const noMatchEl = document.querySelector('[data-no-match]');
+  if (searchEl) {
+    searchEl.addEventListener('input', () => {
+      const words = searchEl.value.toLowerCase().split(/\s+/).filter(Boolean);
+      let shown = 0;
+      listEl.querySelectorAll('.lead-tutor').forEach((li) => {
+        // "571-899" also matches the digits-only phone, so any phone format works
+        const match = words.every((w) => li.dataset.search.includes(w) || li.dataset.search.includes(w.replace(/[^\da-z]/g, '')));
+        li.hidden = !match;
+        if (match) shown += 1;
+      });
+      countEl.textContent = words.length ? `${shown} ${shown === 1 ? 'match' : 'matches'}` : totalText;
+      noMatchEl.hidden = shown > 0;
+    });
+  }
 
   // Fit everyone in view
   const bounds = L.latLngBounds(items.map((i) => i.marker.getLatLng()));

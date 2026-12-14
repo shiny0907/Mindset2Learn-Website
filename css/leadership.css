@@ -317,7 +317,41 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
 
 /* List of tutors under the map */
 .lead-tutors { margin-top: 2rem; }
-.lead-tutors-head { display: flex; align-items: baseline; gap: 0.75rem; margin-bottom: 1rem; }
+.lead-tutors-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-bottom: 1rem; }
+/* Search box on the right of the Tutors heading (full width on phones) */
+.lead-search {
+  position: relative;
+  margin-left: auto;
+  width: min(100%, 18rem);
+}
+.lead-search .icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  width: 1rem;
+  height: 1rem;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.lead-search input {
+  width: 100%;
+  padding: 0.5rem 0.9rem 0.5rem 2.25rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--ink);
+  transition: border-color var(--dur), box-shadow var(--dur);
+}
+.lead-search input::placeholder { color: var(--placeholder); }
+.lead-search input:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 3px rgba(242, 106, 27, 0.15); }
+.lead-tutor[hidden] { display: none; }
+.lead-no-match { color: var(--muted); font-size: 0.9375rem; padding: 1rem 0; }
+@media (max-width: 560px) {
+  .lead-search { width: 100%; margin-left: 0; }
+}
 .lead-count { color: var(--muted); font-size: 0.9375rem; }
 .lead-tutor-list {
   display: grid;
