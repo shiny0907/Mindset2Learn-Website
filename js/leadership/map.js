@@ -106,6 +106,20 @@
     map.once('moveend', () => marker.openTooltip());
   };
 
+  // Clicking anywhere else (empty page space, or the map itself) unselects
+  // the card. Map clicks go through Leaflet, which ignores the click at the
+  // end of a drag, so moving the map around keeps the selection.
+  const clearActive = () => {
+    if (!activeItem) return;
+    activeItem.classList.remove('is-active');
+    activeItem = null;
+  };
+  map.on('click', clearActive);
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.lead-tutor') || map.getContainer().contains(e.target)) return;
+    clearActive();
+  });
+
   // Office first in the list, then tutors A–Z
   const items = [{ person: OFFICE, marker: officeMarker, color: '#1C1B18', isOffice: true }];
   placed.forEach((t) => items.push({ person: t, marker: addMarker(t, colorFor(t.zone)), color: colorFor(t.zone) }));
