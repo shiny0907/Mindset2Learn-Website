@@ -11,7 +11,6 @@
 
   const listEl = document.querySelector('[data-tutors]');
   const countEl = document.querySelector('[data-count]');
-  const unplacedEl = document.querySelector('[data-unplaced]');
   const msgEl = document.querySelector('[data-map-msg]');
 
   // ---------- Map ----------
@@ -88,7 +87,6 @@
   const colorFor = (zone) => (zone ? ZONE_COLORS[zones.indexOf(zone) % ZONE_COLORS.length] : DEFAULT_COLOR);
 
   const placed = tutors.filter((t) => typeof t.lat === 'number' && typeof t.lng === 'number');
-  const unplaced = tutors.filter((t) => !placed.includes(t));
 
   if (!tutors.length) {
     msgEl.textContent = 'No tutors yet. Once the Google Sheet sync is set up, they’ll show up here.';
@@ -124,11 +122,8 @@
     listEl.append(li);
   });
 
+  // Tutors with no address (or one Google couldn't find) are simply left off
   countEl.textContent = `${placed.length} on the map`;
-  if (unplaced.length) {
-    unplacedEl.textContent = `Not on the map (no address found): ${unplaced.map((t) => t.name).join(', ')}`;
-    unplacedEl.hidden = false;
-  }
 
   // Fit everyone in view
   const bounds = L.latLngBounds(items.map((i) => i.marker.getLatLng()));

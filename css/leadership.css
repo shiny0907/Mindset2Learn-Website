@@ -355,7 +355,6 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
   font-weight: 600;
 }
 .lead-tutor-addr { color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
-.lead-unplaced { margin-top: 1rem; color: var(--muted); font-size: 0.875rem; }
 
 @media (prefers-reduced-motion: reduce) {
   .lead-side, .lead-main, .lead-loading, .lead-scrim { transition: none; }
