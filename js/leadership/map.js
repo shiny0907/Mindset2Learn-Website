@@ -4,7 +4,10 @@
 
   const { client } = await window.M2L_APP.start('map');
 
-  const OFFICE = { name: 'Office', address: '9701 Main Street, Fairfax, VA 22031', lat: 38.84221, lng: -77.28095 };
+  const OFFICE = {
+    name: 'Office', address: '9701 Main Street, Fairfax, VA 22031', lat: 38.84221, lng: -77.28095,
+    phone: '(571) 899-2687', email: 'ljrobinson@mindset2learn.com',
+  };
   // Pin colours by zone (in order of first appearance); tutors with no zone use orange
   const ZONE_COLORS = ['#2F7AB8', '#2F7A3E', '#8A4FBF', '#C2331B', '#B8860B', '#1C8C8C'];
   const DEFAULT_COLOR = '#F26A1B';
@@ -49,8 +52,8 @@
     card.append(el('strong', null, person.name));
     if (person.zone) card.append(el('span', 'm2l-card-zone', person.zone));
     if (person.address) card.append(el('span', null, person.address));
-    if (!isOffice && person.phone) card.append(el('span', null, person.phone));
-    if (!isOffice && person.email) card.append(el('span', null, person.email));
+    if (person.phone) card.append(el('span', null, person.phone));
+    if (person.email) card.append(el('span', null, person.email));
     if (isOffice) card.append(el('span', 'm2l-card-muted', 'Mon, Thu & Fri 5–7 PM · Weekends by appt.'));
     return card;
   }
@@ -107,18 +110,38 @@
   const items = [{ person: OFFICE, marker: officeMarker, color: '#1C1B18', isOffice: true }];
   placed.forEach((t) => items.push({ person: t, marker: addMarker(t, colorFor(t.zone)), color: colorFor(t.zone) }));
 
+  // Phone → tap to call; email → opens a new email
+  const contactLink = (kind, value) => {
+    const a = el('a', 'lead-tutor-link');
+    a.href = kind === 'phone' ? `tel:${value.replace(/[^\d+]/g, '')}` : `mailto:${value}`;
+    a.innerHTML = kind === 'phone'
+      ? '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>'
+      : '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>';
+    a.append(el('span', null, value));
+    return a;
+  };
+
   items.forEach(({ person, marker, color, isOffice }) => {
-    const li = el('li');
-    const btn = el('button', 'lead-tutor' + (isOffice ? ' lead-tutor--office' : ''));
+    // The card: top part jumps to the person on the map; contact links below
+    const li = el('li', 'lead-tutor' + (isOffice ? ' lead-tutor--office' : ''));
+    li.style.setProperty('--pin', color);
+    const btn = el('button', 'lead-tutor-main');
     btn.type = 'button';
-    btn.style.setProperty('--pin', color);
+    btn.title = `Show ${person.name} on the map`;
     const top = el('span', 'lead-tutor-top');
     top.append(el('i', 'lead-tutor-dot'), el('span', 'lead-tutor-name', person.name));
     if (person.zone) top.append(el('span', 'lead-tutor-zone', person.zone));
     btn.append(top, el('span', 'lead-tutor-addr', person.address || ''));
-    btn.addEventListener('click', () => select(btn, marker));
-    marker.on('click', () => { if (activeItem) activeItem.classList.remove('is-active'); activeItem = btn; btn.classList.add('is-active'); });
+    btn.addEventListener('click', () => select(li, marker));
     li.append(btn);
+
+    if (person.phone || person.email) {
+      const contact = el('div', 'lead-tutor-contact');
+      if (person.phone) contact.append(contactLink('phone', person.phone));
+      if (person.email) contact.append(contactLink('email', person.email));
+      li.append(contact);
+    }
+    marker.on('click', () => { if (activeItem) activeItem.classList.remove('is-active'); activeItem = li; li.classList.add('is-active'); });
     listEl.append(li);
   });
 
