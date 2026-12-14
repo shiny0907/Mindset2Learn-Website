@@ -64,6 +64,13 @@
   }
 
   const apps = data.length ? data : SAMPLES;
+
+  // Totals from the old Google Form (migration 007): added to the boxes, not shown as rows
+  const { data: pastRow } = await client
+    .from('past_application_totals')
+    .select('total, hired, not_selected')
+    .maybeSingle();
+  const past = pastRow || { total: 0, hired: 0, not_selected: 0 };
   const picked = new Set(); // statuses ticked in the Filter menu; none = everyone
 
   // ---------- Formatting ----------
@@ -81,11 +88,12 @@
   const name = (a) => `${a.first_name} ${a.last_name}`.trim();
 
   // ---------- Totals ----------
+  // Real applications + the old form's totals (the sample rows never count)
   function renderStats() {
-    const total = apps.length;
-    const count = (list) => apps.filter((a) => list.includes(a.status)).length;
-    const hired = count(HIRED);
-    const rejected = count(REJECTED);
+    const count = (list) => data.filter((a) => list.includes(a.status)).length;
+    const total = data.length + past.total;
+    const hired = count(HIRED) + past.hired;
+    const rejected = count(REJECTED) + past.not_selected;
     const set = (key, text) => { document.querySelector(`[data-stat="${key}"]`).textContent = text; };
     set('total', total.toLocaleString());
     set('progress', count(IN_PROGRESS).toLocaleString());
@@ -93,8 +101,11 @@
     set('rejected', rejected.toLocaleString());
 
     const weekAgo = Date.now() - 7 * 864e5;
-    const thisWeek = apps.filter((a) => new Date(a.created_at).getTime() > weekAgo).length;
+    const thisWeek = data.filter((a) => new Date(a.created_at).getTime() > weekAgo).length;
     document.querySelector('[data-stat-sub="total"]').textContent = `${thisWeek} in the last 7 days`;
+    document.querySelector('[data-stat="total"]').closest('.lead-stat').title = past.total
+      ? `Includes ${past.total} from the old Google Form`
+      : '';
     document.querySelector('[data-stat-sub="hired"]').textContent = `${pct(hired, total)}% of applicants`;
     document.querySelector('[data-stat-sub="rejected"]').textContent = `${pct(rejected, total)}% of applicants`;
   }
