@@ -468,6 +468,264 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
 }
 .lead-tutor-addr { color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
 
+/* ---------- Applications ---------- */
+/* Status colors, from the team's hiring tracker. Yellow, orange, green, red,
+   gray and near-black are site tokens; teal and purple match the map's zone
+   pins; Offer Declined (brown) has no site equivalent. */
+[data-status] { --c: var(--placeholder); }
+[data-status="New"] { --c: var(--success); }
+[data-status="Interview Scheduled"] { --c: var(--yellow); }
+[data-status="Interviewed"] { --c: var(--orange); }
+[data-status="Offer Sent"] { --c: #1C8C8C; }
+[data-status="Hired"] { --c: var(--success); }
+[data-status="Not Selected"] { --c: var(--error); }
+[data-status="Withdrew"] { --c: var(--placeholder); }
+[data-status="Offer Declined"] { --c: #8B5A2B; }
+[data-status="No Show"] { --c: var(--ink); }
+[data-status="Former Tutor"] { --c: #8A4FBF; }
+
+.lead-dot {
+  display: inline-block;
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+/* Totals: four boxes in a row (two on tablets, one on small phones) */
+.lead-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+.lead-stat {
+  display: grid;
+  gap: 0.2rem;
+  padding: 1.1rem 1.25rem 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+.lead-stat-label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.lead-stat-value {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 2.4vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.lead-stat-sub { color: var(--muted); font-size: 0.8125rem; }
+@media (max-width: 1100px) { .lead-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 340px) { .lead-stats { grid-template-columns: 1fr; } }
+
+/* Search + Filter button, above the table */
+.lead-toolbar { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+.lead-toolbar .lead-search { flex: 1 1 auto; width: auto; max-width: 24rem; margin-left: 0; }
+.lead-filter { position: relative; flex: none; }
+.lead-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--ink);
+  transition: border-color var(--dur), color var(--dur), transform 0.2s var(--ease);
+}
+.lead-filter-btn .icon { width: 1rem; height: 1rem; color: var(--muted); transition: color var(--dur); }
+.lead-filter-btn:hover,
+.lead-filter-btn[aria-expanded="true"],
+.lead-filter-btn.is-on { border-color: var(--orange); }
+.lead-filter-btn:hover .icon,
+.lead-filter-btn.is-on .icon { color: var(--orange); }
+.lead-filter-btn:active { transform: var(--press); }
+.lead-filter-badge {
+  display: grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.lead-filter-menu {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 20;
+  width: 15.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.lead-filter-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 0.5rem 0.4rem;
+}
+.lead-filter-title { color: var(--muted); font-size: 0.8125rem; font-weight: 600; }
+.lead-filter-clear {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--orange);
+  transition: color var(--dur);
+}
+.lead-filter-clear:hover { color: var(--orange-dark); }
+.lead-filter-opt {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: background-color var(--dur);
+}
+.lead-filter-opt:hover { background: var(--bg-gray); }
+.lead-filter-opt input { width: 1rem; height: 1rem; margin: 0; accent-color: var(--orange); cursor: pointer; }
+.lead-filter-name { flex: 1; }
+.lead-filter-n { color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+
+/* Applicant table */
+.lead-table-wrap {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto;
+}
+.lead-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.lead-table th {
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-gray);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.lead-table td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.lead-table tbody tr:last-child td { border-bottom: 0; }
+.lead-table td:nth-child(2),
+.lead-table td:nth-child(4),
+.lead-table td:nth-child(5) { white-space: nowrap; }
+.lead-table td:last-child { text-align: right; }
+.lead-table th:last-child { text-align: right; }
+
+.lead-app-who,
+.lead-app-subjects { display: grid; gap: 0.1rem; line-height: 1.35; min-width: 0; }
+.lead-app-name { font-weight: 600; white-space: nowrap; }
+.lead-app-email { color: var(--muted); font-size: 0.8125rem; overflow-wrap: anywhere; }
+.lead-app-subjects { min-width: 12rem; }
+.lead-app-muted { color: var(--muted); font-size: 0.8125rem; }
+
+.lead-resume {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  transition: border-color var(--dur), color var(--dur), transform 0.2s var(--ease);
+}
+.lead-resume .icon { width: 0.95rem; height: 0.95rem; color: var(--orange); }
+.lead-resume:not(:disabled):hover { border-color: var(--orange); color: var(--orange); }
+.lead-resume:not(:disabled):active { transform: var(--press); }
+.lead-resume:disabled { color: var(--placeholder); cursor: default; }
+.lead-resume:disabled .icon { color: var(--placeholder); }
+
+/* Status: the site dropdown (js/dropdown.js) dressed as a tinted pill with a round dot */
+.lead-status-pick {
+  min-width: 10.75rem; /* every pill the same width, so the column lines up */
+  gap: 0.6rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c) 12%, var(--card));
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition: border-color var(--dur), transform 0.2s var(--ease);
+}
+.lead-status-pick .dd-chev { width: 0.75rem; height: 0.75rem; }
+.lead-status-pick:hover,
+.dd.is-open .lead-status-pick { border-color: var(--c); }
+.lead-status-pick:active { transform: var(--press); }
+.lead-status-pick:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+/* Phones: each applicant becomes a card */
+@media (max-width: 760px) {
+  .lead-table-wrap { border: 0; background: none; box-shadow: none; overflow: visible; }
+  .lead-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .lead-table, .lead-table tbody { display: block; }
+  .lead-table tbody { display: grid; gap: 0.75rem; }
+  .lead-table tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+    padding: 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--card);
+  }
+  .lead-table td { display: block; padding: 0; border: 0; text-align: left; }
+  .lead-table td:last-child { text-align: right; }
+  /* Name, subjects, then applied / hours / drive side by side, then resume + status */
+  .lead-table td[data-label="Name"] { grid-column: 1 / -1; grid-row: 1; }
+  .lead-table td[data-label="Status"] { grid-column: 2 / -1; grid-row: 4; align-self: center; justify-self: end; }
+  .lead-table td[data-label="Subjects"] { grid-column: 1 / -1; grid-row: 2; }
+  .lead-table td[data-label="Applied"] { grid-column: 1; grid-row: 3; }
+  .lead-table td[data-label="Hours/week"] { grid-column: 2; grid-row: 3; }
+  .lead-table td[data-label="Drive"] { grid-column: 3; grid-row: 3; }
+  .lead-table td[data-label="Resume"] { grid-column: 1; grid-row: 4; align-self: center; }
+  .lead-table td:nth-child(n) { white-space: normal; }
+  .lead-table td:not([data-label="Name"]):not([data-label="Status"]):not([data-label="Resume"])::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .lead-app-subjects { min-width: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lead-side, .lead-main, .lead-loading, .lead-scrim { transition: none; }
   .lead-spinner { animation-duration: 1.6s !important; } /* beats the site-wide 0.01ms rule, which would make it flicker */

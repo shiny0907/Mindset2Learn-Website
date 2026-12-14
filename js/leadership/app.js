@@ -20,7 +20,7 @@
   const NAV = [
     { id: 'home', label: 'Home', href: '/leadership/' },
     { id: 'map', label: 'Tutor Map', href: '/leadership/map' },
-    { id: 'applications', label: 'Applications', soon: true },
+    { id: 'applications', label: 'Applications', href: '/leadership/applications' },
     { id: 'appointments', label: 'Appointments', soon: true },
   ];
 

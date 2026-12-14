@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Applications | Mindset2Learn Leadership</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFFEF9">
+  <script>try{if(localStorage.getItem('m2l-sidebar')==='collapsed')document.documentElement.classList.add('side-collapsed')}catch(e){}</script>
+  <link rel="icon" href="/assets/images/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" href="/assets/images/favicon-192.png" sizes="192x192">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/leadership.css">
+</head>
+<body class="lead-app">
+  <p class="lead-loading" data-loading role="status"><span class="lead-spinner" aria-hidden="true"></span><span class="sr-only">Loading…</span></p>
+
+  <main class="lead-main" data-app hidden>
+    <header class="lead-page-head lead-page-head--tight">
+      <h1 class="page-title">Applications</h1>
+    </header>
+
+    <!-- Totals -->
+    <ul class="lead-stats" aria-label="Application totals">
+      <li class="lead-stat">
+        <span class="lead-stat-label">Total applications</span>
+        <span class="lead-stat-value" data-stat="total">0</span>
+        <span class="lead-stat-sub" data-stat-sub="total">&nbsp;</span>
+      </li>
+      <li class="lead-stat">
+        <span class="lead-stat-label">In progress</span>
+        <span class="lead-stat-value" data-stat="progress">0</span>
+        <span class="lead-stat-sub">New, interviewing or offer sent</span>
+      </li>
+      <li class="lead-stat">
+        <span class="lead-stat-label"><i class="lead-dot" data-status="Hired"></i>Hired</span>
+        <span class="lead-stat-value" data-stat="hired">0</span>
+        <span class="lead-stat-sub" data-stat-sub="hired">0% of applicants</span>
+      </li>
+      <li class="lead-stat">
+        <span class="lead-stat-label"><i class="lead-dot" data-status="Not Selected"></i>Not selected</span>
+        <span class="lead-stat-value" data-stat="rejected">0</span>
+        <span class="lead-stat-sub" data-stat-sub="rejected">0% of applicants</span>
+      </li>
+    </ul>
+
+    <section class="lead-apps" aria-labelledby="apps-title">
+      <div class="lead-tutors-head">
+        <h2 class="lead-panel-title" id="apps-title">Applicants</h2>
+        <span class="lead-count" data-count></span>
+      </div>
+
+      <!-- Search + status filter -->
+      <div class="lead-toolbar">
+        <label class="lead-search">
+          <span class="sr-only">Search applicants</span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" placeholder="Search name, email, subject…" autocomplete="off" data-search>
+        </label>
+        <div class="lead-filter" data-filter>
+          <button type="button" class="lead-filter-btn" aria-expanded="false" aria-controls="status-filter" data-filter-btn>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg>
+            <span>Filter</span>
+            <span class="lead-filter-badge" data-filter-badge hidden></span>
+          </button>
+          <div class="lead-filter-menu" id="status-filter" role="group" aria-labelledby="status-filter-title" data-filter-menu hidden>
+            <div class="lead-filter-top">
+              <span class="lead-filter-title" id="status-filter-title">Status</span>
+              <button type="button" class="lead-filter-clear" data-filter-clear>Clear</button>
+            </div>
+            <div class="lead-filter-opts" data-filter-opts></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lead-table-wrap">
+        <table class="lead-table">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Applied</th>
+              <th scope="col">Subjects</th>
+              <th scope="col">Hours/week</th>
+              <th scope="col">Drive</th>
+              <th scope="col">Resume</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody data-rows></tbody>
+        </table>
+      </div>
+      <p class="lead-no-match" data-empty hidden></p>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+  <script src="/js/leadership/config.js"></script>
+  <script src="/js/leadership/auth.js"></script>
+  <script src="/js/leadership/app.js"></script>
+  <script src="/js/dropdown.js"></script>
+  <script src="/js/leadership/applications.js"></script>
+</body>
+</html>

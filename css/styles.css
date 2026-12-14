@@ -1611,6 +1611,114 @@ fieldset.field legend { margin-bottom: 0.6rem; padding: 0; font-size: 0.875rem; 
 
 /* Application form: full-width dropdowns (hours, driving, how you heard) */
 .field select.select-full { width: 100%; }
+
+/* ---------- Dropdowns (js/dropdown.js) ----------
+   Every <select> becomes a button + a list in the site's style. The real
+   select stays hidden underneath so forms keep working. */
+.dd { position: relative; display: inline-block; max-width: 100%; vertical-align: middle; }
+.dd.dd-full { display: block; width: 100%; }
+.dd .dd-native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+.dd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.dd-value { display: inline-flex; align-items: center; gap: 0.45rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-btn.is-empty .dd-value { color: var(--placeholder); }
+.dd-chev {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s var(--ease);
+}
+.dd.is-open .dd-chev { transform: rotate(180deg); }
+.dd-btn:disabled { opacity: 0.6; cursor: progress; }
+
+/* In forms: the same underline look as the text boxes */
+.field .dd-btn {
+  width: 6rem;
+  padding: 0.45rem 0.1rem 0.45rem 0;
+  border-bottom: 1.5px solid var(--input-line);
+  font-size: 0.975rem;
+  transition: border-color var(--dur);
+}
+.field .dd-btn.select-full { width: 100%; }
+.field .dd-btn:focus,
+.field .dd.is-open .dd-btn { outline: none; border-bottom-color: var(--orange); }
+.field.has-error .dd-btn { border-bottom-color: var(--error); }
+
+/* The list: a floating card */
+.dd-list {
+  position: fixed;
+  z-index: 1000;
+  max-height: min(26rem, 70vh);
+  margin: 0;
+  padding: 0.35rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--orange) transparent; /* matches the site's orange scrollbar */
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  font-size: 0.9rem;
+  outline: none;
+}
+.dd-opt {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.35rem;
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dd-opt.is-active { background: var(--bg-gray); }
+.dd-opt[aria-selected="true"] { font-weight: 600; }
+.dd-check {
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-left: auto;
+  fill: none;
+  stroke: var(--orange);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  visibility: hidden;
+}
+.dd-opt[aria-selected="true"] .dd-check { visibility: visible; }
+.dd-dot {
+  display: inline-block;
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--c, var(--placeholder));
+}
 /* Number boxes (hours a week): no up/down arrows, same look as the other fields */
 .field input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
 .field input[type="number"]::-webkit-inner-spin-button,
