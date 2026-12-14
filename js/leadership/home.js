@@ -4,7 +4,10 @@
 
   const { leader, client } = await window.M2L_APP.start('home');
 
-  document.querySelector('[data-greeting]').textContent = `Welcome, ${leader.full_name.split(' ')[0]}`;
+  // "Good morning / afternoon / evening", by the time on the visitor's device
+  const hour = new Date().getHours();
+  const timeOfDay = hour >= 5 && hour < 12 ? 'morning' : hour >= 12 && hour < 17 ? 'afternoon' : 'evening';
+  document.querySelector('[data-greeting]').textContent = `Good ${timeOfDay}, ${leader.full_name.split(' ')[0]}`;
 
   // Leadership team list. Also a live check that RLS lets leaders read data.
   const list = document.querySelector('[data-team]');
