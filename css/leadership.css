@@ -3,6 +3,10 @@
    so it reuses the site's colors, fonts, buttons, cards and fields.
    ========================================================= */
 
+/* Anything switched off with the hidden attribute stays off, even if a
+   rule below gives it display: grid/flex (the loading spinner, name field…) */
+[hidden] { display: none !important; }
+
 /* ---------- Sign in / set password ---------- */
 .lead-auth { background: var(--bg-gray); }
 .lead-auth-main {
