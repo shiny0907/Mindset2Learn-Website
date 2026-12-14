@@ -12,7 +12,7 @@
     login: '/leadership/login',
     setPassword: '/leadership/set-password',
   };
-  const MIN_PASSWORD = 10;
+  const MIN_PASSWORD = 6;
 
   // Read before the Supabase client cleans the invite/reset link out of the URL
   const initialHash = new URLSearchParams(location.hash.slice(1));

@@ -28,7 +28,7 @@
 
     <section class="card lead-panel" aria-labelledby="password-title">
       <h2 class="lead-panel-title" id="password-title">Change your password</h2>
-      <p class="lead-panel-sub">Got a temporary password? Replace it with your own here. Use at least 10 characters.</p>
+      <p class="lead-panel-sub">Got a temporary password? Replace it with your own here. Use at least 6 characters.</p>
       <form class="lead-form" data-change-password novalidate>
         <!-- lets password managers update the saved login for this email -->
         <input type="email" name="username" autocomplete="username" data-username hidden>
@@ -38,11 +38,11 @@
         </div>
         <div class="field">
           <label for="new-password">New password</label>
-          <input id="new-password" name="password" type="password" autocomplete="new-password" minlength="10" required>
+          <input id="new-password" name="password" type="password" autocomplete="new-password" minlength="6" required>
         </div>
         <div class="field">
           <label for="confirm-password">Type it again</label>
-          <input id="confirm-password" name="confirm" type="password" autocomplete="new-password" minlength="10" required>
+          <input id="confirm-password" name="confirm" type="password" autocomplete="new-password" minlength="6" required>
         </div>
         <button class="btn btn-primary btn-block" type="submit">Save new password</button>
         <p class="form-status lead-status" data-status role="status" aria-live="polite"></p>

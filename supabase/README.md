@@ -38,7 +38,7 @@ Migrations are run by hand, in order, in **SQL Editor → New query → Run**.
 ### 3. Lock down sign-in
 1. **Authentication** → **Sign In / Providers**.
 2. Turn **Allow new users to sign up** OFF → **Save**.
-3. Open the **Email** provider. Keep it enabled. If there's a **Minimum password length** setting, set it to `10` → **Save**.
+3. Open the **Email** provider. Keep it enabled. Leave **Minimum password length** at its default (6).
 
 ### 4. Tell Supabase where the site lives
 1. **Authentication** → **URL Configuration**.
@@ -59,7 +59,7 @@ Migrations are run by hand, in order, in **SQL Editor → New query → Run**.
 
 ### 6. Create your own account (for testing; no email needed)
 1. **Authentication** → **Users** → **Add user** → **Create new user**.
-2. Your email + a password (10+ characters), tick **Auto Confirm User** → **Create user**.
+2. Your email + a password (6+ characters), tick **Auto Confirm User** → **Create user**.
 3. **SQL Editor** → **New query** → paste `setup/add-leader.sql`, put in your
    name and email → **Run**. The last result should list you.
 
@@ -69,7 +69,7 @@ invite emails won't reach other leaders until a custom email sender (SMTP) is
 set up. Until then, create their accounts yourself:
 
 1. **Authentication** → **Users** → **Add user** → **Create new user** →
-   their email + a temporary password (10+ characters), tick
+   their email + a temporary password (6+ characters), tick
    **Auto Confirm User** → **Create user**.
 2. **SQL Editor** → **New query** → paste `setup/add-leader.sql`, put in their
    name, job title and email → **Run**.
