@@ -208,7 +208,7 @@
       ? `In person at our office: ${OFFICE}`
       : 'Virtual, on Google Meet. The link is in your calendar invite.';
     // The interviewer's calendar script invites them (leader-calendar.gs)
-    $('[data-iv-done-note]').textContent = 'A Google Calendar invite and a confirmation email are on their way to you (they can take a few minutes). Need to change the time? Just reply to the confirmation email.';
+    $('[data-iv-done-note]').textContent = 'A Google Calendar invite and a confirmation email are on their way to you (they can take a few minutes, and sometimes land in Spam). Need to change the time? Just reply to the confirmation email.';
 
     show('done');
     if (justNow) window.scrollTo(0, 0);
