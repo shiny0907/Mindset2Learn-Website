@@ -204,19 +204,9 @@
     $('[data-iv-done-when]').textContent = `${longDayFmt.format(start)}\n${range(start, end)} Eastern Time`;
     $('[data-iv-done-where]').textContent = d.mode === 'in_person'
       ? `In person at our office: ${OFFICE}`
-      : 'Virtual, on Google Meet. We’ll email you the link before your interview.';
-    $('[data-iv-done-note]').textContent = 'Need to change it? Just reply to your invite email.';
-
-    const stamp = (x) => x.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-    const cal = new URL('https://calendar.google.com/calendar/render');
-    cal.searchParams.set('action', 'TEMPLATE');
-    cal.searchParams.set('text', 'Mindset2Learn tutor interview');
-    cal.searchParams.set('dates', `${stamp(start)}/${stamp(end)}`);
-    cal.searchParams.set('details', d.mode === 'in_person'
-      ? 'Your 45-minute tutor interview with Mindset2Learn.'
-      : 'Your 45-minute tutor interview with Mindset2Learn, on Google Meet. We’ll email you the link.');
-    if (d.mode === 'in_person') cal.searchParams.set('location', OFFICE);
-    $('[data-iv-calendar]').href = cal.toString();
+      : 'Virtual, on Google Meet. The link is in your calendar invite.';
+    // The interviewer's calendar script invites them (leader-calendar.gs)
+    $('[data-iv-done-note]').textContent = 'A Google Calendar invite and a confirmation email are on their way to you (they can take a few minutes). Need to change the time? Just reply to the confirmation email.';
 
     show('done');
     if (justNow) window.scrollTo(0, 0);

@@ -37,7 +37,6 @@
       <symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
       <symbol id="i-video" viewBox="0 0 24 24"><path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
-      <symbol id="i-calendar-plus" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M12 14v4M10 16h4"/></symbol>
     </defs>
   </svg>
 
@@ -104,21 +103,22 @@
             <div class="iv-steps">
               <fieldset class="iv-step">
                 <legend class="job-subhead">How would you like to meet?</legend>
+                <!-- Virtual first: it's what we usually do -->
                 <div class="iv-modes">
+                  <label class="iv-mode">
+                    <input type="radio" name="mode" value="virtual">
+                    <span class="iv-mode-box">
+                      <span class="iv-mode-icon"><svg class="icon" aria-hidden="true"><use href="#i-video"/></svg></span>
+                      <span class="iv-mode-name">Virtual</span>
+                      <span class="iv-mode-note">On Google Meet. The link comes in your calendar invite.</span>
+                    </span>
+                  </label>
                   <label class="iv-mode">
                     <input type="radio" name="mode" value="in_person">
                     <span class="iv-mode-box">
                       <span class="iv-mode-icon"><svg class="icon" aria-hidden="true"><use href="#i-building"/></svg></span>
                       <span class="iv-mode-name">In person</span>
                       <span class="iv-mode-note">9701 Main Street, Office 17, Fairfax, VA 22031</span>
-                    </span>
-                  </label>
-                  <label class="iv-mode">
-                    <input type="radio" name="mode" value="virtual">
-                    <span class="iv-mode-box">
-                      <span class="iv-mode-icon"><svg class="icon" aria-hidden="true"><use href="#i-video"/></svg></span>
-                      <span class="iv-mode-name">Virtual</span>
-                      <span class="iv-mode-note">On Google Meet. We’ll email you the link.</span>
                     </span>
                   </label>
                 </div>
@@ -160,9 +160,6 @@
             <div><dt>Where</dt><dd data-iv-done-where></dd></div>
           </dl>
           <p class="iv-done-note" data-iv-done-note></p>
-          <a class="btn btn-secondary" data-iv-calendar target="_blank" rel="noopener">
-            <svg class="icon" aria-hidden="true"><use href="#i-calendar-plus"/></svg>Add to Google Calendar
-          </a>
         </div>
 
         <!-- Bad, old or replaced link -->

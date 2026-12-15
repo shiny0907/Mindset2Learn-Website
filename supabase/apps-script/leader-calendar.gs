@@ -7,9 +7,11 @@
  *   • in person: an event with the office address
  *   • virtual: an event with a Google Meet link that YOU host, so you can
  *     let the applicant in when they ask to join
- * If an interview is cancelled, its event is taken off again.
- * Applicants are NOT invited to the event; the company Gmail emails them
- * their confirmation (and the Meet link) instead.
+ * The applicant is invited as a guest, so Google emails them a calendar
+ * invite and the event shows on BOTH calendars (Meet link included). You're
+ * the organizer and Meet host; they can't edit it or see other guests.
+ * If an interview is cancelled, the event is deleted and Google tells them.
+ * (The company Gmail also emails them a confirmation.)
  *
  * Setup (once):
  *   1. Services (+ on the left) → Google Calendar API → Add.
@@ -61,7 +63,7 @@ function syncInterviews() {
 
     (todo.remove || []).forEach((iv) => {
       try {
-        Calendar.Events.remove('primary', iv.event_id);
+        Calendar.Events.remove('primary', iv.event_id, { sendUpdates: 'all' }); // the applicant gets a cancellation
       } catch (err) {
         // already deleted by hand: fine
       }
@@ -91,16 +93,21 @@ function findOrCreateEvent_(iv) {
 
   if (!ev) {
     const virtual = iv.mode === 'virtual';
+    // The applicant sees this event too, so it's written for them
     const resource = {
       id: id,
-      summary: 'Tutor interview: ' + iv.applicant_name,
-      description: 'Applicant: ' + iv.applicant_name + ' (' + iv.applicant_email + ')\n' +
+      summary: 'Mindset2Learn tutor interview: ' + iv.applicant_name,
+      description: 'Your 45-minute tutor interview with Mindset2Learn.\n\n' +
         (virtual
-          ? 'Virtual, on Google Meet. You’re the host: when they ask to join, let them in.'
-          : 'In person at the office.') +
-        '\n\nBooked through mindset2learn.com.',
+          ? 'Join with the Google Meet link in this event. If it asks, click "Ask to join" and you’ll be let in.'
+          : 'In person at our office: ' + OFFICE) +
+        '\n\nNeed to change the time? Reply to the confirmation email from Mindset2Learn Tutoring.',
       start: { dateTime: iv.starts_at, timeZone: TZ },
       end: { dateTime: iv.ends_at, timeZone: TZ },
+      attendees: [{ email: iv.applicant_email, displayName: iv.applicant_name }],
+      guestsCanModify: false,
+      guestsCanInviteOthers: false,
+      guestsCanSeeOtherGuests: false,
       reminders: { useDefault: true },
     };
     if (virtual) {
@@ -108,7 +115,8 @@ function findOrCreateEvent_(iv) {
     } else {
       resource.location = OFFICE;
     }
-    ev = Calendar.Events.insert(resource, 'primary', { conferenceDataVersion: 1, sendUpdates: 'none' });
+    // sendUpdates 'all' = Google emails the applicant the calendar invite
+    ev = Calendar.Events.insert(resource, 'primary', { conferenceDataVersion: 1, sendUpdates: 'all' });
   }
 
   // Google sometimes needs a moment to finish the Meet link
