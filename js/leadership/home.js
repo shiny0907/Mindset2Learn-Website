@@ -1,4 +1,4 @@
-// Leadership home: greeting + team list.
+// Leadership home: greeting, at-a-glance boxes, graph, latest notifications, team pill, everyone's times.
 (async () => {
   'use strict';
 
@@ -9,38 +9,79 @@
   const timeOfDay = hour >= 5 && hour < 12 ? 'morning' : hour >= 12 && hour < 17 ? 'afternoon' : 'evening';
   document.querySelector('[data-greeting]').textContent = `Good ${timeOfDay}, ${leader.full_name.split(' ')[0]}`;
 
-  growth(); // the graph (and the Clients/Tutors boxes) load on their own, alongside the team list
+  growth(); // the graph (and the Clients/Tutors boxes) load on their own, alongside everything else
   newApplications();
   everyoneTimes();
+  latestNotes();
+  crew();
 
-  // Leadership team list. Also a live check that RLS lets leaders read data.
-  const list = document.querySelector('[data-team]');
-  window.M2L_APP.skeleton(list, { rows: 4, lead: 'circle' });
-  const load = (columns) => client.from('leaders').select(columns).order('full_name');
-  let { data: team, error } = await load('user_id, full_name, email, role');
-  // Before migration 004 there's no role column
-  if (error && error.code === '42703') ({ data: team, error } = await load('user_id, full_name, email'));
-  if (error) {
-    list.innerHTML = '<li class="lead-team-empty">Couldn’t load the team list.</li>';
-    return;
+  // ---------- Leadership team pill (top right): stacked faces, opens the full list ----------
+  async function crew() {
+    const wrap = document.querySelector('[data-crew]');
+    const btn = document.querySelector('[data-crew-btn]');
+    const menu = document.querySelector('[data-crew-menu]');
+    const faces = document.querySelector('[data-faces]');
+    const list = document.querySelector('[data-team]');
+
+    const setMenu = (open) => {
+      menu.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+    };
+    btn.addEventListener('click', () => setMenu(menu.hidden));
+    document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) setMenu(false); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !menu.hidden) { setMenu(false); btn.focus(); }
+    });
+
+    const load = (columns) => client.from('leaders').select(columns).order('full_name');
+    let { data: team, error } = await load('user_id, full_name, email, role');
+    // Before migration 004 there's no role column
+    if (error && error.code === '42703') ({ data: team, error } = await load('user_id, full_name, email'));
+    if (error) {
+      faces.replaceChildren();
+      list.innerHTML = '<li class="lead-team-empty">Couldn’t load the team list.</li>';
+      return;
+    }
+    const span = (cls, text) => {
+      const el = document.createElement('span');
+      el.className = cls;
+      el.textContent = text;
+      return el;
+    };
+    const face = (person) => window.M2L_APP.avatar(person.full_name || person.email, person.user_id);
+
+    // Up to 5 faces on the pill; "+N" if there are more
+    faces.replaceChildren(...team.slice(0, 5).map(face));
+    if (team.length > 5) faces.append(span('lead-avatar lead-faces-more', `+${team.length - 5}`));
+    btn.setAttribute('aria-label', `Leadership team, ${team.length} ${team.length === 1 ? 'person' : 'people'}`);
+
+    list.replaceChildren();
+    team.forEach((person) => {
+      const li = document.createElement('li');
+      const who = span('lead-team-who', '');
+      const text = span('lead-team-text', '');
+      text.append(span('lead-team-name', person.full_name));
+      if (person.role) text.append(span('lead-team-role', person.role));
+      who.append(face(person), text);
+      li.append(who);
+      list.append(li);
+    });
   }
-  const span = (cls, text) => {
-    const el = document.createElement('span');
-    el.className = cls;
-    el.textContent = text;
-    return el;
-  };
-  list.replaceChildren();
-  team.forEach((person) => {
-    const li = document.createElement('li');
-    const who = span('lead-team-who', '');
-    const text = span('lead-team-text', '');
-    text.append(span('lead-team-name', person.full_name));
-    if (person.role) text.append(span('lead-team-role', person.role));
-    who.append(window.M2L_APP.avatar(person.full_name || person.email, person.user_id), text);
-    li.append(who);
-    list.append(li);
-  });
+
+  // ---------- Latest notifications (next to the graph) ----------
+  async function latestNotes() {
+    const listEl = document.querySelector('[data-notes]');
+    const emptyEl = document.querySelector('[data-notes-empty]');
+    window.M2L_APP.skeleton(listEl, { rows: 4, lead: 'circle', cls: 'lead-note' });
+    const { error, count } = await window.M2L_NOTES.show(client, leader.user_id, listEl, { limit: 15 });
+    if (error) {
+      listEl.replaceChildren();
+      emptyEl.hidden = false;
+      emptyEl.textContent = 'Couldn’t load notifications. Refresh to try again.';
+      return;
+    }
+    emptyEl.hidden = count > 0;
+  }
 
   // ---------- Tutors & clients graph ----------
   async function growth() {

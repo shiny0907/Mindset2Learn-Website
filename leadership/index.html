@@ -13,18 +13,32 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- ?v= on our CSS/JS: raise it on every page when any of them change, so browsers never mix old and new copies -->
-  <link rel="stylesheet" href="/css/styles.css?v=4">
-  <link rel="stylesheet" href="/css/leadership.css?v=4">
+  <link rel="stylesheet" href="/css/styles.css?v=5">
+  <link rel="stylesheet" href="/css/leadership.css?v=5">
 </head>
 <body class="lead-app">
   <!-- Shown until the session and leader check finish -->
   <p class="lead-loading" data-loading role="status"><span class="lead-spinner" aria-hidden="true"></span><span class="sr-only">Loading…</span></p>
 
   <main class="lead-main" data-app hidden>
-    <header class="lead-page-head">
-      <p class="eyebrow">Dashboard</p>
-      <h1 class="page-title" data-greeting>Welcome</h1>
-      <p class="section-sub">Everything you need to run Mindset2Learn, all in one place.</p>
+    <header class="lead-page-head lead-dash-head">
+      <div>
+        <p class="eyebrow">Dashboard</p>
+        <h1 class="page-title" data-greeting>Welcome</h1>
+        <p class="section-sub">Everything you need to run Mindset2Learn, all in one place.</p>
+      </div>
+      <!-- Leadership team: stacked profile pictures; opens the full list -->
+      <div class="lead-crew" data-crew>
+        <button type="button" class="lead-crew-btn" aria-expanded="false" aria-controls="crew-menu" data-crew-btn>
+          <span class="lead-faces" data-faces aria-hidden="true"><i class="lead-skel lead-skel--circle"></i><i class="lead-skel lead-skel--circle"></i><i class="lead-skel lead-skel--circle"></i></span>
+          <span>Leadership team</span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="lead-crew-menu" id="crew-menu" data-crew-menu hidden>
+          <p class="lead-crew-title">Everyone with access to this area</p>
+          <ul class="lead-team" data-team></ul>
+        </div>
+      </div>
     </header>
 
     <!-- At a glance -->
@@ -72,10 +86,14 @@
         <p class="lead-chart-note" data-chart-note hidden></p>
       </section>
 
-      <section class="card lead-panel lead-team-panel" aria-labelledby="team-title">
-        <h2 class="lead-panel-title" id="team-title">Leadership team</h2>
-        <p class="lead-panel-sub">Everyone with access to this area.</p>
-        <ul class="lead-team" data-team></ul>
+      <!-- Latest notifications (the full list is on the Notifications page) -->
+      <section class="card lead-panel lead-dash-notes" aria-labelledby="notes-title">
+        <div class="lead-avail-head">
+          <h2 class="lead-panel-title" id="notes-title">Notifications</h2>
+          <a class="lead-view-all" href="/leadership/notifications">View all</a>
+        </div>
+        <ol class="lead-notes-list" data-notes></ol>
+        <p class="lead-notes-empty" data-notes-empty hidden>Nothing yet. New applications, invites and booked interviews show up here.</p>
       </section>
     </div>
 
@@ -105,11 +123,12 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
-  <script src="/js/leadership/config.js?v=4"></script>
-  <script src="/js/leadership/auth.js?v=4"></script>
-  <script src="/js/leadership/app.js?v=4"></script>
-  <script src="/js/leadership/growth-chart.js?v=4"></script>
-  <script src="/js/leadership/team-times.js?v=4"></script>
-  <script src="/js/leadership/home.js?v=4"></script>
+  <script src="/js/leadership/config.js?v=5"></script>
+  <script src="/js/leadership/auth.js?v=5"></script>
+  <script src="/js/leadership/app.js?v=5"></script>
+  <script src="/js/leadership/growth-chart.js?v=5"></script>
+  <script src="/js/leadership/team-times.js?v=5"></script>
+  <script src="/js/leadership/notes-feed.js?v=5"></script>
+  <script src="/js/leadership/home.js?v=5"></script>
 </body>
 </html>
