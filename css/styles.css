@@ -2199,7 +2199,9 @@ fieldset.field legend { margin-bottom: 0.6rem; padding: 0; font-size: 0.875rem; 
 .iv-mode-note { font-size: 0.9rem; color: var(--muted); }
 
 /* Days and times: the chip look (hover yellow, picked orange) */
-.iv-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); gap: 0.6rem; }
+/* Days: a calendar, one row per week, Monday to Sunday */
+.iv-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.45rem; max-width: 34rem; }
+.iv-dow { text-align: center; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
 .iv-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr)); gap: 0.5rem; }
 .iv-day span,
 .iv-time span {
@@ -2209,7 +2211,7 @@ fieldset.field legend { margin-bottom: 0.6rem; padding: 0; font-size: 0.875rem; 
   background: var(--card);
   transition: background-color var(--dur), border-color var(--dur), color var(--dur), transform 0.2s var(--ease);
 }
-.iv-day span { gap: 0.1rem; padding: 0.7rem 0.4rem; border-radius: var(--radius); }
+.iv-day span { gap: 0.05rem; padding: 0.55rem 0.2rem; border-radius: var(--radius-sm); }
 .iv-day small { font-size: 0.8125rem; font-weight: 500; color: var(--muted); transition: color var(--dur); }
 .iv-day b { font-weight: 600; }
 .iv-time span { padding: 0.6rem 0.5rem; border-radius: 999px; font-size: 0.9375rem; font-weight: 500; }
@@ -2222,6 +2224,12 @@ fieldset.field legend { margin-bottom: 0.6rem; padding: 0; font-size: 0.875rem; 
 .iv-time:hover input:checked + span { border-color: var(--orange-dark); background: var(--orange-dark); }
 .iv-day input:focus-visible + span,
 .iv-time input:focus-visible + span { outline: 2px solid var(--orange); outline-offset: 3px; }
+/* Past days and days with no open times: grayed out, can't be picked */
+.iv-day:has(input:disabled) { cursor: default; }
+.iv-day input:disabled + span,
+.iv-day:hover input:disabled + span { border-color: transparent; background: var(--bg-gray); color: var(--placeholder); }
+.iv-day input:disabled + span small { color: var(--placeholder); }
+.iv-day:active input:disabled + span { transform: none; }
 
 /* Summary panel: stays in view while picking */
 .iv-summary {

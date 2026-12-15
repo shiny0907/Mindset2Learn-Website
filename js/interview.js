@@ -17,12 +17,19 @@
   // ---------- Eastern Time formats ----------
   const fmt = (opts) => new Intl.DateTimeFormat('en-US', { timeZone: TZ, ...opts });
   const dayKeyFmt = fmt({ year: 'numeric', month: '2-digit', day: '2-digit' });
-  const dowFmt = fmt({ weekday: 'short' });
   const weekdayFmt = fmt({ weekday: 'long' });
-  const monthDayFmt = fmt({ month: 'short', day: 'numeric' });
   const longDayFmt = fmt({ weekday: 'long', month: 'long', day: 'numeric' });
   const timeFmt = fmt({ hour: 'numeric', minute: '2-digit' });
-  const dayKey = (d) => dayKeyFmt.format(d);
+  const dayKey = (d) => dayKeyFmt.format(d); // 'MM/DD/YYYY' in Eastern Time
+  // Calendar days as plain dates (noon UTC, so no time zone can shift them)
+  const keyToDate = (k) => { const [m, d, y] = k.split('/').map(Number); return new Date(Date.UTC(y, m - 1, d, 12)); };
+  const dateToKey = (d) => `${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCDate()).padStart(2, '0')}/${d.getUTCFullYear()}`;
+  const addDays = (d, n) => new Date(d.getTime() + n * 864e5);
+  const mondayOf = (d) => addDays(d, -((d.getUTCDay() + 6) % 7));
+  const utcFmt = (opts) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...opts });
+  const calMonthFmt = utcFmt({ month: 'short' });
+  const calLongFmt = utcFmt({ weekday: 'long', month: 'long', day: 'numeric' });
+  const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   // "10:15 – 11:00 AM", or "11:45 AM – 12:30 PM" when it crosses noon
   function range(s, e) {
     const a = timeFmt.format(s);
@@ -95,18 +102,30 @@
     $('[data-iv-time-step]').hidden = none;
     bookBtn.disabled = none;
 
+    // Whole weeks, Monday to Sunday, from this week to the last open day.
+    // Days that are past or have no open times are grayed out.
     daysBox.replaceChildren();
-    byDay.forEach((list, k) => {
-      const label = el('label', 'iv-day');
-      const input = el('input');
-      input.type = 'radio';
-      input.name = 'day';
-      input.value = k;
-      const box = el('span');
-      box.append(el('small', null, dowFmt.format(list[0])), el('b', null, monthDayFmt.format(list[0])));
-      label.append(input, box);
-      daysBox.append(label);
-    });
+    if (!none) {
+      WEEKDAYS.forEach((w) => daysBox.append(el('span', 'iv-dow', w)));
+      const today = keyToDate(dayKey(new Date()));
+      const last = [...byDay.keys()].map(keyToDate).reduce((a, b) => (b > a ? b : a));
+      const end = addDays(mondayOf(last), 6);
+      for (let d = mondayOf(today); d <= end; d = addDays(d, 1)) {
+        const k = dateToKey(d);
+        const open = byDay.has(k);
+        const label = el('label', `iv-day${d < today ? ' is-past' : ''}`);
+        const input = el('input');
+        input.type = 'radio';
+        input.name = 'day';
+        input.value = k;
+        input.disabled = !open;
+        input.setAttribute('aria-label', open ? calLongFmt.format(d) : `${calLongFmt.format(d)}, no times`);
+        const box = el('span');
+        box.append(el('small', null, calMonthFmt.format(d)), el('b', null, String(d.getUTCDate())));
+        label.append(input, box);
+        daysBox.append(label);
+      }
+    }
 
     const first = byDay.has(keepDay) ? keepDay : byDay.keys().next().value;
     if (first) daysBox.querySelector(`input[value="${first}"]`).checked = true;
