@@ -72,6 +72,8 @@
 
   const officeMarker = addMarker(OFFICE, '#1C1B18', true);
 
+  window.M2L_APP.skeleton(listEl, { rows: 6, cls: 'lead-tutor' });
+
   // ---------- Data ----------
   const { data: tutors, error } = await client
     .from('tutors')
@@ -79,6 +81,7 @@
     .order('name');
 
   if (error) {
+    listEl.replaceChildren();
     msgEl.textContent = error.code === 'PGRST205' || error.code === '42P01'
       ? 'The tutor list isn’t set up yet. Run migration 003 in Supabase (see supabase/README.md).'
       : 'Couldn’t load tutors. Refresh the page to try again.';
@@ -122,6 +125,7 @@
 
   // Office first in the list, then tutors A–Z
   const items = [{ person: OFFICE, marker: officeMarker, color: '#1C1B18', isOffice: true }];
+  listEl.replaceChildren();
   placed.forEach((t) => items.push({ person: t, marker: addMarker(t, colorFor(t.zone)), color: colorFor(t.zone) }));
 
   // Phone → tap to call; email → opens a new email

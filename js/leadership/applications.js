@@ -32,6 +32,8 @@
     return node;
   };
 
+  window.M2L_APP.skeleton(rowsEl, { rows: 5, cols: tableEl.querySelectorAll('thead th').length });
+
   // ---------- Load ----------
   const { data, error } = await client
     .from('applications')
@@ -39,6 +41,8 @@
     .order('created_at', { ascending: false });
 
   if (error) {
+    document.querySelectorAll('[data-stat]').forEach((n) => { n.textContent = '–'; });
+    rowsEl.replaceChildren();
     tableEl.hidden = true;
     emptyEl.textContent = 'Couldn’t load applications. Refresh the page to try again.';
     emptyEl.hidden = false;

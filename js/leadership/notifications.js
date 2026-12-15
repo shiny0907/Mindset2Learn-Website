@@ -10,6 +10,7 @@
 
   const listEl = document.querySelector('[data-notes]');
   const emptyEl = document.querySelector('[data-notes-empty]');
+  window.M2L_APP.skeleton(listEl, { rows: 5, lead: 'circle', cls: 'lead-note' });
 
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -41,6 +42,7 @@
     .limit(100);
 
   if (error) {
+    listEl.replaceChildren();
     emptyEl.hidden = false;
     emptyEl.textContent = error.code === 'PGRST205' || error.code === '42P01'
       ? 'Run migration 009 in Supabase to turn this on.'

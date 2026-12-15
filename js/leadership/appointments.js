@@ -408,6 +408,7 @@
       bookedList.append(row);
     });
   }
+  window.M2L_APP.skeleton(bookedList, { rows: 2, lead: 'box', cls: 'lead-iv' });
   loadInterviews();
 
   // ---------- Week arrows ----------

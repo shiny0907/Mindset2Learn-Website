@@ -186,6 +186,7 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
 .lead-loading,
 .lead-main { margin-left: var(--side-w); transition: margin-left 0.25s var(--ease); }
 .lead-loading {
+  animation: lead-skel-show 0.2s 0.3s both; /* only shows if signing in takes a moment */
   display: grid;
   place-items: center;
   min-height: 60vh;
@@ -1210,4 +1211,36 @@ html.side-collapsed .lead-nav-badge {
   .lead-tip { animation: none; }
   .lead-side, .lead-main, .lead-loading, .lead-scrim { transition: none; }
   .lead-spinner { animation-duration: 1.6s !important; } /* beats the site-wide 0.01ms rule, which would make it flicker */
+}
+
+/* ---------- Skeletons: gray shapes while content loads (app.js) ----------
+   Invisible for the first 0.15s, so a quick load never flashes them; then a
+   soft pulse until the real content replaces them and fades in. */
+.lead-skel {
+  display: block;
+  height: 0.8rem;
+  border-radius: 999px;
+  background: var(--line);
+  animation: lead-skel-show 0.2s 0.15s both, lead-skel-pulse 1.4s 0.35s ease-in-out infinite;
+}
+@keyframes lead-skel-show { from { opacity: 0; } }
+@keyframes lead-skel-pulse { 50% { background-color: var(--bg-gray); } }
+.lead-skel--num { width: 3.25rem; height: 1.9rem; margin-block: 0.15rem; border-radius: var(--radius-sm); }
+.lead-skel--circle { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; }
+.lead-skel--box { flex: none; width: 4rem; height: 2.75rem; border-radius: var(--radius-sm); }
+.lead-skel--fill { position: absolute; inset: 0; height: auto; border-radius: var(--radius-sm); }
+.lead-skel--tl { height: 19rem; border-radius: var(--radius-sm); }
+.lead-skel--grid { grid-column: 1 / -1; height: 32rem; border-radius: var(--radius-sm); }
+/* Big areas (graph, week view, grid) stay lighter, so the page doesn't look heavy */
+.lead-skel--fill, .lead-skel--tl, .lead-skel--grid { background: var(--bg-gray); animation-name: lead-skel-show, lead-skel-pulse-soft; }
+@keyframes lead-skel-pulse-soft { 50% { background-color: var(--card); } }
+.lead-skel-item { display: flex; align-items: center; gap: 0.9rem; }
+tr.lead-skel-item { display: table-row; }
+.lead-skel-lines { display: grid; flex: 1; gap: 0.55rem; min-width: 0; }
+.lead-skel-lines .lead-skel + .lead-skel { height: 0.65rem; }
+/* Real content arriving */
+.lead-in { animation: lead-in 0.3s var(--ease) both; }
+@keyframes lead-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .lead-skel { animation: lead-skel-show 0.01ms 0.15s both !important; } /* no pulse */
 }

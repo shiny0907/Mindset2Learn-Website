@@ -89,6 +89,60 @@
     return el;
   }
 
+  // ---------- Skeletons ----------
+  // Gray shapes where content is still loading. CSS keeps them invisible for
+  // the first 0.15s, so a quick load never flashes them, and nothing ever
+  // waits on purpose. The page draws its real content over them as soon as
+  // it has it, and that content fades in once.
+  const bar = (cls, width) => {
+    const b = document.createElement('i');
+    b.className = cls ? `lead-skel ${cls}` : 'lead-skel';
+    if (width) b.style.width = width;
+    return b;
+  };
+  // rows of shapes in a list (li), table body (tr, one bar per column) or box
+  // lead: 'circle' (avatar or icon) or 'box' (date box) before the lines
+  function skeleton(host, { rows = 3, lead = '', lines = 2, cls = '', cols = 0 } = {}) {
+    if (!host) return;
+    const tag = { UL: 'li', OL: 'li', TBODY: 'tr' }[host.tagName] || 'div';
+    const widths = ['62%', '48%', '55%', '40%'];
+    const items = [];
+    for (let i = 0; i < rows; i++) {
+      const item = document.createElement(tag);
+      item.className = `lead-skel-item ${cls}`.trim();
+      item.setAttribute('aria-hidden', 'true');
+      if (tag === 'tr') {
+        for (let c = 0; c < cols; c++) {
+          const td = document.createElement('td');
+          td.append(bar('', c === 0 ? '7.5rem' : '65%'));
+          item.append(td);
+        }
+      } else {
+        if (lead) item.append(bar(`lead-skel--${lead}`));
+        const text = document.createElement('span');
+        text.className = 'lead-skel-lines';
+        for (let l = 0; l < lines; l++) text.append(bar('', l === 0 ? widths[i % widths.length] : '30%'));
+        item.append(text);
+      }
+      items.push(item);
+    }
+    host.replaceChildren(...items);
+    reveal(host);
+  }
+  // Once the page replaces a box's shapes with real content, fade it in (once)
+  function reveal(host) {
+    if (host.hasAttribute('aria-busy')) return;
+    host.setAttribute('aria-busy', 'true');
+    const done = new MutationObserver(() => {
+      if (host.querySelector(':scope > .lead-skel-item, :scope > .lead-skel')) return;
+      done.disconnect();
+      host.removeAttribute('aria-busy');
+      host.classList.add('lead-in');
+      setTimeout(() => host.classList.remove('lead-in'), 400);
+    });
+    done.observe(host, { childList: true });
+  }
+
   const STORE = 'm2l-sidebar';
   const root = document.documentElement;
   const mobile = window.matchMedia('(max-width: 900px)');
@@ -216,6 +270,9 @@
     document.body.prepend(buildTopbar(), side, scrim);
     wireToggle(side);
 
+    // Shapes written into the page itself (numbers, graph, week view) fade
+    // out the same way when the page fills them in
+    document.querySelectorAll('[data-app] .lead-skel').forEach((s) => { if (s.parentElement) reveal(s.parentElement); });
     if (loading) loading.hidden = true;
     document.querySelector('[data-app]').hidden = false;
     me = leader.user_id;
@@ -348,5 +405,5 @@
     frames.set(el, requestAnimationFrame(step));
   }
 
-  window.M2L_APP = { start, avatar, team, countUp, refreshNotifications };
+  window.M2L_APP = { start, avatar, team, skeleton, countUp, refreshNotifications };
 })();

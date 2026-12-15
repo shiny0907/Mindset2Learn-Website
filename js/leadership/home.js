@@ -15,6 +15,7 @@
 
   // Leadership team list. Also a live check that RLS lets leaders read data.
   const list = document.querySelector('[data-team]');
+  window.M2L_APP.skeleton(list, { rows: 4, lead: 'circle' });
   const load = (columns) => client.from('leaders').select(columns).order('full_name');
   let { data: team, error } = await load('user_id, full_name, email, role');
   // Before migration 004 there's no role column
@@ -29,6 +30,7 @@
     el.textContent = text;
     return el;
   };
+  list.replaceChildren();
   team.forEach((person) => {
     const li = document.createElement('li');
     const who = span('lead-team-who', '');
