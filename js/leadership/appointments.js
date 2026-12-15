@@ -457,7 +457,7 @@
     const name = nameIn.value.trim();
     const email = emailIn.value.trim();
     inviteBox.hidden = true;
-    if (!name) { inviteSay('Enter the applicant’s name.', 'error'); nameIn.focus(); return; }
+    if (!name) { inviteSay('Enter the applicant’s first name.', 'error'); nameIn.focus(); return; }
     if (!emailIn.checkValidity() || !email) { inviteSay('Enter a valid email.', 'error'); emailIn.focus(); return; }
 
     sendBtn.disabled = true;

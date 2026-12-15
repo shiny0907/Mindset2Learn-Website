@@ -43,8 +43,8 @@
             <p class="lead-panel-sub">They get a private link to pick one of the open times below.</p>
           </div>
           <div class="field">
-            <label for="invite-name">Name</label>
-            <input id="invite-name" name="name" autocomplete="off" maxlength="120" placeholder="Applicant's full name" required>
+            <label for="invite-name">First name</label>
+            <input id="invite-name" name="name" autocomplete="off" maxlength="60" placeholder="Applicant's first name" required>
           </div>
           <div class="field">
             <label for="invite-email">Email</label>
@@ -83,6 +83,8 @@
             <p class="lead-panel-sub">Click or drag the times you're free to interview. It saves on its own. Overlapping with others is good: each time can be booked once for every leader who's free then.</p>
           </div>
           <div class="lead-avail-tools">
+            <button type="button" class="lead-week-today" data-copy-week>Copy last week</button>
+            <button type="button" class="lead-week-today" data-clear-week>Clear week</button>
             <!-- Same week arrows as the top of the page (both stay in step) -->
             <div class="lead-week-nav">
               <button type="button" class="lead-week-arrow" data-week-prev aria-label="Previous week">
@@ -94,8 +96,6 @@
               </button>
               <button type="button" class="lead-week-today" data-week-today>This week</button>
             </div>
-            <button type="button" class="lead-week-today" data-copy-week>Copy last week</button>
-            <button type="button" class="lead-week-today" data-clear-week>Clear week</button>
           </div>
         </div>
         <div class="lead-avail-grid" data-grid role="group" aria-label="Your availability this week"></div>
