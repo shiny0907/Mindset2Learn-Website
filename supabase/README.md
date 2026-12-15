@@ -24,7 +24,8 @@ The pages themselves are public files, so they never contain secrets.
 | `migrations/011_invite_emails.sql` | Lets the interview-emails script look up an invite (as the signed-in leader) and note when it was emailed |
 | `migrations/012_booking.sql` | Booked interviews + the two functions the applicant's /interview page uses (open times, book one) |
 | `migrations/013_calendars_and_confirmations.sql` | Calendar keys and what each leader's calendar script reads and reports; confirmation emails; makes the company script's secret |
-| `migrations/014_application_notifications.sql` | A notification ("NAME applied to be a tutor") for every new application |
+| `migrations/014_application_notifications.sql` | A notification ("NAME applied for ROLE") for every new application |
+| `migrations/015_application_roles.sql` | Which job each application is for (the apply page sends "Part-Time Tutor") |
 | `apps-script/tutor-sync.gs` | Sheet → Supabase tutor sync (Apps Script) |
 | `apps-script/application-alerts.gs` | Emails leaders about new applications (Apps Script, same project) |
 | `apps-script/headcount.gs` | Counts tutors + clients once a day for the Dashboard graph (Apps Script, same project) |

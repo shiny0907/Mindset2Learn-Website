@@ -142,6 +142,8 @@
           </div>
 
           <form class="apply-form" data-form="application" data-success="Thanks for applying! We’ll review your application and be in touch soon." action="#" method="post" novalidate>
+            <!-- Which job this is (saved with the application; each job page sends its own) -->
+            <input type="hidden" name="role" value="Part-Time Tutor">
             <div class="form-row">
               <div class="field">
                 <label for="first-name">First Name<span class="req" aria-hidden="true">*</span></label>

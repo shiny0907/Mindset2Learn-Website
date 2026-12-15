@@ -36,7 +36,7 @@
 
   const { data, error } = await client
     .from('activity')
-    .select('id, created_at, kind, actor_id, interviewer_id, applicant_name, starts_at, mode')
+    .select('id, created_at, kind, actor_id, interviewer_id, applicant_name, starts_at, mode, application_id')
     .order('created_at', { ascending: false })
     .limit(100);
 
@@ -46,6 +46,27 @@
       ? 'Run migration 009 in Supabase to turn this on.'
       : 'Couldn’t load notifications. Refresh to try again.';
     return;
+  }
+
+  // What each applicant applied for (subjects + grade ranges), for the second line
+  const appIds = [...new Set(data.filter((a) => a.application_id).map((a) => a.application_id))];
+  const apps = new Map();
+  if (appIds.length) {
+    const load = (cols) => client.from('applications').select(cols).in('id', appIds);
+    let { data: rows, error: appsError } = await load('id, role, subjects, math_grades, reading_grades');
+    if (appsError && appsError.code === '42703') ({ data: rows } = await load('id, subjects, math_grades, reading_grades')); // before migration 015
+    (rows || []).forEach((r) => apps.set(r.id, r));
+  }
+  function appliedFor(id) {
+    const app = apps.get(id);
+    if (!app) return '';
+    const subjects = app.subjects || [];
+    const shown = subjects.slice(0, 3).join(', ') + (subjects.length > 3 ? `, +${subjects.length - 3} more` : '');
+    const grades = [
+      app.math_grades && `Math ${app.math_grades.replace(/ to /, '–')}`,
+      app.reading_grades && `Reading ${app.reading_grades.replace(/ to /, '–')}`,
+    ].filter(Boolean).join(', ');
+    return [shown, grades].filter(Boolean).join(' · ');
   }
 
   // ---------- Dates ----------
@@ -75,7 +96,9 @@
     const applicant = a.applicant_name || 'An applicant';
     switch (a.kind) {
       case 'application_received':
-        p.append(b(applicant), ' applied to be a tutor');
+        // "Jordan Lee applied for Part-Time Tutor" (the job from their application)
+        if (apps.get(a.application_id) && apps.get(a.application_id).role) p.append(b(applicant), ' applied for ', b(apps.get(a.application_id).role));
+        else p.append(b(applicant), ' applied for a job');
         break;
       case 'invite_sent':
         p.append(b(who(a.actor_id)), ' invited ', b(applicant), ' to book an interview');
@@ -106,6 +129,9 @@
     icon.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[a.kind] || ICONS.invite_sent}</svg>`;
     const body = el('div', 'lead-note-body');
     body.append(sentence(a));
+    if (a.kind === 'application_received' && appliedFor(a.application_id)) {
+      body.append(el('p', 'lead-note-detail', appliedFor(a.application_id)));
+    }
     if (a.starts_at) {
       body.append(el('p', 'lead-note-detail', [slotFmt.format(new Date(a.starts_at)), modeText(a.mode)].filter(Boolean).join(' · ')));
     }

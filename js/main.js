@@ -1424,6 +1424,7 @@
     say('Sending…', 'sending');
     const { error } = await supabaseClient.rpc('submit_application', {
       p: {
+        role: data.get('role'), // which job (hidden field on the job's page)
         first_name: data.get('first_name'),
         last_name: data.get('last_name'),
         email: data.get('email'),

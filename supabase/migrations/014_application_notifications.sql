@@ -5,7 +5,7 @@
 -- Needs 005 (applications), 009 (activity). Running it again is safe.
 --
 -- When someone applies on /apply-tutor, a database trigger adds
--- "NAME applied to be a tutor" to the Notifications feed (every leader
+-- "NAME applied for ROLE" to the Notifications feed (every leader
 -- sees it, with the unread badge). Nothing in the browser can write it.
 -- =========================================================
 
