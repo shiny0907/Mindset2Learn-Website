@@ -58,4 +58,42 @@
       setBusy(submit, null);
     }
   });
+
+  // ---------- Google Calendar key ----------
+  // For the calendar script in this leader's own Google account
+  // (supabase/apps-script/leader-calendar.gs). Shown once; only a hash is kept.
+  const makeBtn = document.querySelector('[data-cal-make]');
+  const keyBox = document.querySelector('[data-cal-box]');
+  const keyInput = document.querySelector('[data-cal-key]');
+  const keyCopy = document.querySelector('[data-cal-copy]');
+  const keyStatus = document.querySelector('[data-cal-status]');
+
+  makeBtn.addEventListener('click', async () => {
+    setBusy(makeBtn, 'Making…');
+    setStatus(keyStatus, '');
+    const { data, error } = await client.rpc('create_my_calendar_key');
+    setBusy(makeBtn, null);
+    if (error || !data) {
+      setStatus(keyStatus, error && (error.code === 'PGRST202' || error.code === '42883')
+        ? 'Run migration 013 in Supabase to turn this on.'
+        : 'Couldn’t make a key. Check your connection and try again.', 'error');
+      return;
+    }
+    keyInput.value = data;
+    keyBox.hidden = false;
+    makeBtn.dataset.label = 'Make a new key';
+    makeBtn.textContent = 'Make a new key';
+  });
+
+  keyCopy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(keyInput.value);
+    } catch {
+      keyInput.select();
+      document.execCommand('copy');
+    }
+    keyCopy.textContent = 'Copied';
+    setTimeout(() => { keyCopy.textContent = 'Copy key'; }, 1600);
+  });
+  keyInput.addEventListener('focus', () => keyInput.select());
 })();

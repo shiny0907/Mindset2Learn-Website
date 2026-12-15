@@ -21,9 +21,14 @@ The pages themselves are public files, so they never contain secrets.
 | `migrations/008_availability.sql` | Interview availability: leaders post their free times in the Appointments tab |
 | `migrations/009_invites_and_notifications.sql` | Interview invites (private booking links, stored only as a hash) and the Notifications feed |
 | `migrations/010_leader_colors.sql` | A color for each leader on the Appointments timeline and grid |
+| `migrations/011_invite_emails.sql` | Lets the interview-emails script look up an invite (as the signed-in leader) and note when it was emailed |
+| `migrations/012_booking.sql` | Booked interviews + the two functions the applicant's /interview page uses (open times, book one) |
+| `migrations/013_calendars_and_confirmations.sql` | Calendar keys and what each leader's calendar script reads and reports; confirmation emails; makes the company script's secret |
 | `apps-script/tutor-sync.gs` | Sheet → Supabase tutor sync (Apps Script) |
 | `apps-script/application-alerts.gs` | Emails leaders about new applications (Apps Script, same project) |
 | `apps-script/headcount.gs` | Counts tutors + clients once a day for the Dashboard graph (Apps Script, same project) |
+| `apps-script/interview-emails.gs` | Sends interview invites and booking confirmations from the company Gmail (its own Apps Script project, deployed as a Web app) |
+| `apps-script/leader-calendar.gs` | Each leader runs their own copy: puts their booked interviews on their Google Calendar (Meet links they host) |
 | `setup/backfill-headcounts.sql` | One-time: past counts (Sep–Dec 2026) for the Dashboard graph |
 | `setup/add-leader.sql` | Only for accounts made with "Create new user" (don't save real emails in it) |
 | `../js/leadership/config.js` | Project URL + publishable key (safe to commit) |
@@ -195,3 +200,65 @@ are saved.
 4. Once only: **SQL Editor** → run `setup/backfill-headcounts.sql`. It adds the
    history from the old sheet's versions (Sep 22 → Dec 10, 2026) and never
    overwrites a day that's already saved.
+
+## Interview invite emails (one-time)
+
+"Send invite" on the Appointments page emails the applicant their private
+booking link from **mindset2learntutoring@gmail.com**. Replies go to the
+leader who sent the invite. The script runs in the company Gmail as its own
+Apps Script project.
+
+1. **SQL Editor** → run `migrations/011_invite_emails.sql`.
+2. Sign in to Google as **mindset2learntutoring@gmail.com** (use a separate
+   Chrome profile or a private window so you don't mix up accounts).
+3. Go to <https://script.google.com> → **New project**. Click the title
+   *Untitled project* and rename it `Mindset2Learn interview emails`.
+4. Delete what's in `Code.gs`, paste all of `apps-script/interview-emails.gs`,
+   and click **Save**.
+5. **Deploy** → **New deployment** → gear next to *Select type* → **Web app**:
+   - Description: `Interview emails`
+   - Execute as: **Me (mindset2learntutoring@gmail.com)**
+   - Who has access: **Anyone**
+
+   → **Deploy**. Google asks for permission: **Authorize access** → the
+   company account → **Advanced** → **Go to Mindset2Learn interview emails
+   (unsafe)** → **Allow** (it's your own script).
+6. Copy the **Web app URL** (ends in `/exec`) and put it in
+   `js/leadership/config.js` as `window.M2L_EMAIL_URL`.
+7. Test: open that URL in a browser. It should say *Mindset2Learn interview
+   emails are running.* Then send an invite to your own email from the
+   Appointments page.
+
+**After changing the script later:** **Deploy** → **Manage deployments** →
+pencil → Version: **New version** → **Deploy**. The URL stays the same.
+"Who has access: Anyone" only means the page can reach it; the script sends
+nothing unless Supabase confirms a signed-in leader made that invite.
+
+## Booking confirmations + Google Calendar (one-time)
+
+Needs `migrations/012_booking.sql` (the /interview page).
+
+**Company script (once, signed in as mindset2learntutoring@gmail.com):**
+1. **SQL Editor** → run `migrations/013_calendars_and_confirmations.sql`.
+   Copy the value it shows under *copy_this_into_the_company_script*.
+2. Open the *Mindset2Learn interview emails* project. Replace all of
+   `Code.gs` with `apps-script/interview-emails.gs` → **Save**.
+3. **Project Settings** (gear) → **Script properties** → **Add script property**:
+   `INTERVIEW_SECRET` = the value from step 1 → **Save script properties**.
+4. **Deploy** → **Manage deployments** → pencil → Version: **New version** → **Deploy**.
+5. Editor → pick **setupConfirmations** → **Run** → allow the permissions.
+
+**Each leader (once, in their own Google account):**
+1. Leadership area → **Account** → **Google Calendar** → **Make calendar key** → **Copy key**.
+2. <https://script.google.com> → **New project** → name it
+   `Mindset2Learn interview calendar`. Replace all of `Code.gs` with
+   `apps-script/leader-calendar.gs` → **Save**.
+3. **Services** (+ on the left) → **Google Calendar API** → **Add**.
+4. **Project Settings** (gear) → **Script properties** → **Add script property**:
+   `CALENDAR_KEY` = the key from step 1 → **Save script properties**.
+5. Editor → pick **setup** → **Run** → **Review permissions** → your
+   account → **Advanced** → **Go to … (unsafe)** → **Allow**.
+
+From then on, every 5 minutes: new interviews go on that leader's calendar
+(virtual ones with a Google Meet they host), cancelled ones come off, and
+the applicant gets a confirmation email (virtual: once the Meet link exists).

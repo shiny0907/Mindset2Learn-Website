@@ -1029,14 +1029,18 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
   background: var(--peach);
 }
 .lead-invite-link[hidden] { display: none; }
+/* Account → Google Calendar: same key box as the invite link */
+.lead-cal { margin-top: 1.25rem; }
+.lead-cal-btn { margin-top: 1.25rem; }
+.lead-cal .lead-status { margin-top: 0.75rem; }
 .lead-invite-link-note { font-size: 0.9rem; color: var(--ink); }
 .lead-invite-link-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .lead-invite-link-row input {
   flex: 1 1 18rem;
   min-width: 0;
-  padding: 0.6rem 0.8rem;
+  padding: 0.6rem 1.1rem;
   border: 1px solid var(--peach-line);
-  border-radius: var(--radius-sm);
+  border-radius: 999px; /* pill, like the Copy link button */
   background: var(--card);
   font: inherit;
   font-size: 0.875rem;
@@ -1044,6 +1048,38 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
 }
 .lead-invite-link-row input:focus { outline: 2px solid var(--orange); outline-offset: 1px; }
 .lead-invite-link-row .btn { padding-block: 0.6rem; }
+
+/* ---------- Appointments: upcoming interviews ---------- */
+.lead-iv-list { margin: 0.75rem 0 0; padding: 0; list-style: none; }
+.lead-iv {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding-block: 0.85rem;
+}
+.lead-iv + .lead-iv { border-top: 1px solid var(--line); }
+.lead-iv-date {
+  display: grid;
+  justify-items: center;
+  padding: 0.4rem 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg-gray);
+  line-height: 1.25;
+}
+.lead-iv-date small { font-size: 0.75rem; font-weight: 500; color: var(--muted); }
+.lead-iv-date b { font-size: 0.9375rem; font-weight: 600; }
+.lead-iv-body { display: grid; gap: 0.1rem; min-width: 0; }
+.lead-iv-name { font-weight: 600; }
+.lead-iv-detail { font-size: 0.875rem; color: var(--muted); }
+.lead-iv-who { display: flex; align-items: center; gap: 0.45rem; font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+.lead-iv-who i { width: 0.75rem; height: 0.75rem; border-radius: 3px; background: var(--c, var(--muted)); } /* same square as the legend */
+.lead-iv-empty { margin-top: 0.5rem; font-size: 0.9375rem; color: var(--muted); }
+.lead-iv-empty[hidden] { display: none; }
+@media (max-width: 560px) {
+  .lead-iv { grid-template-columns: 4rem minmax(0, 1fr); }
+  .lead-iv-who { grid-column: 2; }
+}
 
 /* ---------- Sidebar: unread count on Notifications ---------- */
 .lead-nav-badge {
@@ -1081,21 +1117,17 @@ html.side-collapsed .lead-nav-badge {
 }
 
 /* ---------- Notifications page ---------- */
-.lead-notes { max-width: 52rem; padding-block: 0.5rem; }
+/* Edge space is 1.25rem on every side: 0.35rem + each row's 0.9rem top/bottom = 1.25rem */
+.lead-notes { max-width: 52rem; padding: 0.35rem 1.25rem; }
 .lead-notes-list { margin: 0; padding: 0; list-style: none; }
 .lead-note {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
   gap: 0.25rem 0.9rem;
-  margin-inline: -0.75rem;
-  padding: 0.9rem 0.75rem;
-  border-radius: var(--radius-sm);
+  padding-block: 0.9rem;
 }
 .lead-note + .lead-note { border-top: 1px solid var(--line); }
-.lead-note.is-new { background: var(--peach); }
-.lead-note.is-new + .lead-note.is-new { margin-top: 3px; }
-.lead-note.is-new + .lead-note, .lead-note + .lead-note.is-new { border-top-color: transparent; }
 .lead-note-icon {
   display: grid;
   place-items: center;
@@ -1112,6 +1144,9 @@ html.side-collapsed .lead-nav-badge {
 .lead-note-body { display: grid; gap: 0.15rem; padding-top: 0.45rem; }
 .lead-note-text { font-size: 0.9375rem; line-height: 1.4; }
 .lead-note-text b { font-weight: 600; }
+/* Unread: orange icon and names (no background box), plus the dot by the time */
+.lead-note.is-new .lead-note-icon { background: var(--peach); color: var(--orange); }
+.lead-note.is-new .lead-note-text b { color: var(--orange); }
 .lead-note-detail { color: var(--muted); font-size: 0.875rem; }
 .lead-note-time { padding-top: 0.5rem; color: var(--muted); font-size: 0.8125rem; white-space: nowrap; }
 .lead-note.is-new .lead-note-time::before {

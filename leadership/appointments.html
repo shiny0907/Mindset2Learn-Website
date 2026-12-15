@@ -40,7 +40,7 @@
         <form class="lead-invite-form" data-invite-form novalidate>
           <div class="lead-invite-text">
             <h2 class="lead-panel-title" id="invite-title">Invite an applicant</h2>
-            <p class="lead-panel-sub">They get a private link to pick one of the open times below.</p>
+            <p class="lead-panel-sub">We email them a private link to pick one of the open times below.</p>
           </div>
           <div class="field">
             <label for="invite-name">First name</label>
@@ -53,7 +53,7 @@
           <button type="submit" class="btn btn-primary" data-invite-send>Send invite</button>
         </form>
         <p class="lead-invite-msg" data-invite-msg role="status" aria-live="polite"></p>
-        <!-- Until email is connected: show the link to copy and send by hand -->
+        <!-- After sending: says whether the email went out, and shows the link to copy too -->
         <div class="lead-invite-link" data-invite-link hidden>
           <p class="lead-invite-link-note" data-invite-note></p>
           <div class="lead-invite-link-row">
@@ -61,6 +61,13 @@
             <button type="button" class="btn btn-secondary" data-invite-copy>Copy link</button>
           </div>
         </div>
+      </section>
+
+      <!-- Interviews applicants have booked, soonest first -->
+      <section class="card lead-panel" aria-labelledby="booked-title">
+        <h2 class="lead-panel-title" id="booked-title">Upcoming interviews</h2>
+        <ul class="lead-iv-list" data-booked-list></ul>
+        <p class="lead-iv-empty" data-booked-empty hidden></p>
       </section>
 
       <!-- Everyone's blocks for the week: one row per day, hours left to right -->

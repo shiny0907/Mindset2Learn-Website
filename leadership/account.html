@@ -48,6 +48,21 @@
         <p class="form-status lead-status" data-status role="status" aria-live="polite"></p>
       </form>
     </section>
+
+    <!-- Personal key for the calendar script in this leader's own Google account -->
+    <section class="card lead-panel lead-cal" aria-labelledby="calendar-title">
+      <h2 class="lead-panel-title" id="calendar-title">Google Calendar</h2>
+      <p class="lead-panel-sub">Interviews booked with you go on your Google Calendar, with a Meet link you host for virtual ones. Make a key here and paste it into your calendar script as <b>CALENDAR_KEY</b>.</p>
+      <button class="btn btn-secondary lead-cal-btn" type="button" data-cal-make>Make calendar key</button>
+      <div class="lead-invite-link" data-cal-box hidden>
+        <p class="lead-invite-link-note">Here’s your key. It’s only shown once, so copy it now. Making a new key stops the old one working.</p>
+        <div class="lead-invite-link-row">
+          <input type="text" readonly data-cal-key aria-label="Calendar key">
+          <button type="button" class="btn btn-secondary" data-cal-copy>Copy key</button>
+        </div>
+      </div>
+      <p class="form-status lead-status" data-cal-status role="status" aria-live="polite"></p>
+    </section>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
