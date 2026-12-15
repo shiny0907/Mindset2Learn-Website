@@ -1486,13 +1486,23 @@
       }
 
       const fallback = 'Please call (571) 899-2687 or email ljrobinson@mindset2learn.com and we’ll get right back to you.';
+      const submit = form.querySelector('[type="submit"]');
+      const label = submit ? submit.textContent : '';
+      // While working, the button itself says so ("Uploading your resume…",
+      // "Sending…") and nothing shows under it. The line under the button is
+      // only for the result: the thank-you or an error.
       const say = (text, state) => {
+        if (state === 'sending') {
+          status.textContent = '';
+          status.classList.remove('is-error');
+          if (submit) submit.textContent = text;
+          return;
+        }
+        if (submit) submit.textContent = label;
         status.textContent = text;
         status.classList.toggle('is-error', state === 'error');
-        status.classList.toggle('is-sending', state === 'sending');
       };
       if (form.dataset.form === 'application') {
-        const submit = form.querySelector('[type="submit"]');
         if (submit) submit.disabled = true;
         sendApplication(form, say)
           .then(() => {
@@ -1521,7 +1531,6 @@
         if (entry) body.append(entry, answers[name] || '');
       });
 
-      const submit = form.querySelector('[type="submit"]');
       if (submit) submit.disabled = true;
       say('Sending…', 'sending');
       // Google doesn't let other sites read its reply ("no-cors"), so a

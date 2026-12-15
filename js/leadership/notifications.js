@@ -1,5 +1,5 @@
-// Notifications: what's happened with interviews, for every leader to see
-// (invites sent, interviews booked or cancelled). Opening this page clears
+// Notifications: what's happened, for every leader to see (new tutor
+// applications, invites sent, interviews booked or cancelled). Opening this page clears
 // your unread count. Everything is shown in Eastern Time.
 (async () => {
   'use strict';
@@ -22,6 +22,7 @@
     invite_cancelled: '<path d="M3 6h18v12H3z"/><path d="m3 7 9 6 9-6"/><path d="M16 15l4 4M20 15l-4 4"/>',
     interview_booked: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M9 16l2 2 4-4"/>',
     interview_cancelled: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M10 14l4 4M14 14l-4 4"/>',
+    application_received: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
   };
 
   const names = new Map();
@@ -73,6 +74,9 @@
     const b = (text) => el('b', null, text);
     const applicant = a.applicant_name || 'An applicant';
     switch (a.kind) {
+      case 'application_received':
+        p.append(b(applicant), ' applied to be a tutor');
+        break;
       case 'invite_sent':
         p.append(b(who(a.actor_id)), ' invited ', b(applicant), ' to book an interview');
         break;

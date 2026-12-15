@@ -14,24 +14,6 @@
   const HIRED = ['Hired', 'Former Tutor'];   // former tutors were hired once
   const REJECTED = ['Not Selected'];
 
-  // Shown only while there are no real applications, so the layout can be seen
-  const SAMPLES = [
-    {
-      id: 'sample-1', sample: true, created_at: new Date(Date.now() - 2 * 864e5).toISOString(),
-      first_name: 'Jordan', last_name: 'Lee', email: 'jordan.lee@example.com', phone: '(703) 555-0142',
-      subjects: ['Algebra I', 'Geometry', 'Pre-calculus', 'SAT / ACT prep'],
-      math_grades: '6 to 12', reading_grades: '6 to 8',
-      hours_per_week: '8', drive_time: '30', status: 'Interview Scheduled',
-    },
-    {
-      id: 'sample-2', sample: true, created_at: new Date(Date.now() - 9 * 864e5).toISOString(),
-      first_name: 'Priya', last_name: 'Shah', email: 'priya.shah@example.com', phone: '(571) 555-0187',
-      subjects: ['Reading comprehension', 'Essay writing'],
-      math_grades: 'K to 5', reading_grades: 'K to 8',
-      hours_per_week: '5', drive_time: '0', status: 'New',
-    },
-  ];
-
   const rowsEl = document.querySelector('[data-rows]');
   const filterWrap = document.querySelector('[data-filter]');
   const filterBtn = document.querySelector('[data-filter-btn]');
@@ -63,7 +45,7 @@
     return;
   }
 
-  const apps = data.length ? data : SAMPLES;
+  const apps = data;
 
   // Totals from the old Google Form (migration 007): added to the boxes, not shown as rows
   const { data: pastRow } = await client
@@ -88,7 +70,7 @@
   const name = (a) => `${a.first_name} ${a.last_name}`.trim();
 
   // ---------- Totals ----------
-  // Real applications + the old form's totals (the sample rows never count)
+  // Real applications + the old form's totals
   function renderStats() {
     const count = (list) => data.filter((a) => list.includes(a.status)).length;
     const total = data.length + past.total;
@@ -175,17 +157,15 @@
       const before = app.status;
       const next = select.value;
       app.status = next;
-      if (!app.sample) {
-        select.disabled = true;
-        const { error: saveError } = await client.from('applications').update({ status: next }).eq('id', app.id);
-        select.disabled = false;
-        if (saveError) {
-          app.status = before;
-          select.value = before;
-          dd.sync();
-          window.alert('Couldn’t save the new status. Please try again.');
-          return;
-        }
+      select.disabled = true;
+      const { error: saveError } = await client.from('applications').update({ status: next }).eq('id', app.id);
+      select.disabled = false;
+      if (saveError) {
+        app.status = before;
+        select.value = before;
+        dd.sync();
+        window.alert('Couldn’t save the new status. Please try again.');
+        return;
       }
       renderStats();
       renderFilters();
@@ -198,11 +178,6 @@
     btn.type = 'button';
     btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>';
     btn.append('View');
-    if (app.sample) {
-      btn.disabled = true;
-      btn.title = 'Sample applicant: no file';
-      return btn;
-    }
     btn.title = app.resume_name ? `Open ${app.resume_name}` : 'Open resume';
     btn.addEventListener('click', async () => {
       // Open the tab right away (so it isn't blocked), then point it at the file
@@ -274,7 +249,7 @@
 
     tableEl.hidden = shown.length === 0;
     emptyEl.hidden = shown.length > 0;
-    emptyEl.textContent = apps.length === 0 ? 'No applications yet.' : 'No applicants match.';
+    emptyEl.textContent = apps.length === 0 ? 'No applications yet. They show up here as soon as someone applies on the Apply page.' : 'No applicants match.';
     countEl.textContent = shown.length === apps.length
       ? `${apps.length} total`
       : `${shown.length} of ${apps.length}`;
