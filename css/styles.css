@@ -1525,7 +1525,7 @@ html.subjects-animating { overflow-anchor: none; }
    Job page + application form
    ========================================================= */
 /* less top space than other pages: the back link sits in it */
-.job-page { padding-block: var(--page-top) calc(var(--section-y) * 2); }
+.job-page { padding-block: var(--page-top) calc(var(--section-y) * 3); } /* lots of room under Submit, so a little extra scrolling doesn't pull the footer up */
 .job-page .job-meta { margin-top: 1.5rem; }
 .apply-grid {
   display: grid;
@@ -2145,7 +2145,7 @@ fieldset.field legend { margin-bottom: 0.6rem; padding: 0; font-size: 0.875rem; 
 .iv-page {
   min-height: calc(100vh - var(--header-h));
   min-height: calc(100svh - var(--header-h)); /* the footer stays out of the first screen */
-  padding-block: var(--page-top) var(--section-y);
+  padding-block: var(--page-top) calc(var(--section-y) * 3); /* room under Book interview before the footer */
 }
 .iv-page [hidden] { display: none !important; }
 .iv-loading { color: var(--muted); }
