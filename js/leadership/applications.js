@@ -1,5 +1,6 @@
 // Applications: totals, search, status filter and the applicant table.
-// Click a column heading to sort; the trash button deletes (after a popup).
+// Click a column heading to sort. Each row has an invite button; Edit swaps
+// it for a delete button. Both ask first, in a popup.
 // Rows can't be opened yet (the detail view comes later).
 (async () => {
   'use strict';
@@ -242,12 +243,97 @@
       cell('Drive', drive(app.drive_time)),
       cell('Resume', resumeLink(app)),
       cell('Status', statusSelect(app)),
-      cell('Delete', deleteButton(app)),
+      cell('Actions', rowActions(app)),
     );
     tr.dataset.search = [name(app), app.role, app.email, app.phone, (app.phone || '').replace(/\D/g, ''), ...(app.subjects || [])]
       .join(' ').toLowerCase();
     return tr;
   }
+
+  // ---------- Row buttons: invite to an interview, delete ----------
+  function iconButton(cls, label, tip, paths) {
+    const btn = el('button', `lead-row-btn ${cls}`);
+    btn.type = 'button';
+    btn.setAttribute('aria-label', label);
+    btn.dataset.tip = tip;
+    btn.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+    return btn;
+  }
+  function rowActions(app) {
+    const wrap = el('div', 'lead-row-actions');
+    wrap.append(inviteButton(app), deleteButton(app));
+    return wrap;
+  }
+
+  // ---------- Invite to an interview (same as on Appointments; asks first) ----------
+  const ivDialog = document.querySelector('[data-invite-dialog]');
+  const ivTitle = document.querySelector('[data-invite-title]');
+  const ivText = document.querySelector('[data-invite-text]');
+  const ivError = document.querySelector('[data-invite-error]');
+  const ivAsk = document.querySelector('[data-invite-ask]');
+  const ivDone = document.querySelector('[data-invite-done]');
+  const ivSend = document.querySelector('[data-invite-send]');
+  const ivCancel = document.querySelector('[data-invite-cancel]');
+  const ivNote = document.querySelector('[data-invite-note]');
+  const ivUrl = document.querySelector('[data-invite-url]');
+  let inviting = null;
+  let ivBusy = false;
+  const firstName = (app) => (app.first_name || '').trim() || name(app);
+
+  function inviteButton(app) {
+    const btn = iconButton('lead-row-invite', `Invite ${name(app)} to an interview`, 'Invite to an interview',
+      '<path d="M3 6h18v12H3z"/><path d="m3 7 9 6 9-6"/>');
+    btn.addEventListener('click', () => {
+      inviting = app;
+      ivTitle.textContent = `Invite ${firstName(app)} to an interview?`;
+      ivText.textContent = `We’ll email ${app.email} a private link to pick one of the open interview times.`;
+      ivError.textContent = '';
+      ivAsk.hidden = false;
+      ivDone.hidden = true;
+      ivDialog.showModal();
+      ivCancel.focus();
+    });
+    return btn;
+  }
+
+  const closeInvite = () => { if (!ivBusy) ivDialog.close(); };
+  ivCancel.addEventListener('click', closeInvite);
+  document.querySelector('[data-invite-close]').addEventListener('click', closeInvite);
+  ivDialog.addEventListener('cancel', (e) => { if (ivBusy) e.preventDefault(); }); // Escape
+  ivDialog.addEventListener('click', (e) => { if (e.target === ivDialog) closeInvite(); }); // click outside the box
+  window.M2L_INVITES.copyButton(document.querySelector('[data-invite-copy]'), ivUrl);
+
+  ivSend.addEventListener('click', async () => {
+    if (!inviting || ivBusy) return;
+    const app = inviting;
+    ivBusy = true;
+    ivSend.disabled = true;
+    ivCancel.disabled = true;
+    ivSend.textContent = 'Sending…';
+    ivError.textContent = '';
+    const sent = await window.M2L_INVITES.send(client, firstName(app), app.email);
+    ivBusy = false;
+    ivSend.disabled = false;
+    ivCancel.disabled = false;
+    ivSend.textContent = 'Send invite';
+    if (sent.error) { ivError.textContent = sent.error; return; }
+    ivTitle.textContent = sent.emailed === 'sent' ? 'Invite sent' : 'Invite ready';
+    ivNote.textContent = sent.note;
+    ivUrl.value = sent.link;
+    ivAsk.hidden = true;
+    ivDone.hidden = false;
+    document.querySelector('[data-invite-close]').focus();
+  });
+
+  // ---------- Edit mode: each row's invite button becomes a delete button ----------
+  const editBtn = document.querySelector('[data-edit-btn]');
+  const appsSection = document.querySelector('.lead-apps');
+  editBtn.addEventListener('click', () => {
+    const on = !appsSection.classList.contains('is-editing');
+    appsSection.classList.toggle('is-editing', on);
+    editBtn.setAttribute('aria-pressed', String(on));
+    document.querySelector('[data-edit-label]').textContent = on ? 'Done' : 'Edit';
+  });
 
   // ---------- Delete (asks first, in a popup) ----------
   const dialog = document.querySelector('[data-delete-dialog]');
@@ -259,11 +345,8 @@
   let busy = false;
 
   function deleteButton(app) {
-    const btn = el('button', 'lead-row-delete');
-    btn.type = 'button';
-    btn.setAttribute('aria-label', `Delete ${name(app)}’s application`);
-    btn.dataset.tip = 'Delete';
-    btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+    const btn = iconButton('lead-row-delete', `Delete ${name(app)}’s application`, 'Delete',
+      '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>');
     btn.addEventListener('click', () => {
       deleting = app;
       dialogTitle.textContent = `Delete ${name(app)}’s application?`;

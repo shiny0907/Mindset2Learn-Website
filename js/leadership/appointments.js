@@ -267,19 +267,13 @@
   }
 
   // ---------- Invite an applicant ----------
-  // Makes their private booking link and emails it to them from the company
-  // Gmail (interview-emails Apps Script). The link is also shown here, so it
-  // can be copied if the email isn't set up or doesn't go through.
-  // The applicant's booking page (/book is the public Get Started page).
-  // Live Server on this PC needs the .html.
-  const BOOKING_PAGE = ['localhost', '127.0.0.1'].includes(location.hostname) ? '/interview.html' : '/interview';
-  const EMAIL_URL = window.M2L_EMAIL_URL || '';
+  // Makes their private booking link and emails it to them (invites.js, also
+  // used by the invite button on Applications). The link is shown here too.
   const inviteForm = document.querySelector('[data-invite-form]');
   const inviteMsg = document.querySelector('[data-invite-msg]');
   const inviteBox = document.querySelector('[data-invite-link]');
   const inviteUrl = document.querySelector('[data-invite-url]');
   const inviteNote = document.querySelector('[data-invite-note]');
-  const copyLinkBtn = document.querySelector('[data-invite-copy]');
   const sendBtn = document.querySelector('[data-invite-send]');
   const nameIn = document.querySelector('#invite-name');
   const emailIn = document.querySelector('#invite-email');
@@ -287,27 +281,6 @@
   function inviteSay(text, kind) {
     inviteMsg.textContent = text || '';
     inviteMsg.dataset.kind = kind || '';
-  }
-
-  // Asks the Apps Script to email the invite. The script checks with Supabase,
-  // using this leader's sign-in, that the invite is real before sending.
-  async function emailInvite(token) {
-    if (!EMAIL_URL) return 'off';
-    try {
-      const { data } = await client.auth.getSession();
-      const jwt = data.session && data.session.access_token;
-      if (!jwt) return 'failed';
-      // text/plain keeps this a "simple" request, which Apps Script can answer
-      const res = await fetch(EMAIL_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'invite', access_token: jwt, token }),
-      });
-      const out = await res.json();
-      return out.ok ? 'sent' : 'failed';
-    } catch {
-      return 'failed';
-    }
   }
 
   inviteForm.addEventListener('submit', async (e) => {
@@ -321,42 +294,17 @@
     sendBtn.disabled = true;
     sendBtn.textContent = 'Sending…';
     inviteSay('');
-    const { data, error } = await client.rpc('create_interview_invite', { p_name: name, p_email: email });
-    if (error || !data || !data.length) {
-      sendBtn.disabled = false;
-      sendBtn.textContent = 'Send invite';
-      inviteSay(error && (error.code === 'PGRST202' || error.code === '42883')
-        ? 'Run migration 009 in Supabase to turn this on.'
-        : 'Couldn’t create the invite. Check your connection and try again.', 'error');
-      return;
-    }
-    const token = data[0].token;
-    const emailed = await emailInvite(token);
+    const sent = await window.M2L_INVITES.send(client, name, email);
     sendBtn.disabled = false;
     sendBtn.textContent = 'Send invite';
+    if (sent.error) { inviteSay(sent.error, 'error'); return; }
 
-    inviteUrl.value = `${location.origin}${BOOKING_PAGE}?t=${encodeURIComponent(token)}`;
-    inviteNote.textContent = {
-      sent: `Invite emailed to ${email}. Here’s the same link in case they can’t find it. Any older link for this email no longer works.`,
-      failed: `The invite for ${name} is ready, but the email didn’t go through. Copy this link and send it to ${email} yourself. Any older link for this email no longer works.`,
-      off: `Invite for ${name} is ready. Email isn’t set up yet, so copy this link and send it to ${email} yourself. Any older link for this email no longer works.`,
-    }[emailed];
+    inviteUrl.value = sent.link;
+    inviteNote.textContent = sent.note;
     inviteBox.hidden = false;
     inviteForm.reset();
-    window.M2L_APP.refreshNotifications();
   });
-
-  copyLinkBtn.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(inviteUrl.value);
-    } catch {
-      inviteUrl.select();
-      document.execCommand('copy');
-    }
-    copyLinkBtn.textContent = 'Copied';
-    setTimeout(() => { copyLinkBtn.textContent = 'Copy link'; }, 1600);
-  });
-  inviteUrl.addEventListener('focus', () => inviteUrl.select());
+  window.M2L_INVITES.copyButton(document.querySelector('[data-invite-copy]'), inviteUrl);
 
   // ---------- Upcoming interviews ----------
   // Booked on the applicant's /interview page (migration 012). Soonest first.

@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- ?v= on our CSS/JS: raise it on every page when any of them change, so browsers never mix old and new copies -->
-  <link rel="stylesheet" href="/css/styles.css?v=6">
-  <link rel="stylesheet" href="/css/leadership.css?v=6">
+  <link rel="stylesheet" href="/css/styles.css?v=7">
+  <link rel="stylesheet" href="/css/leadership.css?v=7">
 </head>
 <body class="lead-app">
   <p class="lead-loading" data-loading role="status"><span class="lead-spinner" aria-hidden="true"></span><span class="sr-only">Loading…</span></p>
@@ -75,6 +75,11 @@
             <div class="lead-filter-opts" data-filter-opts></div>
           </div>
         </div>
+        <!-- Edit: swaps each row's invite button for a delete button (deleting is rare) -->
+        <button type="button" class="lead-filter-btn lead-edit-btn" aria-pressed="false" data-edit-btn>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg>
+          <span data-edit-label>Edit</span>
+        </button>
       </div>
 
       <div class="lead-table-wrap">
@@ -89,7 +94,7 @@
               <th scope="col" data-sort="drive">Drive</th>
               <th scope="col">Resume</th>
               <th scope="col" data-sort="status">Status</th>
-              <th scope="col"><span class="sr-only">Delete</span></th>
+              <th scope="col"><span class="sr-only">Invite or delete</span></th>
             </tr>
           </thead>
           <tbody data-rows></tbody>
@@ -97,6 +102,31 @@
       </div>
       <p class="lead-no-match" data-empty hidden></p>
     </section>
+    <!-- Invite to an interview: asks first, then shows the link (same as on Appointments) -->
+    <dialog class="lead-dialog" aria-labelledby="invite-title" data-invite-dialog>
+      <h2 class="lead-panel-title" id="invite-title" data-invite-title>Invite to an interview?</h2>
+      <div data-invite-ask>
+        <p class="lead-dialog-text" data-invite-text></p>
+        <p class="lead-dialog-error" role="alert" data-invite-error></p>
+        <div class="lead-dialog-actions">
+          <button type="button" class="btn btn-secondary" data-invite-cancel>Cancel</button>
+          <button type="button" class="btn btn-primary" data-invite-send>Send invite</button>
+        </div>
+      </div>
+      <div data-invite-done hidden>
+        <div class="lead-invite-link">
+          <p class="lead-invite-link-note" data-invite-note></p>
+          <div class="lead-invite-link-row">
+            <input type="text" readonly data-invite-url aria-label="Booking link">
+            <button type="button" class="btn btn-secondary" data-invite-copy>Copy link</button>
+          </div>
+        </div>
+        <div class="lead-dialog-actions">
+          <button type="button" class="btn btn-primary" data-invite-close>Done</button>
+        </div>
+      </div>
+    </dialog>
+
     <!-- Delete: asks first -->
     <dialog class="lead-dialog" aria-labelledby="delete-title" aria-describedby="delete-text" data-delete-dialog>
       <h2 class="lead-panel-title" id="delete-title" data-delete-title>Delete this application?</h2>
@@ -110,10 +140,11 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
-  <script src="/js/leadership/config.js?v=6"></script>
-  <script src="/js/leadership/auth.js?v=6"></script>
-  <script src="/js/leadership/app.js?v=6"></script>
-  <script src="/js/dropdown.js?v=6"></script>
-  <script src="/js/leadership/applications.js?v=6"></script>
+  <script src="/js/leadership/config.js?v=7"></script>
+  <script src="/js/leadership/auth.js?v=7"></script>
+  <script src="/js/leadership/app.js?v=7"></script>
+  <script src="/js/dropdown.js?v=7"></script>
+  <script src="/js/leadership/invites.js?v=7"></script>
+  <script src="/js/leadership/applications.js?v=7"></script>
 </body>
 </html>

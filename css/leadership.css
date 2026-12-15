@@ -817,7 +817,7 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
 .lead-table td:nth-child(6) { white-space: nowrap; }
 .lead-table td:last-child { text-align: right; }
 .lead-table th:last-child { text-align: right; }
-.lead-table td[data-label="Delete"] { width: 1%; padding-left: 0; }
+.lead-table td[data-label="Actions"] { width: 1%; padding-left: 0; }
 
 /* Sortable headings: the heading is a button; arrows show which way it's sorted */
 .lead-sort {
@@ -842,8 +842,9 @@ th[aria-sort] .lead-sort-icon path { opacity: 0; }
 th[aria-sort="ascending"] .lead-sort-icon .lead-sort-up,
 th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: var(--orange); }
 
-/* Trash button at the end of each row */
-.lead-row-delete {
+/* Round icon button at the end of each row: invite normally; trash in Edit mode */
+.lead-row-actions { display: flex; justify-content: flex-end; }
+.lead-row-btn {
   display: grid;
   place-items: center;
   width: 2rem;
@@ -856,9 +857,17 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
   color: var(--muted);
   transition: background-color var(--dur), color var(--dur), transform 0.2s var(--ease);
 }
-.lead-row-delete .icon { width: 1.05rem; height: 1.05rem; }
-.lead-row-delete:hover { background: color-mix(in srgb, var(--error) 10%, var(--card)); color: var(--error); }
-.lead-row-delete:active { transform: var(--press); }
+.lead-row-btn .icon { width: 1.05rem; height: 1.05rem; }
+.lead-row-btn:active { transform: var(--press); }
+.lead-row-invite:hover { background: var(--peach); color: var(--orange); }
+.lead-row-delete { color: var(--error); }
+.lead-row-delete:hover { background: color-mix(in srgb, var(--error) 10%, var(--card)); }
+.lead-apps:not(.is-editing) .lead-row-delete,
+.lead-apps.is-editing .lead-row-invite { display: none; }
+/* Edit button: right end of the search/filter row */
+.lead-edit-btn { margin-left: auto; }
+.lead-edit-btn[aria-pressed="true"] { border-color: var(--orange); color: var(--orange); }
+.lead-edit-btn[aria-pressed="true"] .icon { color: var(--orange); }
 
 /* Confirmation popup (a <dialog>) */
 .lead-dialog {
@@ -947,7 +956,7 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
   .lead-table td:last-child { text-align: right; }
   /* Name, role, subjects, then applied / hours / drive side by side, then resume + status */
   .lead-table td[data-label="Name"] { grid-column: 1 / 3; grid-row: 1; }
-  .lead-table td[data-label="Delete"] { grid-column: 3; grid-row: 1; width: auto; margin: -0.35rem -0.35rem 0 0; }
+  .lead-table td[data-label="Actions"] { grid-column: 3; grid-row: 1; width: auto; margin: -0.35rem -0.35rem 0 0; }
   .lead-table td[data-label="Role"] { grid-column: 1 / -1; grid-row: 2; }
   .lead-table td[data-label="Subjects"] { grid-column: 1 / -1; grid-row: 3; }
   .lead-table td[data-label="Applied"] { grid-column: 1; grid-row: 4; }
@@ -956,7 +965,7 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
   .lead-table td[data-label="Resume"] { grid-column: 1; grid-row: 5; align-self: center; }
   .lead-table td[data-label="Status"] { grid-column: 2 / -1; grid-row: 5; align-self: center; justify-self: end; }
   .lead-table td:nth-child(n) { white-space: normal; }
-  .lead-table td:not([data-label="Name"]):not([data-label="Status"]):not([data-label="Resume"]):not([data-label="Delete"])::before {
+  .lead-table td:not([data-label="Name"]):not([data-label="Status"]):not([data-label="Resume"]):not([data-label="Actions"])::before {
     content: attr(data-label);
     display: block;
     color: var(--muted);
