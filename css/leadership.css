@@ -307,16 +307,20 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
   top: calc(100% + 0.4rem);
   right: 0;
   z-index: 20;
-  width: 19rem;
-  padding: 0.75rem 1rem 0.25rem;
+  width: 15.5rem;
+  padding: 0.35rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--card);
   box-shadow: var(--shadow);
 }
-.lead-crew-title { color: var(--muted); font-size: 0.8125rem; font-weight: 600; }
-.lead-crew-menu .lead-team { max-height: 22rem; margin-top: 0.5rem; }
-.lead-crew-menu .lead-team li:last-child { border-bottom: 0; }
+/* A compact list: small faces, no lines between people */
+.lead-crew-menu .lead-team { max-height: 20rem; border-top: 0; }
+.lead-crew-menu .lead-team li { padding: 0.4rem 0.5rem; border-bottom: 0; }
+.lead-crew-menu .lead-team-who { gap: 0.6rem; }
+.lead-crew-menu .lead-avatar { width: 2rem; height: 2rem; font-size: 0.85rem; }
+.lead-crew-menu .lead-team-name { font-size: 0.9rem; }
+.lead-crew-menu .lead-team-role { font-size: 0.8125rem; }
 /* Phones: the pill sits under the greeting, so the list opens from its left edge */
 @media (max-width: 640px) { .lead-crew-menu { right: auto; left: 0; max-width: calc(100vw - 2rem); } }
 
@@ -376,7 +380,9 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
 }
 /* Narrow box: the time goes under the text instead of beside it */
 .lead-dash-notes .lead-note { grid-template-columns: auto minmax(0, 1fr); }
-.lead-dash-notes .lead-note-time { grid-column: 2; padding-top: 0; }
+.lead-dash-notes .lead-note-icon { grid-row: span 2; }
+.lead-dash-notes .lead-note-body { min-height: 0; }
+.lead-dash-notes .lead-note-time { grid-column: 2; }
 .lead-view-all { font-size: 0.9rem; font-weight: 500; color: var(--orange); transition: color var(--dur); }
 .lead-view-all:hover { color: var(--orange-dark); }
 
@@ -811,12 +817,76 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
 .lead-table td:nth-child(6) { white-space: nowrap; }
 .lead-table td:last-child { text-align: right; }
 .lead-table th:last-child { text-align: right; }
+.lead-table td[data-label="Delete"] { width: 1%; padding-left: 0; }
+
+/* Sortable headings: the heading is a button; arrows show which way it's sorted */
+.lead-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--dur);
+}
+.lead-sort:hover,
+th[aria-sort] .lead-sort { color: var(--ink); }
+.lead-sort:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; border-radius: 4px; }
+.lead-sort-icon { width: 0.85rem; height: 0.85rem; stroke-width: 2.5; }
+.lead-sort-icon path { opacity: 0.35; transition: opacity var(--dur); }
+th[aria-sort] .lead-sort-icon path { opacity: 0; }
+th[aria-sort="ascending"] .lead-sort-icon .lead-sort-up,
+th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: var(--orange); }
+
+/* Trash button at the end of each row */
+.lead-row-delete {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  transition: background-color var(--dur), color var(--dur), transform 0.2s var(--ease);
+}
+.lead-row-delete .icon { width: 1.05rem; height: 1.05rem; }
+.lead-row-delete:hover { background: color-mix(in srgb, var(--error) 10%, var(--card)); color: var(--error); }
+.lead-row-delete:active { transform: var(--press); }
+
+/* Confirmation popup (a <dialog>) */
+.lead-dialog {
+  width: min(27rem, calc(100vw - 2rem));
+  padding: 1.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.lead-dialog[open] { animation: lead-dialog-in 0.2s var(--ease); }
+.lead-dialog::backdrop { background: rgba(28, 27, 24, 0.35); }
+@keyframes lead-dialog-in { from { opacity: 0; transform: translateY(6px); } }
+.lead-dialog-text { margin-top: 0.5rem; color: var(--muted); font-size: 0.9375rem; }
+.lead-dialog-error { margin-top: 0.75rem; color: var(--error); font-size: 0.875rem; }
+.lead-dialog-error:empty { display: none; }
+.lead-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 1.5rem; }
+.btn-danger { background: var(--error); color: #fff; }
+.btn-danger:not(:disabled):hover { background: color-mix(in srgb, var(--error) 85%, var(--ink)); }
+.lead-dialog .btn:disabled { cursor: default; opacity: 0.7; }
+@media (prefers-reduced-motion: reduce) { .lead-dialog[open] { animation: none; } }
 
 .lead-app-who,
 .lead-app-subjects { display: grid; gap: 0.1rem; line-height: 1.35; min-width: 0; }
 .lead-app-name { font-weight: 600; white-space: nowrap; }
 .lead-app-email { color: var(--muted); font-size: 0.8125rem; overflow-wrap: anywhere; }
-.lead-app-subjects { min-width: 12rem; }
+.lead-app-subjects { white-space: nowrap; }
 .lead-app-muted { color: var(--muted); font-size: 0.8125rem; }
 
 .lead-resume {
@@ -876,7 +946,8 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
   .lead-table td { display: block; padding: 0; border: 0; text-align: left; }
   .lead-table td:last-child { text-align: right; }
   /* Name, role, subjects, then applied / hours / drive side by side, then resume + status */
-  .lead-table td[data-label="Name"] { grid-column: 1 / -1; grid-row: 1; }
+  .lead-table td[data-label="Name"] { grid-column: 1 / 3; grid-row: 1; }
+  .lead-table td[data-label="Delete"] { grid-column: 3; grid-row: 1; width: auto; margin: -0.35rem -0.35rem 0 0; }
   .lead-table td[data-label="Role"] { grid-column: 1 / -1; grid-row: 2; }
   .lead-table td[data-label="Subjects"] { grid-column: 1 / -1; grid-row: 3; }
   .lead-table td[data-label="Applied"] { grid-column: 1; grid-row: 4; }
@@ -885,7 +956,7 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
   .lead-table td[data-label="Resume"] { grid-column: 1; grid-row: 5; align-self: center; }
   .lead-table td[data-label="Status"] { grid-column: 2 / -1; grid-row: 5; align-self: center; justify-self: end; }
   .lead-table td:nth-child(n) { white-space: normal; }
-  .lead-table td:not([data-label="Name"]):not([data-label="Status"]):not([data-label="Resume"])::before {
+  .lead-table td:not([data-label="Name"]):not([data-label="Status"]):not([data-label="Resume"]):not([data-label="Delete"])::before {
     content: attr(data-label);
     display: block;
     color: var(--muted);
@@ -1191,7 +1262,7 @@ html.side-collapsed .lead-nav-badge {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
-  gap: 0.25rem 0.9rem;
+  gap: 0.15rem 0.9rem; /* same space under the text as between its lines */
   padding-block: 0.9rem;
 }
 .lead-note + .lead-note { border-top: 1px solid var(--line); }
@@ -1209,11 +1280,14 @@ html.side-collapsed .lead-nav-badge {
 .lead-note--interview_booked .lead-note-icon { background: color-mix(in srgb, var(--success) 14%, var(--card)); color: var(--success); }
 .lead-note--interview_cancelled .lead-note-icon,
 .lead-note--invite_cancelled .lead-note-icon { background: color-mix(in srgb, var(--error) 12%, var(--card)); color: var(--error); }
-.lead-note-body { display: grid; gap: 0.15rem; padding-top: 0.45rem; }
+/* One line of text: centered on the icon. Taller: the text starts level with the
+   icon's top (the box is the icon's height, its content centered, so it only
+   moves when there's more than one line). The time sits on the first line. */
+.lead-note-body { display: grid; align-content: center; align-self: baseline; gap: 0.15rem; min-height: 2.25rem; }
 .lead-note-text { font-size: 0.9375rem; line-height: 1.4; }
 .lead-note-text b { font-weight: 600; }
 .lead-note-detail { color: var(--muted); font-size: 0.875rem; }
-.lead-note-time { padding-top: 0.5rem; color: var(--muted); font-size: 0.8125rem; white-space: nowrap; }
+.lead-note-time { align-self: baseline; color: var(--muted); font-size: 0.8125rem; white-space: nowrap; }
 /* Unread: a small orange dot on the icon's top-left corner, ringed in the card
    color so it looks cut out. Hovering the row marks it read and the dot fades. */
 .lead-note-icon::before {
@@ -1233,8 +1307,11 @@ html.side-collapsed .lead-nav-badge {
 .lead-note.is-new .lead-note-icon::before { opacity: 1; transform: none; }
 .lead-notes-empty { padding: 1.5rem 0; color: var(--muted); }
 @media (max-width: 560px) {
+  /* Phones: the time goes under the text, so every row is taller than one line */
   .lead-note { grid-template-columns: auto minmax(0, 1fr); }
-  .lead-note-time { grid-column: 2; padding-top: 0; }
+  .lead-note-icon { grid-row: span 2; }
+  .lead-note-body { min-height: 0; }
+  .lead-note-time { grid-column: 2; }
 }
 
 /* ---------- Tooltip (app.js): dark ink label with a small arrow ---------- */

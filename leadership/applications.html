@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- ?v= on our CSS/JS: raise it on every page when any of them change, so browsers never mix old and new copies -->
-  <link rel="stylesheet" href="/css/styles.css?v=5">
-  <link rel="stylesheet" href="/css/leadership.css?v=5">
+  <link rel="stylesheet" href="/css/styles.css?v=6">
+  <link rel="stylesheet" href="/css/leadership.css?v=6">
 </head>
 <body class="lead-app">
   <p class="lead-loading" data-loading role="status"><span class="lead-spinner" aria-hidden="true"></span><span class="sr-only">Loading…</span></p>
@@ -81,14 +81,15 @@
         <table class="lead-table">
           <thead>
             <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Role</th>
-              <th scope="col">Applied</th>
+              <th scope="col" data-sort="name">Name</th>
+              <th scope="col" data-sort="role">Role</th>
+              <th scope="col" data-sort="applied">Applied</th>
               <th scope="col">Subjects</th>
-              <th scope="col">Hours/week</th>
-              <th scope="col">Drive</th>
+              <th scope="col" data-sort="hours">Hours/week</th>
+              <th scope="col" data-sort="drive">Drive</th>
               <th scope="col">Resume</th>
-              <th scope="col">Status</th>
+              <th scope="col" data-sort="status">Status</th>
+              <th scope="col"><span class="sr-only">Delete</span></th>
             </tr>
           </thead>
           <tbody data-rows></tbody>
@@ -96,13 +97,23 @@
       </div>
       <p class="lead-no-match" data-empty hidden></p>
     </section>
+    <!-- Delete: asks first -->
+    <dialog class="lead-dialog" aria-labelledby="delete-title" aria-describedby="delete-text" data-delete-dialog>
+      <h2 class="lead-panel-title" id="delete-title" data-delete-title>Delete this application?</h2>
+      <p class="lead-dialog-text" id="delete-text">Their application and resume will be removed for good. This can’t be undone.</p>
+      <p class="lead-dialog-error" role="alert" data-delete-error></p>
+      <div class="lead-dialog-actions">
+        <button type="button" class="btn btn-secondary" data-delete-cancel>Cancel</button>
+        <button type="button" class="btn btn-danger" data-delete-confirm>Delete</button>
+      </div>
+    </dialog>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
-  <script src="/js/leadership/config.js?v=5"></script>
-  <script src="/js/leadership/auth.js?v=5"></script>
-  <script src="/js/leadership/app.js?v=5"></script>
-  <script src="/js/dropdown.js?v=5"></script>
-  <script src="/js/leadership/applications.js?v=5"></script>
+  <script src="/js/leadership/config.js?v=6"></script>
+  <script src="/js/leadership/auth.js?v=6"></script>
+  <script src="/js/leadership/app.js?v=6"></script>
+  <script src="/js/dropdown.js?v=6"></script>
+  <script src="/js/leadership/applications.js?v=6"></script>
 </body>
 </html>

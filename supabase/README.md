@@ -26,6 +26,7 @@ The pages themselves are public files, so they never contain secrets.
 | `migrations/013_calendars_and_confirmations.sql` | Calendar keys and what each leader's calendar script reads and reports; confirmation emails; makes the company script's secret |
 | `migrations/014_application_notifications.sql` | A notification ("NAME applied for ROLE") for every new application |
 | `migrations/015_application_roles.sql` | Which job each application is for (the apply page sends "Part-Time Tutor") |
+| `migrations/016_delete_applications.sql` | Leaders can delete an application and its resume (the trash button on Applications); its notification goes too |
 | `apps-script/tutor-sync.gs` | Sheet → Supabase tutor sync (Apps Script) |
 | `apps-script/application-alerts.gs` | Emails leaders about new applications (Apps Script, same project) |
 | `apps-script/headcount.gs` | Counts tutors + clients once a day for the Dashboard graph (Apps Script, same project) |

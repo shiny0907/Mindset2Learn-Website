@@ -1,4 +1,5 @@
 // Applications: totals, search, status filter and the applicant table.
+// Click a column heading to sort; the trash button deletes (after a popup).
 // Rows can't be opened yet (the detail view comes later).
 (async () => {
   'use strict';
@@ -221,18 +222,16 @@
     when.dateTime = app.created_at;
     when.title = FULL.format(new Date(app.created_at));
 
+    // Subjects: just the grade ranges ("Math 6–12", "Reading K–5"); hover for the full list
     const subjects = el('div', 'lead-app-subjects');
     const list = app.subjects || [];
-    const first = list.slice(0, 3).join(', ');
-    const more = list.length > 3 ? ` +${list.length - 3} more` : '';
-    const subjText = el('span', null, first ? first + more : '—');
-    if (list.length) subjText.title = list.join(', ');
     const levels = [
       app.math_grades && `Math ${grades(app.math_grades)}`,
       app.reading_grades && `Reading ${grades(app.reading_grades)}`,
-    ].filter(Boolean).join(' · ');
-    subjects.append(subjText);
-    if (levels) subjects.append(el('span', 'lead-app-muted', levels));
+    ].filter(Boolean);
+    if (levels.length) levels.forEach((text) => subjects.append(el('span', null, text)));
+    else subjects.append(el('span', null, list.length ? list.slice(0, 2).join(', ') + (list.length > 2 ? ` +${list.length - 2}` : '') : '—'));
+    if (list.length) subjects.title = list.join(', ');
 
     tr.append(
       cell('Name', who),
@@ -243,16 +242,129 @@
       cell('Drive', drive(app.drive_time)),
       cell('Resume', resumeLink(app)),
       cell('Status', statusSelect(app)),
+      cell('Delete', deleteButton(app)),
     );
     tr.dataset.search = [name(app), app.role, app.email, app.phone, (app.phone || '').replace(/\D/g, ''), ...(app.subjects || [])]
       .join(' ').toLowerCase();
     return tr;
   }
 
+  // ---------- Delete (asks first, in a popup) ----------
+  const dialog = document.querySelector('[data-delete-dialog]');
+  const dialogTitle = document.querySelector('[data-delete-title]');
+  const dialogError = document.querySelector('[data-delete-error]');
+  const confirmBtn = document.querySelector('[data-delete-confirm]');
+  const cancelBtn = document.querySelector('[data-delete-cancel]');
+  let deleting = null; // the application the popup is about
+  let busy = false;
+
+  function deleteButton(app) {
+    const btn = el('button', 'lead-row-delete');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', `Delete ${name(app)}’s application`);
+    btn.dataset.tip = 'Delete';
+    btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+    btn.addEventListener('click', () => {
+      deleting = app;
+      dialogTitle.textContent = `Delete ${name(app)}’s application?`;
+      dialogError.textContent = '';
+      dialog.showModal();
+      cancelBtn.focus(); // the safe choice is the default
+    });
+    return btn;
+  }
+
+  const closeDialog = () => { if (!busy) dialog.close(); };
+  cancelBtn.addEventListener('click', closeDialog);
+  dialog.addEventListener('cancel', (e) => { if (busy) e.preventDefault(); }); // Escape
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) closeDialog(); }); // click outside the box
+
+  confirmBtn.addEventListener('click', async () => {
+    if (!deleting || busy) return;
+    const app = deleting;
+    busy = true;
+    confirmBtn.disabled = true;
+    cancelBtn.disabled = true;
+    confirmBtn.textContent = 'Deleting…';
+    dialogError.textContent = '';
+
+    const { data: gone, error: delError } = await client.from('applications').delete().eq('id', app.id).select('id');
+    if (!delError && gone && gone.length && app.resume_path) {
+      // The file is private and nothing else points at it; if this fails it just stays hidden in storage
+      await client.storage.from('resumes').remove([app.resume_path]);
+    }
+
+    busy = false;
+    confirmBtn.disabled = false;
+    cancelBtn.disabled = false;
+    confirmBtn.textContent = 'Delete';
+    if (delError || !gone || !gone.length) {
+      dialogError.textContent = delError && delError.code !== '42501'
+        ? 'Couldn’t delete it. Please try again.'
+        : 'Couldn’t delete it. Run migration 016 in Supabase first.';
+      return;
+    }
+    apps.splice(apps.indexOf(app), 1);
+    dialog.close();
+    renderStats();
+    renderFilters();
+    renderRows();
+  });
+
+  // ---------- Sorting: click a column heading; click again to flip ----------
+  const num = (v) => (v == null || v === '' || Number.isNaN(parseFloat(v)) ? null : parseFloat(v));
+  const SORTS = {
+    name: { first: 'asc', value: (a) => name(a).toLowerCase() },
+    role: { first: 'asc', value: (a) => (a.role || '').toLowerCase() || null },
+    applied: { first: 'desc', value: (a) => new Date(a.created_at).getTime() },
+    hours: { first: 'asc', value: (a) => num(a.hours_per_week) },
+    drive: { first: 'asc', value: (a) => num(a.drive_time) },
+    status: { first: 'asc', value: (a) => (STATUSES.includes(a.status) ? STATUSES.indexOf(a.status) : STATUSES.length) },
+  };
+  let sortKey = 'applied';
+  let sortDir = 'desc'; // newest first, like before
+
+  function sorted(list) {
+    const { value } = SORTS[sortKey];
+    const dir = sortDir === 'asc' ? 1 : -1;
+    return [...list].sort((a, b) => {
+      const va = value(a);
+      const vb = value(b);
+      if (va == null && vb == null) return 0;
+      if (va == null) return 1; // blanks always last
+      if (vb == null) return -1;
+      if (va < vb) return -dir;
+      if (va > vb) return dir;
+      return new Date(b.created_at) - new Date(a.created_at); // ties: newest first
+    });
+  }
+
+  const sortHeads = [...document.querySelectorAll('th[data-sort]')];
+  sortHeads.forEach((th) => {
+    const btn = el('button', 'lead-sort');
+    btn.type = 'button';
+    btn.append(th.textContent);
+    btn.insertAdjacentHTML('beforeend', '<svg class="icon lead-sort-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="lead-sort-up" d="m8 10 4-4 4 4"/><path class="lead-sort-down" d="m8 14 4 4 4-4"/></svg>');
+    th.replaceChildren(btn);
+    btn.addEventListener('click', () => {
+      const key = th.dataset.sort;
+      if (key === sortKey) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      else { sortKey = key; sortDir = SORTS[key].first; }
+      renderRows();
+    });
+  });
+  function updateSortHeads() {
+    sortHeads.forEach((th) => {
+      if (th.dataset.sort === sortKey) th.setAttribute('aria-sort', sortDir === 'asc' ? 'ascending' : 'descending');
+      else th.removeAttribute('aria-sort');
+    });
+  }
+
   function renderRows() {
     const q = searchEl.value.trim().toLowerCase();
     rowsEl.replaceChildren();
-    const shown = apps.filter((a) => picked.size === 0 || picked.has(a.status)).map(row)
+    updateSortHeads();
+    const shown = sorted(apps.filter((a) => picked.size === 0 || picked.has(a.status))).map(row)
       .filter((tr) => !q || tr.dataset.search.includes(q));
     rowsEl.append(...shown);
 
