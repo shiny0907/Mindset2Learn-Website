@@ -147,6 +147,11 @@
   const STORE = 'm2l-sidebar';
   const root = document.documentElement;
   const mobile = window.matchMedia('(max-width: 900px)');
+  // In between phone and full width, the sidebar shrinks to icons on its own
+  // (more room for the page). Clicking can still open it for a moment, but
+  // only a choice made at full width is remembered.
+  const medium = window.matchMedia('(min-width: 901px) and (max-width: 1200px)');
+  const saved = () => { try { return localStorage.getItem(STORE); } catch { return null; } };
 
   function buildSidebar(page, leader) {
     const side = document.createElement('aside');
@@ -228,9 +233,18 @@
     toggle.addEventListener('click', () => {
       if (mobile.matches) return setOpen(false);
       const collapsed = root.classList.toggle('side-collapsed');
-      try { localStorage.setItem(STORE, collapsed ? 'collapsed' : 'open'); } catch { /* fine */ }
+      if (!medium.matches) {
+        try { localStorage.setItem(STORE, collapsed ? 'collapsed' : 'open'); } catch { /* fine */ }
+      }
       label();
       window.dispatchEvent(new Event('m2l:layout')); // lets the map resize
+    });
+    if (medium.matches) root.classList.add('side-collapsed'); // (each page's <head> also does this before drawing)
+    // Window resized into or out of the in-between width
+    medium.addEventListener('change', () => {
+      root.classList.toggle('side-collapsed', medium.matches || saved() === 'collapsed');
+      label();
+      window.dispatchEvent(new Event('m2l:layout'));
     });
     if (opener) opener.addEventListener('click', () => setOpen(true));
     if (scrim) scrim.addEventListener('click', () => setOpen(false));
