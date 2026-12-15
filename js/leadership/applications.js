@@ -35,10 +35,14 @@
   window.M2L_APP.skeleton(rowsEl, { rows: 5, cols: tableEl.querySelectorAll('thead th').length });
 
   // ---------- Load ----------
-  const { data, error } = await client
+  const COLS = 'id, created_at, first_name, last_name, email, phone, subjects, math_grades, reading_grades, hours_per_week, drive_time, resume_path, resume_name, status';
+  const load = (cols) => client
     .from('applications')
-    .select('id, created_at, first_name, last_name, email, phone, subjects, math_grades, reading_grades, hours_per_week, drive_time, resume_path, resume_name, status')
+    .select(cols)
     .order('created_at', { ascending: false });
+  // the job they applied for (migration 015)
+  let { data, error } = await load(`${COLS}, role`);
+  if (error && error.code === '42703') ({ data, error } = await load(COLS)); // before migration 015
 
   if (error) {
     document.querySelectorAll('[data-stat]').forEach((n) => { n.textContent = '–'; });
@@ -232,6 +236,7 @@
 
     tr.append(
       cell('Name', who),
+      cell('Role', app.role || '—'), // which job they applied for
       cell('Applied', when),
       cell('Subjects', subjects),
       cell('Hours/week', hours(app.hours_per_week)),
@@ -239,7 +244,7 @@
       cell('Resume', resumeLink(app)),
       cell('Status', statusSelect(app)),
     );
-    tr.dataset.search = [name(app), app.email, app.phone, (app.phone || '').replace(/\D/g, ''), ...(app.subjects || [])]
+    tr.dataset.search = [name(app), app.role, app.email, app.phone, (app.phone || '').replace(/\D/g, ''), ...(app.subjects || [])]
       .join(' ').toLowerCase();
     return tr;
   }

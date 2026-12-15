@@ -744,8 +744,9 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
 }
 .lead-table tbody tr:last-child td { border-bottom: 0; }
 .lead-table td:nth-child(2),
-.lead-table td:nth-child(4),
-.lead-table td:nth-child(5) { white-space: nowrap; }
+.lead-table td:nth-child(3),
+.lead-table td:nth-child(5),
+.lead-table td:nth-child(6) { white-space: nowrap; }
 .lead-table td:last-child { text-align: right; }
 .lead-table th:last-child { text-align: right; }
 
@@ -812,14 +813,15 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
   }
   .lead-table td { display: block; padding: 0; border: 0; text-align: left; }
   .lead-table td:last-child { text-align: right; }
-  /* Name, subjects, then applied / hours / drive side by side, then resume + status */
+  /* Name, role, subjects, then applied / hours / drive side by side, then resume + status */
   .lead-table td[data-label="Name"] { grid-column: 1 / -1; grid-row: 1; }
-  .lead-table td[data-label="Status"] { grid-column: 2 / -1; grid-row: 4; align-self: center; justify-self: end; }
-  .lead-table td[data-label="Subjects"] { grid-column: 1 / -1; grid-row: 2; }
-  .lead-table td[data-label="Applied"] { grid-column: 1; grid-row: 3; }
-  .lead-table td[data-label="Hours/week"] { grid-column: 2; grid-row: 3; }
-  .lead-table td[data-label="Drive"] { grid-column: 3; grid-row: 3; }
-  .lead-table td[data-label="Resume"] { grid-column: 1; grid-row: 4; align-self: center; }
+  .lead-table td[data-label="Role"] { grid-column: 1 / -1; grid-row: 2; }
+  .lead-table td[data-label="Subjects"] { grid-column: 1 / -1; grid-row: 3; }
+  .lead-table td[data-label="Applied"] { grid-column: 1; grid-row: 4; }
+  .lead-table td[data-label="Hours/week"] { grid-column: 2; grid-row: 4; }
+  .lead-table td[data-label="Drive"] { grid-column: 3; grid-row: 4; }
+  .lead-table td[data-label="Resume"] { grid-column: 1; grid-row: 5; align-self: center; }
+  .lead-table td[data-label="Status"] { grid-column: 2 / -1; grid-row: 5; align-self: center; justify-self: end; }
   .lead-table td:nth-child(n) { white-space: normal; }
   .lead-table td:not([data-label="Name"]):not([data-label="Status"]):not([data-label="Resume"])::before {
     content: attr(data-label);
@@ -1235,7 +1237,7 @@ html.side-collapsed .lead-nav-badge {
 .lead-skel--fill, .lead-skel--tl, .lead-skel--grid { background: var(--bg-gray); animation-name: lead-skel-show, lead-skel-pulse-soft; }
 @keyframes lead-skel-pulse-soft { 50% { background-color: var(--card); } }
 .lead-skel-item { display: flex; align-items: center; gap: 0.9rem; }
-tr.lead-skel-item { display: table-row; }
+@media (min-width: 761px) { tr.lead-skel-item { display: table-row; } } /* phones: the table's own card layout */
 .lead-skel-lines { display: grid; flex: 1; gap: 0.55rem; min-width: 0; }
 .lead-skel-lines .lead-skel + .lead-skel { height: 0.65rem; }
 /* Real content arriving */
