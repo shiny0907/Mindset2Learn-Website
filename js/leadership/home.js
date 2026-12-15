@@ -16,9 +16,9 @@
   // Leadership team list. Also a live check that RLS lets leaders read data.
   const list = document.querySelector('[data-team]');
   const load = (columns) => client.from('leaders').select(columns).order('full_name');
-  let { data: team, error } = await load('full_name, email, role');
+  let { data: team, error } = await load('user_id, full_name, email, role');
   // Before migration 004 there's no role column
-  if (error && error.code === '42703') ({ data: team, error } = await load('full_name, email'));
+  if (error && error.code === '42703') ({ data: team, error } = await load('user_id, full_name, email'));
   if (error) {
     list.innerHTML = '<li class="lead-team-empty">Couldn’t load the team list.</li>';
     return;
@@ -35,7 +35,7 @@
     const text = span('lead-team-text', '');
     text.append(span('lead-team-name', person.full_name));
     if (person.role) text.append(span('lead-team-role', person.role));
-    who.append(window.M2L_APP.avatar(person.full_name || person.email), text);
+    who.append(window.M2L_APP.avatar(person.full_name || person.email, person.user_id), text);
     li.append(who);
     list.append(li);
   });

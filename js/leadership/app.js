@@ -26,13 +26,66 @@
     { id: 'map', label: 'Tutor Map', href: '/leadership/map' },
   ];
 
-  // Letter avatar (like Google's): first letter of the name, in brand orange
-  function avatar(name) {
+  // ---------- The team and each leader's color ----------
+  // leaders.color (migration 010) is used everywhere: profile pictures,
+  // Everyone's times, Upcoming interviews. Leaders without one get a free
+  // color in name order. Gold is light, so it gets dark text.
+  const PALETTE = {
+    gold: ['var(--yellow)', 'var(--ink)'],
+    orange: ['var(--orange)', '#fff'],
+    blue: ['var(--chart-blue)', '#fff'],
+    brown: ['#8B5A2B', '#fff'],
+    purple: ['#8A4FBF', '#fff'],
+    teal: ['#1C8C8C', '#fff'],
+    red: ['var(--error)', '#fff'],
+    gray: ['var(--muted)', '#fff'],
+  };
+  let teamPromise = null;
+  let teamNow = null; // the loaded team, once it's here
+  // Loaded once per page: names, colors and a few helpers
+  function team() {
+    if (teamPromise) return teamPromise;
+    teamPromise = (async () => {
+      let { data: rows, error } = await client.from('leaders').select('user_id, full_name, color');
+      if (error && error.code === '42703') ({ data: rows } = await client.from('leaders').select('user_id, full_name')); // before migration 010
+      rows = rows || [];
+      const names = new Map(rows.map((l) => [l.user_id, l.full_name]));
+      const colors = new Map(); // leader id → [color, text color]
+      rows.forEach((l) => { if (PALETTE[l.color]) colors.set(l.user_id, PALETTE[l.color]); });
+      const spare = Object.keys(PALETTE).filter((k) => ![...colors.values()].includes(PALETTE[k]));
+      rows
+        .filter((l) => !colors.has(l.user_id))
+        .sort((a, b) => a.full_name.localeCompare(b.full_name))
+        .forEach((l, i) => colors.set(l.user_id, PALETTE[spare[i % spare.length] || 'gray']));
+      const colorOf = (id) => (colors.get(id) || PALETTE.gray)[0];
+      const inkOf = (id) => (colors.get(id) || PALETTE.gray)[1];
+      teamNow = {
+        names,
+        firstName: (id) => (names.get(id) || 'Leader').split(' ')[0],
+        colorOf,
+        // paint something in a leader's color (CSS reads --c and --ci)
+        tint: (node, id) => { node.style.setProperty('--c', colorOf(id)); node.style.setProperty('--ci', inkOf(id)); },
+        // everyone except me, by name
+        others: (me) => [...colors.keys()].filter((id) => id !== me && names.has(id))
+          .sort((a, b) => names.get(a).localeCompare(names.get(b))),
+      };
+      return teamNow;
+    })();
+    return teamPromise;
+  }
+
+  // Letter avatar (like Google's): first letter of the name, in the
+  // leader's color (pass their id); brand orange if there's no id
+  function avatar(name, id) {
     const text = String(name || '?').trim();
     const el = document.createElement('span');
     el.className = 'lead-avatar';
     el.setAttribute('aria-hidden', 'true');
     el.textContent = (text[0] || '?').toUpperCase();
+    if (id) {
+      if (teamNow) teamNow.tint(el, id);
+      else team().then((t) => t.tint(el, id), () => {});
+    }
     return el;
   }
 
@@ -71,7 +124,7 @@
         </div>
       </div>`;
     const profile = side.querySelector('.lead-profile');
-    profile.prepend(avatar(leader.full_name || leader.email));
+    profile.prepend(avatar(leader.full_name || leader.email, leader.user_id));
     profile.dataset.tip = leader.role ? `${leader.full_name}\n${leader.role}` : leader.full_name;
     profile.dataset.tipSide = 'right';
     side.querySelector('[data-user-name]').textContent = leader.full_name;
@@ -142,6 +195,7 @@
     const session = await getSession();
     if (!session) { location.replace(PATHS.login); return new Promise(() => {}); }
 
+    const teamReady = team().catch(() => null); // loads alongside, so the profile picture has its color right away
     let leader;
     try {
       leader = await getLeader(session);
@@ -150,6 +204,7 @@
       return new Promise(() => {});
     }
     if (!leader) { await signOut(); return new Promise(() => {}); }
+    await teamReady;
 
     client.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') location.replace(PATHS.login);
@@ -293,5 +348,5 @@
     frames.set(el, requestAnimationFrame(step));
   }
 
-  window.M2L_APP = { start, avatar, countUp, refreshNotifications };
+  window.M2L_APP = { start, avatar, team, countUp, refreshNotifications };
 })();

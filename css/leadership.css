@@ -162,8 +162,8 @@ a.lead-nav-item:hover, button.lead-nav-item:hover { background: var(--bg-gray-da
   width: 2.5rem;
   height: 2.5rem;
   border-radius: 50%;
-  background: var(--orange);
-  color: #fff;
+  background: var(--c, var(--orange)); /* the leader's color (app.js) */
+  color: var(--ci, #fff);
   font-size: 1.05rem;
   font-weight: 600;
   line-height: 1;
@@ -994,7 +994,6 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
 }
 .lead-tl-bar b { font-weight: 600; }
 .lead-tl-bar.is-past { opacity: 0.45; }
-.lead-tl-empty { align-self: center; padding-left: 0.5rem; font-size: 0.8125rem; color: var(--placeholder); }
 
 @media (max-width: 560px) {
   .lead-tl-axis, .lead-tl-day { grid-template-columns: 2.75rem minmax(0, 1fr); gap: 0 0.5rem; }

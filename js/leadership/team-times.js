@@ -63,47 +63,8 @@
     return n;
   };
 
-  // ---------- Leaders and their colors ----------
-  // Each leader's color (leaders.color, migration 010), used everywhere.
-  // Leaders without one get a free color in name order. Gold is light, so it
-  // gets dark text.
-  const PALETTE = {
-    gold: ['var(--yellow)', 'var(--ink)'],
-    orange: ['var(--orange)', '#fff'],
-    blue: ['var(--chart-blue)', '#fff'],
-    brown: ['#8B5A2B', '#fff'],
-    purple: ['#8A4FBF', '#fff'],
-    teal: ['#1C8C8C', '#fff'],
-    red: ['var(--error)', '#fff'],
-    gray: ['var(--muted)', '#fff'],
-  };
-
-  // Loads the leadership team: names, colors, and a few helpers
-  async function loadTeam(client) {
-    let { data: team, error } = await client.from('leaders').select('user_id, full_name, color');
-    if (error && error.code === '42703') ({ data: team } = await client.from('leaders').select('user_id, full_name')); // before migration 010
-    team = team || [];
-    const names = new Map(team.map((l) => [l.user_id, l.full_name]));
-    const colors = new Map(); // leader id → [color, text color]
-    team.forEach((l) => { if (PALETTE[l.color]) colors.set(l.user_id, PALETTE[l.color]); });
-    const spare = Object.keys(PALETTE).filter((k) => ![...colors.values()].includes(PALETTE[k]));
-    team
-      .filter((l) => !colors.has(l.user_id))
-      .sort((a, b) => a.full_name.localeCompare(b.full_name))
-      .forEach((l, i) => colors.set(l.user_id, PALETTE[spare[i % spare.length] || 'gray']));
-    const colorOf = (id) => (colors.get(id) || PALETTE.gray)[0];
-    const inkOf = (id) => (colors.get(id) || PALETTE.gray)[1];
-    return {
-      names,
-      firstName: (id) => (names.get(id) || 'Leader').split(' ')[0],
-      colorOf,
-      // paint something in a leader's color (CSS reads --c and --ci)
-      tint: (node, id) => { node.style.setProperty('--c', colorOf(id)); node.style.setProperty('--ci', inkOf(id)); },
-      // everyone except me, by name
-      others: (me) => [...colors.keys()].filter((id) => id !== me && names.has(id))
-        .sort((a, b) => names.get(a).localeCompare(names.get(b))),
-    };
-  }
+  // The team's names and colors come from app.js (loaded on every page)
+  const loadTeam = () => window.M2L_APP.team();
 
   // Every leader's free blocks that start in the week (Sunday to Saturday)
   function loadWeek(client, weekStart) {
@@ -184,7 +145,6 @@
             bar.append(el('b', null, label(x.leader_id)), ` ${rangeLabel(s, e)}`);
             lane.el.append(bar);
           });
-        if (!lanes.length) track.append(el('span', 'lead-tl-empty', 'No times'));
         lanes.forEach((l) => track.append(l.el));
         li.append(track);
         list.append(li);
