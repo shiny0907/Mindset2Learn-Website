@@ -137,7 +137,7 @@
 
   function whereText(mode) {
     if (mode === 'in_person') return `In person: ${OFFICE}`;
-    if (mode === 'virtual') return 'Virtual: Google Meet (we’ll email you the link)';
+    if (mode === 'virtual') return 'Virtual: Google Meet (the link comes in your calendar invite)';
     return '';
   }
 
