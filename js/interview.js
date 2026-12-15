@@ -160,17 +160,19 @@
     if (!mode) { say('Choose in person or virtual.', 'error'); return; }
     if (!start) { say('Pick a time.', 'error'); return; }
 
+    // While working, the button itself says so (nothing appears under it)
+    say('');
     bookBtn.disabled = true;
-    say('Booking…', 'sending');
+    bookBtn.textContent = 'Booking…';
     const { data, error } = await client.rpc('book_interview', {
       p_token: token, p_start: start.toISOString(), p_mode: mode,
     });
     bookBtn.disabled = false;
+    bookBtn.textContent = 'Book interview';
 
     if (!error && data) {
-      say('');
-      showDone({ ...data, name: firstName }, true);
       pingEmails();
+      showDone({ ...data, name: firstName }, true);
       return;
     }
     const why = (error && error.message) || '';
