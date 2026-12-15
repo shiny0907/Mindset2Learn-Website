@@ -83,6 +83,17 @@
             <p class="lead-panel-sub">Click or drag the times you're free to interview. It saves on its own. Overlapping with others is good: each time can be booked once for every leader who's free then.</p>
           </div>
           <div class="lead-avail-tools">
+            <!-- Same week arrows as the top of the page (both stay in step) -->
+            <div class="lead-week-nav">
+              <button type="button" class="lead-week-arrow" data-week-prev aria-label="Previous week">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+              </button>
+              <span class="lead-week-label" data-week-label></span>
+              <button type="button" class="lead-week-arrow" data-week-next aria-label="Next week">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+              </button>
+              <button type="button" class="lead-week-today" data-week-today>This week</button>
+            </div>
             <button type="button" class="lead-week-today" data-copy-week>Copy last week</button>
             <button type="button" class="lead-week-today" data-clear-week>Clear week</button>
           </div>

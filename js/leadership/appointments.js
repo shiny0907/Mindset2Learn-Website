@@ -108,7 +108,6 @@
   const legend = document.querySelector('[data-legend]');
   const gridLegend = document.querySelector('[data-grid-legend]');
   const statusEl = document.querySelector('[data-save-status]');
-  const weekLabel = document.querySelector('[data-week-label]');
   const copyBtn = document.querySelector('[data-copy-week]');
   const clearBtn = document.querySelector('[data-clear-week]');
 
@@ -154,9 +153,9 @@
   // ---------- The grid ----------
   function build() {
     const end = addDays(weekStart, 6);
-    weekLabel.textContent = `${monthDayFmt.format(noon(weekStart))} – ${monthDayFmt.format(noon(end))}`;
-    const todayBtn = document.querySelector('[data-week-today]');
-    todayBtn.setAttribute('aria-pressed', String(weekStart === thisWeek())); // orange when showing this week
+    // both week pickers (top of the page and above the grid)
+    document.querySelectorAll('[data-week-label]').forEach((n) => { n.textContent = `${monthDayFmt.format(noon(weekStart))} – ${monthDayFmt.format(noon(end))}`; });
+    document.querySelectorAll('[data-week-today]').forEach((n) => n.setAttribute('aria-pressed', String(weekStart === thisWeek()))); // orange when showing this week
 
     const now = Date.now();
     const todayDay = today();
@@ -491,9 +490,10 @@
   inviteUrl.addEventListener('focus', () => inviteUrl.select());
 
   // ---------- Week arrows ----------
-  document.querySelector('[data-week-prev]').addEventListener('click', () => { weekStart = addDays(weekStart, -7); disarm(); load(); });
-  document.querySelector('[data-week-next]').addEventListener('click', () => { weekStart = addDays(weekStart, 7); disarm(); load(); });
-  document.querySelector('[data-week-today]').addEventListener('click', () => { weekStart = thisWeek(); disarm(); load(); });
+  const onAll = (sel, fn) => document.querySelectorAll(sel).forEach((n) => n.addEventListener('click', fn));
+  onAll('[data-week-prev]', () => { weekStart = addDays(weekStart, -7); disarm(); load(); });
+  onAll('[data-week-next]', () => { weekStart = addDays(weekStart, 7); disarm(); load(); });
+  onAll('[data-week-today]', () => { weekStart = thisWeek(); disarm(); load(); });
   // Don't lose a change made right before closing the tab
   window.addEventListener('pagehide', () => { if (dirty.size) save(); });
 
