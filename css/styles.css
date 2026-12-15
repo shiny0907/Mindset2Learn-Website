@@ -1167,6 +1167,14 @@ main {
 
 /* Closing call to action */
 .about-cta { margin-bottom: 0; }
+/* Short pages (404): fill the first screen under the header, message centered,
+   so the footer only shows once you scroll */
+.section--fill {
+  display: grid;
+  align-content: center;
+  min-height: calc(100vh - var(--header-h));
+  min-height: calc(100svh - var(--header-h));
+}
 .about-cta .section-sub { max-width: 30rem; }
 .about-cta-action {
   display: flex;
@@ -2134,7 +2142,11 @@ fieldset.field legend { margin-bottom: 0.6rem; padding: 0; font-size: 0.875rem; 
 /* =========================================================
    Interview booking page (/interview, opened from the invite email)
    ========================================================= */
-.iv-page { min-height: 70vh; padding-block: var(--page-top) var(--section-y); }
+.iv-page {
+  min-height: calc(100vh - var(--header-h));
+  min-height: calc(100svh - var(--header-h)); /* the footer stays out of the first screen */
+  padding-block: var(--page-top) var(--section-y);
+}
 .iv-page [hidden] { display: none !important; }
 .iv-loading { color: var(--muted); }
 .iv-head { margin-bottom: var(--space-head); }
