@@ -1129,6 +1129,7 @@ html.side-collapsed .lead-nav-badge {
 }
 .lead-note + .lead-note { border-top: 1px solid var(--line); }
 .lead-note-icon {
+  position: relative;
   display: grid;
   place-items: center;
   width: 2.25rem;
@@ -1144,21 +1145,25 @@ html.side-collapsed .lead-nav-badge {
 .lead-note-body { display: grid; gap: 0.15rem; padding-top: 0.45rem; }
 .lead-note-text { font-size: 0.9375rem; line-height: 1.4; }
 .lead-note-text b { font-weight: 600; }
-/* Unread: orange icon and names (no background box), plus the dot by the time */
-.lead-note.is-new .lead-note-icon { background: var(--peach); color: var(--orange); }
-.lead-note.is-new .lead-note-text b { color: var(--orange); }
 .lead-note-detail { color: var(--muted); font-size: 0.875rem; }
 .lead-note-time { padding-top: 0.5rem; color: var(--muted); font-size: 0.8125rem; white-space: nowrap; }
-.lead-note.is-new .lead-note-time::before {
+/* Unread: a small orange dot on the icon's top-left corner, ringed in the card
+   color so it looks cut out. Hovering the row marks it read and the dot fades. */
+.lead-note-icon::before {
   content: "";
-  display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-right: 0.4rem;
+  position: absolute;
+  top: 0;
+  left: 0; /* the dot's center lands on the circle's edge */
+  width: 0.65rem;
+  height: 0.65rem;
   border-radius: 50%;
   background: var(--orange);
-  vertical-align: 0.05em;
+  box-shadow: 0 0 0 2px var(--card);
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity var(--dur), transform var(--dur) var(--ease);
 }
+.lead-note.is-new .lead-note-icon::before { opacity: 1; transform: none; }
 .lead-notes-empty { padding: 1.5rem 0; color: var(--muted); }
 @media (max-width: 560px) {
   .lead-note { grid-template-columns: auto minmax(0, 1fr); }

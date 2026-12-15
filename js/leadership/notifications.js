@@ -96,6 +96,8 @@
   data.forEach((a) => {
     const isNew = new Date(a.created_at).getTime() > seenAt && a.actor_id !== me;
     const li = el('li', `lead-note lead-note--${a.kind}${isNew ? ' is-new' : ''}`);
+    // Unread dot on the icon; hovering the row marks it read (the dot fades out)
+    if (isNew) li.addEventListener('mouseenter', () => li.classList.remove('is-new'), { once: true });
     const icon = el('span', 'lead-note-icon');
     icon.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[a.kind] || ICONS.invite_sent}</svg>`;
     const body = el('div', 'lead-note-body');
