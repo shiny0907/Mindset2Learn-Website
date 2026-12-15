@@ -954,16 +954,19 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
 .lead-tl-hours { position: relative; height: 1.4rem; }
 .lead-tl-hours span { position: absolute; top: 0; transform: translateX(-50%); font-size: 0.6875rem; white-space: nowrap; color: var(--muted); }
 .lead-tl-days { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
-.lead-tl-day { align-items: center; padding-block: 0.5rem; border-bottom: 1px solid var(--line); }
-.lead-tl-name { display: grid; line-height: 1.25; }
+/* Padding sits inside the name and track (not the row) so the hour lines run unbroken from day to day */
+.lead-tl-day { align-items: stretch; border-bottom: 1px solid var(--line); }
+.lead-tl-name { display: grid; align-content: center; padding-block: 0.5rem; line-height: 1.25; }
 .lead-tl-dow { font-weight: 600; }
 .lead-tl-date { color: var(--muted); font-size: 0.75rem; }
 .lead-tl-day.is-today .lead-tl-dow { color: var(--orange); }
 .lead-tl-day.is-past .lead-tl-name { opacity: 0.55; }
 .lead-tl-track {
   display: grid;
+  align-content: center;
   gap: 3px;
   min-height: 1.35rem;
+  padding-block: 0.5rem;
   /* faint line at every hour */
   background-image: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px calc(100% / 13));
   box-shadow: inset -1px 0 var(--line);
