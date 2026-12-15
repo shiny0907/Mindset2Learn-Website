@@ -11,6 +11,7 @@
 
   growth(); // the graph (and the Clients/Tutors boxes) load on their own, alongside the team list
   newApplications();
+  everyoneTimes();
 
   // Leadership team list. Also a live check that RLS lets leaders read data.
   const list = document.querySelector('[data-team]');
@@ -109,6 +110,35 @@
   }
 
   // Applicants nobody has moved past "New" yet
+  // Everyone's times: the same week view as on Appointments (team-times.js)
+  async function everyoneTimes() {
+    const T = window.M2L_TIMES;
+    const note = document.querySelector('[data-times-note]');
+    const team = await T.loadTeam(client);
+    const view = T.timesView({
+      timeline: document.querySelector('[data-timeline]'),
+      legend: document.querySelector('[data-legend]'),
+      team,
+      me: leader.user_id,
+    });
+    let weekStart = T.thisWeek();
+    let asked = 0; // only the newest week's answer is drawn
+    async function show() {
+      const ask = ++asked;
+      document.querySelector('[data-week-label]').textContent = T.weekLabel(weekStart);
+      document.querySelector('[data-week-today]').setAttribute('aria-pressed', String(weekStart === T.thisWeek()));
+      const { data, error } = await T.loadWeek(client, weekStart);
+      if (ask !== asked) return;
+      note.hidden = !error;
+      note.textContent = error ? 'Couldn’t load times. Refresh to try again.' : '';
+      view.render(error ? [] : data, weekStart);
+    }
+    document.querySelector('[data-week-prev]').addEventListener('click', () => { weekStart = T.addDays(weekStart, -7); show(); });
+    document.querySelector('[data-week-next]').addEventListener('click', () => { weekStart = T.addDays(weekStart, 7); show(); });
+    document.querySelector('[data-week-today]').addEventListener('click', () => { weekStart = T.thisWeek(); show(); });
+    show();
+  }
+
   async function newApplications() {
     const { count, error } = await client
       .from('applications')

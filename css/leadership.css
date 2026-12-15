@@ -317,6 +317,9 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
 }
 .lead-dash .lead-panel { max-width: none; }
 @media (max-width: 1100px) { .lead-dash { grid-template-columns: minmax(0, 1fr); } }
+/* Everyone's times, full width under the graph and team */
+.lead-dash-times { max-width: none; margin-top: 1rem; }
+.lead-dash-legend { margin-top: 1rem; }
 
 .lead-growth { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .lead-growth-head {

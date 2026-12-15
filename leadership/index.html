@@ -77,6 +77,30 @@
         <ul class="lead-team" data-team></ul>
       </section>
     </div>
+
+    <!-- Everyone's interview times for the week (same view as on Appointments) -->
+    <section class="card lead-panel lead-tl-panel lead-dash-times" aria-labelledby="week-title">
+      <div class="lead-avail-head">
+        <div>
+          <h2 class="lead-panel-title" id="week-title">Everyone's times</h2>
+          <p class="lead-panel-sub">When each leader is free to interview.</p>
+        </div>
+        <!-- One week at a time (Sunday to Saturday, Eastern Time) -->
+        <div class="lead-week-nav">
+          <button type="button" class="lead-week-arrow" data-week-prev aria-label="Previous week">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+          </button>
+          <span class="lead-week-label" data-week-label aria-live="polite"></span>
+          <button type="button" class="lead-week-arrow" data-week-next aria-label="Next week">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+          <button type="button" class="lead-week-today" data-week-today>This week</button>
+        </div>
+      </div>
+      <ul class="lead-tl-legend lead-dash-legend" data-legend></ul>
+      <div class="lead-tl" data-timeline></div>
+      <p class="lead-chart-note" data-times-note hidden></p>
+    </section>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
@@ -84,6 +108,7 @@
   <script src="/js/leadership/auth.js"></script>
   <script src="/js/leadership/app.js"></script>
   <script src="/js/leadership/growth-chart.js"></script>
+  <script src="/js/leadership/team-times.js"></script>
   <script src="/js/leadership/home.js"></script>
 </body>
 </html>
