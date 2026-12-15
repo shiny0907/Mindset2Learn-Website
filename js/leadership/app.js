@@ -39,6 +39,7 @@
     teal: ['#1C8C8C', '#fff'],
     red: ['var(--error)', '#fff'],
     gray: ['var(--muted)', '#fff'],
+    burgundy: ['#800020', '#fff'],
   };
   let teamPromise = null;
   let teamNow = null; // the loaded team, once it's here
