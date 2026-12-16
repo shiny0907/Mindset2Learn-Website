@@ -21,17 +21,19 @@
   };
   const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 
+  // Ordered by how often they're used: overview, then running the business
+  // day to day, then what's coming in (new families, then hiring)
   const NAV = [
     { id: 'home', label: 'Dashboard', href: '/leadership/' },
     { id: 'notifications', label: 'Notifications', href: '/leadership/notifications', badge: true },
-    { id: 'applications', label: 'Applications', href: '/leadership/applications' },
-    { id: 'appointments', label: 'Appointments', href: '/leadership/appointments' },
+    // Coming once tutors and clients move off the Google Sheet onto the site
+    { id: 'clients', label: 'Clients', soon: true },
+    { id: 'tutors', label: 'Tutors', soon: true },
+    { id: 'map', label: 'Tutor Map', href: '/leadership/map' },
     // Families from the "Get Started" form (replaces its Google Form); an inquiry becomes a client
     { id: 'inquiries', label: 'Inquiries', soon: true },
-    // Coming once tutors and clients move off the Google Sheet onto the site
-    { id: 'tutors', label: 'Tutors', soon: true },
-    { id: 'clients', label: 'Clients', soon: true },
-    { id: 'map', label: 'Tutor Map', href: '/leadership/map' },
+    { id: 'applications', label: 'Applications', href: '/leadership/applications' },
+    { id: 'appointments', label: 'Appointments', href: '/leadership/appointments' },
   ];
 
   // ---------- The team and each leader's color ----------
