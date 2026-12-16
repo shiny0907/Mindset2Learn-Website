@@ -47,9 +47,13 @@
     .select(cols)
     .order('created_at', { ascending: false });
   // the job they applied for (migration 015), when the resume was auto-deleted (017)
-  let { data, error } = await load(`${COLS}, role, resume_deleted_at`);
-  if (error && error.code === '42703') ({ data, error } = await load(`${COLS}, role`)); // before migration 017
-  if (error && error.code === '42703') ({ data, error } = await load(COLS)); // before migration 015
+  async function loadApps() {
+    let res = await load(`${COLS}, role, resume_deleted_at`);
+    if (res.error && res.error.code === '42703') res = await load(`${COLS}, role`); // before migration 017
+    if (res.error && res.error.code === '42703') res = await load(COLS); // before migration 015
+    return res;
+  }
+  const { data, error } = await loadApps();
 
   if (error) {
     document.querySelectorAll('[data-stat]').forEach((n) => { n.textContent = '–'; });
@@ -81,16 +85,16 @@
   // Matched to the application by its id (set when the invite was sent) or
   // by email. Shows on the Invite button ("Invited", "Booked") and in the
   // opened row, so two leaders don't invite the same person.
+  const loadInvites = () => client.from('interview_invites')
+    .select('applicant_id, applicant_email, sent_by, created_at, used_at, revoked_at')
+    .is('revoked_at', null)
+    .order('created_at', { ascending: false });
+  const loadInterviews = () => client.from('interviews')
+    .select('applicant_email, leader_id, mode, starts_at, ends_at')
+    .is('cancelled_at', null)
+    .order('starts_at', { ascending: false });
   const [{ data: inviteRows }, { data: interviewRows }, team] = await Promise.all([
-    client.from('interview_invites')
-      .select('applicant_id, applicant_email, sent_by, created_at, used_at, revoked_at')
-      .is('revoked_at', null)
-      .order('created_at', { ascending: false }),
-    client.from('interviews')
-      .select('applicant_email, leader_id, mode, starts_at, ends_at')
-      .is('cancelled_at', null)
-      .order('starts_at', { ascending: false }),
-    window.M2L_APP.team(),
+    loadInvites(), loadInterviews(), window.M2L_APP.team(),
   ]);
   const invites = inviteRows || [];
   const interviews = interviewRows || [];
@@ -765,7 +769,9 @@
         : 'Couldn’t delete it. Run migration 016 in Supabase first.';
       return;
     }
-    apps.splice(apps.indexOf(app), 1);
+    // Found by id: a live update may have swapped the list meanwhile
+    const at = apps.findIndex((x) => x.id === app.id);
+    if (at !== -1) apps.splice(at, 1);
     dialog.close();
     renderStats();
     renderFilters();
@@ -853,4 +859,58 @@
   renderStats();
   renderFilters();
   renderRows();
+
+  // ---------- Live updates (no refreshing needed) ----------
+  // When something happens (someone applies, an invite goes out, an interview
+  // is booked or cancelled), app.js tells this page and it reloads the list.
+  // Open rows stay open and notes being typed are kept. While you're typing in
+  // a row or have its status menu open, the redraw waits until you're done.
+  const replace = (list, rows) => list.splice(0, list.length, ...rows);
+  async function refresh() {
+    const [fresh, inv, ivs, views] = await Promise.all([
+      loadApps(), loadInvites(), loadInterviews(),
+      canMarkSeen ? client.from('application_views').select('application_id') : Promise.resolve({ data: [] }),
+    ]);
+    if (fresh.error) return; // try again next time
+    const old = new Map(apps.map((a) => [a.id, a]));
+    replace(apps, fresh.data.map((r) => {
+      const a = old.get(r.id);
+      if (!a) return r;
+      const typing = a.draft != null; // notes not saved yet: keep what's on screen
+      const notes = a.notes;
+      Object.assign(a, r); // same object, so an open dialog still points at it
+      if (typing) a.notes = notes;
+      return a;
+    }));
+    if (!inv.error) replace(invites, inv.data || []);
+    if (!ivs.error) replace(interviews, ivs.data || []);
+    (views.data || []).forEach((v) => seen.add(v.application_id));
+    redraw();
+  }
+
+  let redrawLater = false;
+  function userBusy() {
+    const a = document.activeElement;
+    if (a && rowsEl.contains(a) && a.matches('textarea, input')) return true;
+    return !!rowsEl.querySelector('.dd.is-open');
+  }
+  function redraw() {
+    if (userBusy()) { redrawLater = true; return; }
+    redrawLater = false;
+    // Keep the keyboard where it was (the row's name button, if it had it)
+    const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest('.lead-app-name');
+    const focusName = focused ? focused.textContent : null;
+    renderStats();
+    renderFilters();
+    renderRows();
+    if (focusName) {
+      const again = [...rowsEl.querySelectorAll('.lead-app-name')].find((b) => b.textContent === focusName);
+      if (again) again.focus({ preventScroll: true });
+    }
+  }
+  // Done typing or picking: catch up on what came in meanwhile
+  const catchUp = () => setTimeout(() => { if (redrawLater && !userBusy()) redraw(); }, 0);
+  document.addEventListener('focusout', catchUp);
+  document.addEventListener('click', catchUp);
+  window.M2L_APP.onActivity(refresh);
 })();

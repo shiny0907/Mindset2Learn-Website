@@ -29,6 +29,7 @@ The pages themselves are public files, so they never contain secrets.
 | `migrations/016_delete_applications.sql` | Leaders can delete an application and its resume (the trash button on Applications); its notification goes too |
 | `migrations/017_resume_cleanup.sql` | A nightly job deletes resumes 3 months after the application (needs the secret key in Vault) |
 | `migrations/018_application_seen.sql` | "Seen" applications, per leader: rows you've opened grey a little, like read mail |
+| `migrations/019_application_thanks.sql` | "Thanks for applying" email to each new applicant, sent by the company email script |
 | `apps-script/tutor-sync.gs` | Sheet → Supabase tutor sync (Apps Script) |
 | `apps-script/application-alerts.gs` | Emails leaders about new applications (Apps Script, same project) |
 | `apps-script/headcount.gs` | Counts tutors + clients once a day for the Dashboard graph (Apps Script, same project) |
@@ -291,3 +292,16 @@ Needs `migrations/012_booking.sql` (the /interview page).
 From then on, every 5 minutes: new interviews go on that leader's calendar
 (virtual ones with a Google Meet they host), cancelled ones come off, and
 the applicant gets a confirmation email (virtual: once the Meet link exists).
+
+## "Thanks for applying" email to applicants (one-time)
+
+Needs the company email script from the two sections above.
+
+1. **SQL Editor** → run `migrations/019_application_thanks.sql` (safe to run again).
+2. Signed in as **mindset2learntutoring@gmail.com**, open the *Mindset2Learn
+   interview emails* project. Replace all of `Code.gs` with
+   `apps-script/interview-emails.gs` → **Save**.
+3. **Deploy** → **Manage deployments** → pencil → Version: **New version** → **Deploy**.
+
+From then on, everyone who applies gets a thank-you email from the company
+Gmail within a few seconds (at the latest at the next 5-minute check).

@@ -327,6 +327,7 @@
       .gte('ends_at', new Date().toISOString())
       .order('starts_at')
       .limit(50);
+    const scrolled = bookedList.scrollTop; // a live redraw keeps your place
     bookedList.replaceChildren();
     if (error) {
       bookedEmpty.textContent = error.code === '42P01' || error.code === 'PGRST205'
@@ -356,6 +357,7 @@
       bookedList.append(row);
     });
     fitInterviews();
+    bookedList.scrollTop = scrolled;
   }
   // More than 4 interviews: the list is as tall as the first 4 and scrolls
   const SHOW_INTERVIEWS = 4;
@@ -369,6 +371,8 @@
   document.fonts.ready.then(fitInterviews); // and change height once the font loads
   window.M2L_APP.skeleton(bookedList, { rows: 2, lead: 'box', cls: 'lead-iv' });
   loadInterviews();
+  // New bookings and cancellations show up on their own (app.js checks every 20 seconds)
+  window.M2L_APP.onActivity(loadInterviews);
 
   // ---------- Week arrows ----------
   const onAll = (sel, fn) => document.querySelectorAll(sel).forEach((n) => n.addEventListener('click', fn));

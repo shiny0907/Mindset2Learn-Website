@@ -145,9 +145,58 @@ function sendConfirmations() {
       MailApp.sendEmail(mail);
     });
     console.log('Confirmed ' + list.length + ' interview(s).');
+    sendThanks_(secret);
   } finally {
     lock.releaseLock();
   }
+}
+
+// ---------- "Thanks for applying" (migration 019) ----------
+
+/** Emails everyone who applied since the last check. Runs inside sendConfirmations. */
+function sendThanks_(secret) {
+  const res = UrlFetchApp.fetch(SUPABASE_URL + '/rest/v1/rpc/claim_application_thanks', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
+    payload: JSON.stringify({ p_secret: secret }),
+    muteHttpExceptions: true,
+  });
+  if (res.getResponseCode() === 404) return; // migration 019 not run yet
+  if (res.getResponseCode() >= 300) {
+    console.error('Thank-you emails: Supabase said ' + res.getResponseCode() + ': ' + res.getContentText());
+    return;
+  }
+  const list = JSON.parse(res.getContentText() || '[]') || [];
+  list.forEach((a) => {
+    MailApp.sendEmail({
+      to: a.email,
+      subject: 'Thanks for applying to Mindset2Learn',
+      name: FROM_NAME,
+      htmlBody: thanksHtml_(a),
+      body: thanksText_(a),
+    });
+  });
+  console.log('Thanked ' + list.length + ' applicant(s).');
+}
+
+function thanksHtml_(a) {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const p = (html) => '<p style="margin:0 0 16px">' + html + '</p>';
+  return '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#1C1B18;max-width:560px">' +
+    p('Hi ' + esc(a.first_name) + ',') +
+    p('Thanks for applying to tutor with Mindset2Learn! We got your application' +
+      (a.role ? ' for <b>' + esc(a.role) + '</b>' : '') + ' and your resume.') +
+    p('Our team reads every application. If it looks like a good fit, we’ll email you a link to pick a time for a 45-minute interview, in person at our Fairfax office or on Google Meet.') +
+    '<p style="margin:0">Best,<br>The Mindset2Learn team</p>' +
+    '</div>';
+}
+
+function thanksText_(a) {
+  return 'Hi ' + a.first_name + ',\n\n' +
+    'Thanks for applying to tutor with Mindset2Learn! We got your application' + (a.role ? ' for ' + a.role : '') + ' and your resume.\n\n' +
+    'Our team reads every application. If it looks like a good fit, we’ll email you a link to pick a time for a 45-minute interview, in person at our Fairfax office or on Google Meet.\n\n' +
+    'Best,\nThe Mindset2Learn team';
 }
 
 /** "Friday, December 18, 10:15 – 11:00 AM" (Eastern Time) */

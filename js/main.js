@@ -1452,6 +1452,16 @@
       },
     });
     if (error) throw error;
+
+    // Ask the company email script to send the "Thanks for applying" email
+    // now instead of at its next 5-minute check (it sends nothing extra)
+    if (window.M2L_EMAIL_URL) {
+      fetch(window.M2L_EMAIL_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'check' }),
+      }).catch(() => {});
+    }
   }
 
   // Plain-English version of an upload/submit problem
