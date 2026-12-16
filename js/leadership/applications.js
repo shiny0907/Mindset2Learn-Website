@@ -618,30 +618,50 @@
 
   function inviteButton(app) {
     // A pill with a word, like "View": the envelope alone read as "send an email"
-    // Once invited it says "Invited", once they pick a time "Booked" (hover for
-    // who and when). It still works, but the popup warns first.
+    // Four states:
+    //   Invite       never invited
+    //   Invited      invited, no time picked yet: can re-send (popup warns; old link stops)
+    //   Booked       an interview is coming up: no new invite (that would let them
+    //                book twice); clicking opens their row, which shows the time
+    //   Invite       (again) their interview is over, or the booking was cancelled;
+    //                the popup says so
     const inv = inviteFor(app);
     const iv = interviewFor(app);
+    const upcoming = iv && !isPast(iv) ? iv : null;
+    const waiting = !upcoming && inv && !inv.used_at ? inv : null; // invited, not booked
+    const again = !upcoming && !waiting && (iv || inv);
     const btn = el('button', 'lead-resume lead-row-invite');
     btn.type = 'button';
     const ENVELOPE = '<path d="M3 6h18v12H3z"/><path d="m3 7 9 6 9-6"/>';
     const CHECK = '<path d="m5 12.5 4.5 4.5L19 7.5"/>';
-    btn.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${iv || inv ? CHECK : ENVELOPE}</svg>`;
-    btn.append(iv ? 'Booked' : inv ? 'Invited' : 'Invite');
-    btn.classList.toggle('is-done', Boolean(iv || inv));
-    const status = iv
-      ? `${isPast(iv) ? 'Interviewed' : 'Interview'} ${interviewText(iv)}`
-      : inv ? `Invited ${invitedText(inv)}, not booked yet` : '';
-    btn.setAttribute('aria-label', status ? `${status}. Invite ${name(app)} again` : `Invite ${name(app)} to an interview`);
+    btn.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${upcoming || waiting ? CHECK : ENVELOPE}</svg>`;
+    btn.append(upcoming ? 'Booked' : waiting ? 'Invited' : 'Invite'); // short words keep the rows tidy
+    btn.classList.toggle('is-done', Boolean(upcoming || waiting));
+    const status = upcoming ? `Interview ${interviewText(upcoming)}`
+      : waiting ? `Invited ${invitedText(waiting)}, not booked yet`
+        : iv ? `Interviewed ${interviewText(iv)}` : '';
     if (status) btn.dataset.tip = status;
+
+    if (upcoming) {
+      btn.setAttribute('aria-label', `${status}. Show ${name(app)}’s details`);
+      btn.addEventListener('click', () => {
+        const tr = btn.closest('tr');
+        if (!tr.classList.contains('is-open')) toggle(app, tr);
+      });
+      return btn;
+    }
+
+    btn.setAttribute('aria-label', status ? `${status}. Invite ${name(app)} again` : `Invite ${name(app)} to an interview`);
     btn.addEventListener('click', () => {
       inviting = app;
-      ivTitle.textContent = iv || inv ? `Invite ${firstName(app)} again?` : `Invite ${firstName(app)} to an interview?`;
-      ivText.textContent = iv
-        ? `${firstName(app)} already booked: ${interviewText(iv)}. A new invite emails ${app.email} another link to pick a time; the booking stays.`
-        : inv
-          ? `${cap(byWho(inv.sent_by))} already invited ${firstName(app)} on ${ET_DAY.format(new Date(inv.created_at))}. A new invite emails ${app.email} a fresh link, and the old link stops working.`
-          : `We’ll email ${app.email} a private link to pick one of the open interview times.`;
+      ivTitle.textContent = waiting || again ? `Invite ${firstName(app)} again?` : `Invite ${firstName(app)} to an interview?`;
+      ivText.textContent = waiting
+        ? `${cap(byWho(waiting.sent_by))} already invited ${firstName(app)} on ${ET_DAY.format(new Date(waiting.created_at))}. A new invite emails ${app.email} a fresh link, and the old link stops working.`
+        : iv
+          ? `${firstName(app)} had an interview on ${ET_WHEN.format(new Date(iv.starts_at))}. A new invite emails ${app.email} a link to book another time.`
+          : again
+            ? `${firstName(app)}’s booking was cancelled. A new invite emails ${app.email} a link to pick a new time.`
+            : `We’ll email ${app.email} a private link to pick one of the open interview times.`;
       ivError.textContent = '';
       ivAsk.hidden = false;
       ivDone.hidden = true;
