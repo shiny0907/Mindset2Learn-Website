@@ -1,12 +1,15 @@
 // Applications: totals, search, status filter and the applicant table.
 // Click a column heading to sort. Each row has an invite button; Edit swaps
 // it for a delete button. Both ask first, in a popup.
-// Click a row to open everything they sent right under it. Opening one marks
+// Click a row to open everything they sent right under it, who invited them,
+// their interview time, and shared notes (save on their own). Opening one marks
 // it seen for you (migration 018), and seen rows grey a little, like read mail.
+// The Invite button turns into "Invited" / "Booked" so nobody invites twice.
 (async () => {
   'use strict';
 
-  const { client } = await window.M2L_APP.start('applications');
+  const { client, leader } = await window.M2L_APP.start('applications');
+  const me = leader.user_id;
 
   // Order = the order in the status dropdown. Colors live in leadership.css.
   const STATUSES = [
@@ -38,7 +41,7 @@
   window.M2L_APP.skeleton(rowsEl, { rows: 5, cols: tableEl.querySelectorAll('thead th').length });
 
   // ---------- Load ----------
-  const COLS = 'id, created_at, first_name, last_name, email, phone, subjects, math_grades, reading_grades, availability, hours_per_week, drive_time, heard_from, resume_path, resume_name, status';
+  const COLS = 'id, created_at, first_name, last_name, email, phone, subjects, math_grades, reading_grades, availability, hours_per_week, drive_time, heard_from, resume_path, resume_name, status, notes';
   const load = (cols) => client
     .from('applications')
     .select(cols)
@@ -74,10 +77,46 @@
   const seen = new Set((seenRows || []).map((r) => r.application_id));
   const openIds = new Set(); // rows open right now (kept when sorting or filtering)
 
+  // ---------- Invites and interviews for each applicant ----------
+  // Matched to the application by its id (set when the invite was sent) or
+  // by email. Shows on the Invite button ("Invited", "Booked") and in the
+  // opened row, so two leaders don't invite the same person.
+  const [{ data: inviteRows }, { data: interviewRows }, team] = await Promise.all([
+    client.from('interview_invites')
+      .select('applicant_id, applicant_email, sent_by, created_at, used_at, revoked_at')
+      .is('revoked_at', null)
+      .order('created_at', { ascending: false }),
+    client.from('interviews')
+      .select('applicant_email, leader_id, mode, starts_at, ends_at')
+      .is('cancelled_at', null)
+      .order('starts_at', { ascending: false }),
+    window.M2L_APP.team(),
+  ]);
+  const invites = inviteRows || [];
+  const interviews = interviewRows || [];
+  const sameEmail = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  // The newest invite still in use, and their newest interview (upcoming or past)
+  const inviteFor = (app) => invites.find((i) => i.applicant_id === app.id || sameEmail(i.applicant_email, app.email)) || null;
+  const interviewFor = (app) => interviews.find((iv) => sameEmail(iv.applicant_email, app.email)) || null;
+  const byWho = (id) => (id === me ? 'you' : id ? team.firstName(id) : 'a leader');
+
   // ---------- Formatting ----------
   const DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
   const DAY_YEAR = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const FULL = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+  // Invites and interviews: Eastern Time, like Appointments
+  const ET = 'America/New_York';
+  const ET_DAY = new Intl.DateTimeFormat('en-US', { timeZone: ET, month: 'short', day: 'numeric' });
+  const ET_WHEN = new Intl.DateTimeFormat('en-US', { timeZone: ET, weekday: 'short', month: 'short', day: 'numeric' });
+  const ET_TIME = new Intl.DateTimeFormat('en-US', { timeZone: ET, hour: 'numeric', minute: '2-digit' });
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  // "Thu, Dec 18, 4:00 PM · Virtual · with Jerome"
+  const interviewText = (iv) => {
+    const s = new Date(iv.starts_at);
+    return `${ET_WHEN.format(s)}, ${ET_TIME.format(s)} · ${iv.mode === 'virtual' ? 'Virtual' : 'In person'} · with ${byWho(iv.leader_id)}`;
+  };
+  const isPast = (iv) => new Date(iv.ends_at) < new Date();
+  const invitedText = (inv) => `${ET_DAY.format(new Date(inv.created_at))} by ${byWho(inv.sent_by)}`;
   // "Today", "Yesterday", then "Dec 15" (hover shows the exact time)
   const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
   const applied = (iso) => {
@@ -279,7 +318,7 @@
       cell('Status', statusSelect(app)),
       cell('Actions', rowActions(app)),
     );
-    tr.dataset.search = [name(app), app.role, app.email, app.phone, (app.phone || '').replace(/\D/g, ''), ...(app.subjects || [])]
+    tr.dataset.search = [name(app), app.role, app.email, app.phone, (app.phone || '').replace(/\D/g, ''), ...(app.subjects || []), app.notes || '']
       .join(' ').toLowerCase();
     return tr;
   }
@@ -292,6 +331,7 @@
     const open = tr.nextElementSibling && tr.nextElementSibling.classList.contains('lead-app-detail')
       ? tr.nextElementSibling : null;
     if (open && open.classList.contains('is-open')) {
+      if (unsavedNotes.has(app.id)) unsavedNotes.get(app.id)(); // closing right after typing
       openIds.delete(app.id);
       tr.classList.remove('is-open');
       btn.setAttribute('aria-expanded', 'false');
@@ -389,6 +429,62 @@
     return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : p;
   };
 
+  // ---------- Notes: one shared box per applicant, saves on its own ----------
+  const NOTES_DELAY = 800; // save this long after the last key
+  const unsavedNotes = new Map(); // application id → save now
+  function notesBox(app) {
+    const wrap = el('section', 'lead-app-sec lead-app-notes');
+    const head = el('div', 'lead-app-notes-head');
+    const label = el('label', 'lead-app-sec-title', 'Notes');
+    label.htmlFor = `notes-${app.id}`;
+    const state = el('span', 'lead-app-notes-state');
+    state.setAttribute('aria-live', 'polite');
+    head.append(label, state);
+
+    const box = el('textarea', 'lead-app-notes-box');
+    box.id = label.htmlFor;
+    box.rows = 3;
+    box.maxLength = 4000;
+    box.placeholder = 'For the whole team: how the interview went, anything to remember…';
+    box.value = app.draft != null ? app.draft : (app.notes || ''); // what they typed survives a redraw
+
+    let timer = null;
+    let queue = Promise.resolve(); // one save at a time, in order
+    const save = () => {
+      clearTimeout(timer);
+      unsavedNotes.delete(app.id);
+      queue = queue.then(async () => {
+        const text = box.value.trim() ? box.value : null;
+        if (text === (app.notes || null)) return;
+        state.textContent = 'Saving…';
+        state.classList.remove('is-error');
+        const { error: saveError } = await client.from('applications').update({ notes: text }).eq('id', app.id);
+        if (saveError) {
+          state.textContent = 'Couldn’t save. It tries again when you click outside the box.';
+          state.classList.add('is-error');
+          return;
+        }
+        app.notes = text;
+        if (app.draft === box.value) app.draft = null; // nothing newer typed meanwhile
+        state.textContent = 'Saved';
+      });
+      return queue;
+    };
+    box.addEventListener('input', () => {
+      app.draft = box.value;
+      clearTimeout(timer);
+      state.textContent = '';
+      unsavedNotes.set(app.id, save);
+      timer = setTimeout(save, NOTES_DELAY);
+    });
+    box.addEventListener('blur', save);
+
+    wrap.append(head, box);
+    return wrap;
+  }
+  // Closing the tab right after typing still saves
+  window.addEventListener('pagehide', () => unsavedNotes.forEach((save) => save()));
+
   function detail(app) {
     const tr = el('tr', 'lead-app-detail');
     const td = el('td');
@@ -423,13 +519,33 @@
     const list = app.availability || [];
     const hoursFree = list.length;
 
-    more.append(
+    // Interview: who invited them and when, and the time they booked
+    const inv = inviteFor(app);
+    const iv = interviewFor(app);
+    const interview = iv || inv
+      ? facts([
+        ['Invited', inv ? invitedText(inv) : 'Yes'],
+        [iv && isPast(iv) ? 'Interviewed' : 'Interview', iv ? interviewText(iv) : 'Not booked yet'],
+      ])
+      : el('p', 'lead-app-muted', 'Not invited yet.');
+
+    const week = section(hoursFree ? `Free each week · ${hoursFree} hour${hoursFree === 1 ? '' : 's'}` : 'Free each week',
+      hoursFree ? availabilityWeek(list) : el('p', 'lead-app-muted', 'No hours picked.'));
+    week.classList.add('lead-app-avail'); // full width on medium screens
+
+    const first = el('div', 'lead-app-col'); // Contact with Interview under it
+    first.append(
       section('Contact', facts([
         ['Email', link(`mailto:${app.email}`, app.email)],
         ['Phone', app.phone ? link(`tel:${String(app.phone).replace(/[^\d+]/g, '')}`, phoneText(app.phone)) : null],
         ['Applied', FULL.format(new Date(app.created_at))],
         ['Heard about us', app.heard_from],
       ])),
+      section('Interview', interview),
+    );
+
+    more.append(
+      first,
       section('Teaching',
         subjects,
         facts([
@@ -438,8 +554,8 @@
           ['Hours a week', hours(app.hours_per_week)],
           ['Will drive', drive(app.drive_time)],
         ])),
-      section(hoursFree ? `Free each week · ${hoursFree} hour${hoursFree === 1 ? '' : 's'}` : 'Free each week',
-        hoursFree ? availabilityWeek(list) : el('p', 'lead-app-muted', 'No hours picked.')),
+      week,
+      notesBox(app),
     );
 
     slide.append(more);
@@ -480,15 +596,30 @@
 
   function inviteButton(app) {
     // A pill with a word, like "View": the envelope alone read as "send an email"
+    // Once invited it says "Invited", once they pick a time "Booked" (hover for
+    // who and when). It still works, but the popup warns first.
+    const inv = inviteFor(app);
+    const iv = interviewFor(app);
     const btn = el('button', 'lead-resume lead-row-invite');
     btn.type = 'button';
-    btn.setAttribute('aria-label', `Invite ${name(app)} to an interview`);
-    btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3z"/><path d="m3 7 9 6 9-6"/></svg>';
-    btn.append('Invite');
+    const ENVELOPE = '<path d="M3 6h18v12H3z"/><path d="m3 7 9 6 9-6"/>';
+    const CHECK = '<path d="m5 12.5 4.5 4.5L19 7.5"/>';
+    btn.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${iv || inv ? CHECK : ENVELOPE}</svg>`;
+    btn.append(iv ? 'Booked' : inv ? 'Invited' : 'Invite');
+    btn.classList.toggle('is-done', Boolean(iv || inv));
+    const status = iv
+      ? `${isPast(iv) ? 'Interviewed' : 'Interview'} ${interviewText(iv)}`
+      : inv ? `Invited ${invitedText(inv)}, not booked yet` : '';
+    btn.setAttribute('aria-label', status ? `${status}. Invite ${name(app)} again` : `Invite ${name(app)} to an interview`);
+    if (status) btn.dataset.tip = status;
     btn.addEventListener('click', () => {
       inviting = app;
-      ivTitle.textContent = `Invite ${firstName(app)} to an interview?`;
-      ivText.textContent = `We’ll email ${app.email} a private link to pick one of the open interview times.`;
+      ivTitle.textContent = iv || inv ? `Invite ${firstName(app)} again?` : `Invite ${firstName(app)} to an interview?`;
+      ivText.textContent = iv
+        ? `${firstName(app)} already booked: ${interviewText(iv)}. A new invite emails ${app.email} another link to pick a time; the booking stays.`
+        : inv
+          ? `${cap(byWho(inv.sent_by))} already invited ${firstName(app)} on ${ET_DAY.format(new Date(inv.created_at))}. A new invite emails ${app.email} a fresh link, and the old link stops working.`
+          : `We’ll email ${app.email} a private link to pick one of the open interview times.`;
       ivError.textContent = '';
       ivAsk.hidden = false;
       ivDone.hidden = true;
@@ -519,6 +650,9 @@
     ivCancel.disabled = false;
     ivSend.textContent = 'Send invite';
     if (sent.error) { ivError.textContent = sent.error; return; }
+    // The row now says "Invited" (and the opened row who sent it), without a reload
+    invites.unshift({ applicant_id: app.id, applicant_email: app.email, sent_by: me, created_at: new Date().toISOString(), used_at: null, revoked_at: null });
+    renderRows();
     ivTitle.textContent = sent.emailed === 'sent' ? 'Invite sent' : 'Invite ready';
     ivNote.textContent = sent.note;
     ivUrl.value = sent.link;

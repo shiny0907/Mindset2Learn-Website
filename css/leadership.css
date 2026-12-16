@@ -1006,6 +1006,33 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
 .lead-app-facts a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; transition: color var(--dur), text-decoration-color var(--dur); }
 .lead-app-facts a:hover { color: var(--orange); text-decoration-color: currentColor; }
 .lead-app-tags { margin: 0; padding: 0; list-style: none; }
+.lead-app-col { display: grid; align-content: start; gap: 1.25rem; min-width: 0; }
+/* Notes: the full width under the three columns */
+.lead-app-notes { grid-column: 1 / -1; }
+.lead-app-notes-head { display: flex; align-items: baseline; gap: 0.75rem; }
+.lead-app-notes-state { font-size: 0.75rem; color: var(--muted); }
+.lead-app-notes-state.is-error { color: var(--error); }
+.lead-app-notes-box {
+  width: 100%;
+  min-height: 4.75rem;
+  max-height: 16rem;
+  field-sizing: content; /* grows with the text, where browsers allow it */
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--ink);
+  resize: vertical;
+  transition: border-color var(--dur);
+}
+.lead-app-notes-box::placeholder { color: var(--placeholder); }
+.lead-app-notes-box:focus { outline: none; border-color: var(--orange); }
+/* Invite button once invited / booked: a check, quieter text */
+.lead-row-invite.is-done { color: var(--muted); }
+.lead-row-invite.is-done .icon { color: var(--success); }
 /* Their week: one line per day. Day | 8 AM–9 PM bar (like "Everyone's
    times" on Appointments) | the same hours in words. Columns line up
    across days because each day's parts sit straight in this grid. */
@@ -1035,7 +1062,7 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
 .lead-week-mini-hours span:first-child { transform: none; }
 @media (max-width: 1100px) {
   .lead-app-more { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .lead-app-sec:last-child { grid-column: 1 / -1; }
+  .lead-app-avail { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lead-app-slide, .lead-app-more { transition: none; }
@@ -1065,7 +1092,6 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
   .lead-week-mini-hours span:nth-child(3) { display: none; }
   .lead-table tr.lead-app-detail td::before { content: none; }
   .lead-app-more { grid-template-columns: minmax(0, 1fr); }
-  .lead-app-sec:last-child { grid-column: auto; }
   .lead-table-wrap { border: 0; background: none; box-shadow: none; overflow: visible; }
   .lead-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .lead-table, .lead-table tbody { display: block; }
