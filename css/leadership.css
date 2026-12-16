@@ -859,7 +859,6 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
 }
 .lead-row-btn .icon { width: 1.05rem; height: 1.05rem; }
 .lead-row-btn:active { transform: var(--press); }
-.lead-row-invite:hover { background: var(--peach); color: var(--orange); }
 .lead-row-delete { color: var(--error); }
 .lead-row-delete:hover { background: color-mix(in srgb, var(--error) 10%, var(--card)); }
 .lead-apps:not(.is-editing) .lead-row-delete,
@@ -937,8 +936,136 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
 .lead-status-pick:active { transform: var(--press); }
 .lead-status-pick:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 
+/* Click a row: everything they sent opens right under it */
+.lead-app-row { cursor: pointer; }
+.lead-app-row td { transition: background-color var(--dur); }
+.lead-app-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.lead-app-name:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; border-radius: 4px; }
+/* Seen (you opened it before): greys a little, like read mail.
+   Pointing at a row (mouse only) tints it peach, like the invite button.
+   Tables color the cells; phone cards (below) color the whole card. */
+@media (min-width: 761px) {
+  .lead-app-row.is-seen:not(.is-open) td { background: var(--bg-gray); }
+}
+@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+  .lead-app-row:hover td,
+  .lead-app-row.is-seen:not(.is-open):hover td { background: var(--peach); }
+}
+.lead-app-row.is-seen:not(.is-open) .lead-app-name { font-weight: 500; }
+/* Not opened yet: an orange dot just left of the name (in the cell's padding) */
+.lead-app-who { position: relative; }
+.lead-unread-dot {
+  position: absolute;
+  top: 0.55em;
+  left: -0.75rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--orange);
+}
+.lead-app-row.is-seen .lead-unread-dot,
+.lead-app-row.is-seen .lead-unread-text { display: none; }
+/* Only one job so far: no Role column (it would repeat on every row) */
+.lead-table.no-role th[data-col="role"],
+.lead-table.no-role td[data-label="Role"] { display: none; }
+.lead-app-row.is-open td { border-bottom-color: transparent; }
+
+.lead-table .lead-app-detail td { padding: 0; text-align: left; }
+.lead-app-slide {
+  width: 0;          /* with min-width: fills the row, without */
+  min-width: 100%;   /* changing the table's column widths */
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s var(--ease);
+}
+.lead-app-detail.is-open .lead-app-slide { grid-template-rows: 1fr; }
+.lead-app-more {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.4fr);
+  gap: 1.25rem 2.5rem;
+  min-height: 0;
+  overflow: hidden;
+  padding-inline: 1rem;
+  transition: padding 0.3s var(--ease);
+}
+.lead-app-detail.is-open .lead-app-more { padding-block: 0.25rem 1.25rem; }
+.lead-app-sec { display: grid; align-content: start; gap: 0.6rem; min-width: 0; }
+.lead-app-sec-title { color: var(--muted); font-size: 0.75rem; font-weight: 600; }
+.lead-app-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.35rem 1rem; margin: 0; }
+.lead-app-facts dt { color: var(--muted); white-space: nowrap; }
+.lead-app-facts dd { margin: 0; overflow-wrap: anywhere; }
+.lead-app-facts a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; transition: color var(--dur), text-decoration-color var(--dur); }
+.lead-app-facts a:hover { color: var(--orange); text-decoration-color: currentColor; }
+.lead-app-tags { margin: 0; padding: 0; list-style: none; }
+/* Their week: one line per day. Day | 8 AM–9 PM bar (like "Everyone's
+   times" on Appointments) | the same hours in words. Columns line up
+   across days because each day's parts sit straight in this grid. */
+.lead-week-mini {
+  display: grid;
+  grid-template-columns: auto minmax(6rem, 1fr) auto;
+  align-items: center;
+  gap: 0.45rem 0.75rem;
+  font-size: 0.875rem;
+}
+.lead-week-mini-day { display: contents; }
+.lead-week-mini-name { font-weight: 600; }
+.lead-week-mini-track {
+  position: relative;
+  height: 0.85rem;
+  border-radius: 3px;
+  background-color: var(--bg-gray);
+  /* faint line at every hour */
+  background-image: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px calc(100% / 13));
+}
+.lead-week-mini-track i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--orange); }
+.lead-week-mini-text { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lead-week-mini-day.is-off .lead-week-mini-name,
+.lead-week-mini-day.is-off .lead-week-mini-text { color: var(--placeholder); font-weight: 400; }
+.lead-week-mini-hours { position: relative; height: 1rem; margin-top: -0.2rem; }
+.lead-week-mini-hours span { position: absolute; top: 0; transform: translateX(-50%); font-size: 0.6875rem; white-space: nowrap; color: var(--muted); }
+.lead-week-mini-hours span:first-child { transform: none; }
+@media (max-width: 1100px) {
+  .lead-app-more { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .lead-app-sec:last-child { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lead-app-slide, .lead-app-more { transition: none; }
+}
+
 /* Phones: each applicant becomes a card */
 @media (max-width: 760px) {
+  /* An open card and its details read as one card */
+  .lead-table tr.lead-app-row.is-open { border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  .lead-table tr.lead-app-row { transition: background-color var(--dur); }
+  .lead-table tr.lead-app-row.is-seen:not(.is-open) { background: var(--bg-gray); }
+  @media (hover: hover) and (pointer: fine) {
+    .lead-table tr.lead-app-row:hover,
+    .lead-table tr.lead-app-row.is-seen:not(.is-open):hover { background: var(--peach); }
+  }
+  .lead-table tr.lead-app-detail {
+    display: block;
+    margin-top: -0.75rem;
+    padding: 0;
+    border-top: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  .lead-table tr.lead-app-detail td { display: block; text-align: left; }
+  /* Narrow bars: just the two ends under them */
+  .lead-week-mini-hours span:nth-child(2),
+  .lead-week-mini-hours span:nth-child(3) { display: none; }
+  .lead-table tr.lead-app-detail td::before { content: none; }
+  .lead-app-more { grid-template-columns: minmax(0, 1fr); }
+  .lead-app-sec:last-child { grid-column: auto; }
   .lead-table-wrap { border: 0; background: none; box-shadow: none; overflow: visible; }
   .lead-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .lead-table, .lead-table tbody { display: block; }
@@ -958,7 +1085,14 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
   .lead-table td[data-label="Name"] { grid-column: 1 / 3; grid-row: 1; }
   .lead-table td[data-label="Actions"] { grid-column: 3; grid-row: 1; width: auto; margin: -0.35rem -0.35rem 0 0; }
   .lead-table td[data-label="Role"] { grid-column: 1 / -1; grid-row: 2; }
-  .lead-table td[data-label="Subjects"] { grid-column: 1 / -1; grid-row: 3; }
+  .lead-table td[data-label="Grades"] { grid-column: 1 / -1; grid-row: 3; }
+  /* No Role row: everything below it moves up one */
+  .lead-table.no-role td[data-label="Grades"] { grid-row: 2; }
+  .lead-table.no-role td[data-label="Applied"],
+  .lead-table.no-role td[data-label="Hours/week"],
+  .lead-table.no-role td[data-label="Drive"] { grid-row: 3; }
+  .lead-table.no-role td[data-label="Resume"],
+  .lead-table.no-role td[data-label="Status"] { grid-row: 4; }
   .lead-table td[data-label="Applied"] { grid-column: 1; grid-row: 4; }
   .lead-table td[data-label="Hours/week"] { grid-column: 2; grid-row: 4; }
   .lead-table td[data-label="Drive"] { grid-column: 3; grid-row: 4; }
@@ -1197,7 +1331,9 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
 .lead-invite-link-row .btn { padding-block: 0.6rem; }
 
 /* ---------- Appointments: upcoming interviews ---------- */
-.lead-iv-list { margin: 0.75rem 0 0; padding: 0; list-style: none; }
+.lead-iv-list { position: relative; margin: 0.75rem 0 0; padding: 0; list-style: none; }
+/* More than 4 interviews: 4 show, the rest scroll (height set by appointments.js) */
+.lead-iv-list.is-scroll { overflow-y: auto; overscroll-behavior: contain; padding-right: 0.5rem; }
 .lead-iv {
   display: grid;
   grid-template-columns: 4rem minmax(0, 1fr) auto;

@@ -1,7 +1,8 @@
 // Applications: totals, search, status filter and the applicant table.
 // Click a column heading to sort. Each row has an invite button; Edit swaps
 // it for a delete button. Both ask first, in a popup.
-// Rows can't be opened yet (the detail view comes later).
+// Click a row to open everything they sent right under it. Opening one marks
+// it seen for you (migration 018), and seen rows grey a little, like read mail.
 (async () => {
   'use strict';
 
@@ -37,13 +38,14 @@
   window.M2L_APP.skeleton(rowsEl, { rows: 5, cols: tableEl.querySelectorAll('thead th').length });
 
   // ---------- Load ----------
-  const COLS = 'id, created_at, first_name, last_name, email, phone, subjects, math_grades, reading_grades, hours_per_week, drive_time, resume_path, resume_name, status';
+  const COLS = 'id, created_at, first_name, last_name, email, phone, subjects, math_grades, reading_grades, availability, hours_per_week, drive_time, heard_from, resume_path, resume_name, status';
   const load = (cols) => client
     .from('applications')
     .select(cols)
     .order('created_at', { ascending: false });
-  // the job they applied for (migration 015)
-  let { data, error } = await load(`${COLS}, role`);
+  // the job they applied for (migration 015), when the resume was auto-deleted (017)
+  let { data, error } = await load(`${COLS}, role, resume_deleted_at`);
+  if (error && error.code === '42703') ({ data, error } = await load(`${COLS}, role`)); // before migration 017
   if (error && error.code === '42703') ({ data, error } = await load(COLS)); // before migration 015
 
   if (error) {
@@ -65,13 +67,26 @@
   const past = pastRow || { total: 0, hired: 0, not_selected: 0 };
   const picked = new Set(); // statuses ticked in the Filter menu; none = everyone
 
+  // Applications YOU have opened (each leader has their own; migration 018).
+  // Before that migration runs, nothing is marked and opening still works.
+  const { data: seenRows, error: seenError } = await client.from('application_views').select('application_id');
+  const canMarkSeen = !seenError;
+  const seen = new Set((seenRows || []).map((r) => r.application_id));
+  const openIds = new Set(); // rows open right now (kept when sorting or filtering)
+
   // ---------- Formatting ----------
   const DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
   const DAY_YEAR = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const FULL = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+  // "Today", "Yesterday", then "Dec 15" (hover shows the exact time)
+  const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
   const applied = (iso) => {
     const d = new Date(iso);
-    return (d.getFullYear() === new Date().getFullYear() ? DAY : DAY_YEAR).format(d);
+    const now = new Date();
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    if (dayKey(d) === dayKey(now)) return 'Today';
+    if (dayKey(d) === dayKey(yesterday)) return 'Yesterday';
+    return (d.getFullYear() === now.getFullYear() ? DAY : DAY_YEAR).format(d);
   };
   const grades = (text) => String(text || '').replace(/ to /, '–');
   const hours = (n) => (n ? `${n} hr${n === '1' ? '' : 's'}` : '—');
@@ -187,6 +202,13 @@
     const btn = el('button', 'lead-resume');
     btn.type = 'button';
     btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>';
+    // Resumes delete themselves 3 months after the application (migration 017)
+    if (app.resume_deleted_at) {
+      btn.append('Deleted');
+      btn.disabled = true;
+      btn.title = 'Resumes are deleted 3 months after the application';
+      return btn;
+    }
     btn.append('View');
     btn.title = app.resume_name ? `Open ${app.resume_name}` : 'Open resume';
     btn.addEventListener('click', async () => {
@@ -213,17 +235,29 @@
   }
 
   function row(app) {
-    const tr = el('tr');
+    const tr = el('tr', 'lead-app-row');
+    tr.classList.toggle('is-seen', seen.has(app.id));
 
+    // The name is the open/close button (for the keyboard); clicking anywhere
+    // on the row that isn't a button, link or the status dropdown does the same
     const who = el('div', 'lead-app-who');
-    const nameEl = el('span', 'lead-app-name', name(app));
+    const nameEl = el('button', 'lead-app-name', name(app));
+    nameEl.type = 'button';
+    nameEl.setAttribute('aria-expanded', 'false');
+    // Orange dot until you open it (hidden by CSS once the row is seen)
+    if (canMarkSeen) who.append(el('i', 'lead-unread-dot', ''), el('span', 'sr-only lead-unread-text', 'Not opened yet. '));
     who.append(nameEl, el('span', 'lead-app-email', app.email));
+    tr.addEventListener('click', (e) => {
+      if (e.target !== nameEl && e.target.closest('button, a, input, select, .dd')) return;
+      if (String(window.getSelection()).trim()) return; // they were selecting text to copy
+      toggle(app, tr);
+    });
 
     const when = el('time', null, applied(app.created_at));
     when.dateTime = app.created_at;
     when.title = FULL.format(new Date(app.created_at));
 
-    // Subjects: just the grade ranges ("Math 6–12", "Reading K–5"); hover for the full list
+    // Grades column: just the grade ranges ("Math 6–12", "Reading K–5"); hover for the full list
     const subjects = el('div', 'lead-app-subjects');
     const list = app.subjects || [];
     const levels = [
@@ -238,7 +272,7 @@
       cell('Name', who),
       cell('Role', app.role || '—'), // which job they applied for
       cell('Applied', when),
-      cell('Subjects', subjects),
+      cell('Grades', subjects),
       cell('Hours/week', hours(app.hours_per_week)),
       cell('Drive', drive(app.drive_time)),
       cell('Resume', resumeLink(app)),
@@ -247,6 +281,170 @@
     );
     tr.dataset.search = [name(app), app.role, app.email, app.phone, (app.phone || '').replace(/\D/g, ''), ...(app.subjects || [])]
       .join(' ').toLowerCase();
+    return tr;
+  }
+
+  // ---------- Open a row: everything they sent, right under it ----------
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function toggle(app, tr) {
+    const btn = tr.querySelector('.lead-app-name');
+    const open = tr.nextElementSibling && tr.nextElementSibling.classList.contains('lead-app-detail')
+      ? tr.nextElementSibling : null;
+    if (open && open.classList.contains('is-open')) {
+      openIds.delete(app.id);
+      tr.classList.remove('is-open');
+      btn.setAttribute('aria-expanded', 'false');
+      open.classList.remove('is-open');
+      if (reduceMotion.matches) open.remove();
+      else {
+        open.addEventListener('transitionend', () => open.remove(), { once: true });
+        setTimeout(() => open.remove(), 500); // in case the slide never runs
+      }
+      tr.classList.toggle('is-seen', seen.has(app.id));
+      return;
+    }
+    if (open) open.remove(); // was still closing
+    openIds.add(app.id);
+    tr.classList.add('is-open');
+    if (canMarkSeen) tr.classList.add('is-seen'); // the dot goes right away
+    btn.setAttribute('aria-expanded', 'true');
+    const panel = detail(app);
+    tr.after(panel);
+    panel.getBoundingClientRect(); // start closed, so it slides open
+    panel.classList.add('is-open');
+    markSeen(app);
+  }
+
+  async function markSeen(app) {
+    if (!canMarkSeen || seen.has(app.id)) return;
+    seen.add(app.id);
+    const { error: markError } = await client.from('application_views').insert({ application_id: app.id });
+    if (markError && markError.code !== '23505') seen.delete(app.id); // 23505: already marked
+  }
+
+  // Availability arrives as one entry per free hour: "Mon 3 PM" = 3–4 PM
+  const WEEK = [['Sun', 'Sunday'], ['Mon', 'Monday'], ['Tue', 'Tuesday'], ['Wed', 'Wednesday'], ['Thu', 'Thursday'], ['Fri', 'Friday'], ['Sat', 'Saturday']];
+  const FIRST_HOUR = 8;  // same hours as the Apply page: 8 AM to 9 PM
+  const LAST_HOUR = 20;
+  const hourText = (h) => `${h % 12 || 12} ${h < 12 || h === 24 ? 'AM' : 'PM'}`;
+
+  const SPAN = LAST_HOUR + 1 - FIRST_HOUR; // 13 hours across each day's bar
+  const atHour = (h) => `${((h - FIRST_HOUR) / SPAN) * 100}%`;
+
+  // A day's free hours joined into blocks: [[14, 21]] = 2 PM to 9 PM
+  function freeBlocks(free, day) {
+    const blocks = [];
+    let start = null;
+    for (let h = FIRST_HOUR; h <= LAST_HOUR + 1; h++) {
+      const on = h <= LAST_HOUR && free.has(`${day} ${hourText(h)}`);
+      if (on && start === null) start = h;
+      if (!on && start !== null) { blocks.push([start, h]); start = null; }
+    }
+    return blocks;
+  }
+  // "2–9 PM", or "11 AM – 2 PM" when it crosses noon
+  const blockText = ([a, b]) => {
+    const x = hourText(a);
+    const y = hourText(b);
+    return x.slice(-2) === y.slice(-2) ? `${x.slice(0, -3)}–${y}` : `${x} – ${y}`;
+  };
+
+  // One line per day: a bar from 8 AM to 9 PM with their free hours in
+  // orange, and the same hours in words next to it
+  function availabilityWeek(list) {
+    const free = new Set(list);
+    const week = el('div', 'lead-week-mini');
+    WEEK.forEach(([short, long]) => {
+      const blocks = freeBlocks(free, short);
+      const day = el('div', `lead-week-mini-day${blocks.length ? '' : ' is-off'}`);
+      const name = el('span', 'lead-week-mini-name', short);
+      name.title = long;
+      const track = el('span', 'lead-week-mini-track');
+      track.setAttribute('aria-hidden', 'true');
+      blocks.forEach(([a, b]) => {
+        const bar = el('i');
+        bar.style.left = atHour(a);
+        bar.style.width = `${((b - a) / SPAN) * 100}%`;
+        track.append(bar);
+      });
+      day.append(name, track, el('span', 'lead-week-mini-text', blocks.length ? blocks.map(blockText).join(', ') : '—'));
+      week.append(day);
+    });
+    const axis = el('div', 'lead-week-mini-day lead-week-mini-axis');
+    axis.setAttribute('aria-hidden', 'true');
+    const hours = el('span', 'lead-week-mini-hours');
+    [8, 12, 16, 20].forEach((h) => {
+      const tick = el('span', null, hourText(h));
+      tick.style.left = atHour(h);
+      hours.append(tick);
+    });
+    axis.append(el('span'), hours, el('span'));
+    week.append(axis);
+    return week;
+  }
+
+  const phoneText = (p) => {
+    const d = String(p || '').replace(/\D/g, '');
+    return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : p;
+  };
+
+  function detail(app) {
+    const tr = el('tr', 'lead-app-detail');
+    const td = el('td');
+    td.colSpan = [...tableEl.querySelectorAll('thead th')].filter((th) => getComputedStyle(th).display !== 'none').length;
+    const slide = el('div', 'lead-app-slide'); // grows from 0 to its full height
+    const more = el('div', 'lead-app-more');
+
+    const section = (title, ...kids) => {
+      const s = el('section', 'lead-app-sec');
+      s.append(el('h3', 'lead-app-sec-title', title), ...kids);
+      return s;
+    };
+    const facts = (pairs) => {
+      const dl = el('dl', 'lead-app-facts');
+      pairs.forEach(([label, value]) => {
+        const dd = el('dd');
+        dd.append(value || '—');
+        dl.append(el('dt', null, label), dd);
+      });
+      return dl;
+    };
+    const link = (href, text) => {
+      const a = el('a', null, text);
+      a.href = href;
+      return a;
+    };
+
+    const subjects = el('ul', 'tags lead-app-tags');
+    (app.subjects || []).forEach((s) => subjects.append(el('li', null, s)));
+    if (!subjects.children.length) subjects.append(el('li', null, 'None picked'));
+
+    const list = app.availability || [];
+    const hoursFree = list.length;
+
+    more.append(
+      section('Contact', facts([
+        ['Email', link(`mailto:${app.email}`, app.email)],
+        ['Phone', app.phone ? link(`tel:${String(app.phone).replace(/[^\d+]/g, '')}`, phoneText(app.phone)) : null],
+        ['Applied', FULL.format(new Date(app.created_at))],
+        ['Heard about us', app.heard_from],
+      ])),
+      section('Teaching',
+        subjects,
+        facts([
+          ['Math grades', app.math_grades ? grades(app.math_grades) : null],
+          ['Reading/writing', app.reading_grades ? grades(app.reading_grades) : null],
+          ['Hours a week', hours(app.hours_per_week)],
+          ['Will drive', drive(app.drive_time)],
+        ])),
+      section(hoursFree ? `Free each week · ${hoursFree} hour${hoursFree === 1 ? '' : 's'}` : 'Free each week',
+        hoursFree ? availabilityWeek(list) : el('p', 'lead-app-muted', 'No hours picked.')),
+    );
+
+    slide.append(more);
+    td.append(slide);
+    tr.append(td);
     return tr;
   }
 
@@ -281,8 +479,12 @@
   const firstName = (app) => (app.first_name || '').trim() || name(app);
 
   function inviteButton(app) {
-    const btn = iconButton('lead-row-invite', `Invite ${name(app)} to an interview`, 'Invite to an interview',
-      '<path d="M3 6h18v12H3z"/><path d="m3 7 9 6 9-6"/>');
+    // A pill with a word, like "View": the envelope alone read as "send an email"
+    const btn = el('button', 'lead-resume lead-row-invite');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', `Invite ${name(app)} to an interview`);
+    btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3z"/><path d="m3 7 9 6 9-6"/></svg>';
+    btn.append('Invite');
     btn.addEventListener('click', () => {
       inviting = app;
       ivTitle.textContent = `Invite ${firstName(app)} to an interview?`;
@@ -447,9 +649,21 @@
     const q = searchEl.value.trim().toLowerCase();
     rowsEl.replaceChildren();
     updateSortHeads();
-    const shown = sorted(apps.filter((a) => picked.size === 0 || picked.has(a.status))).map(row)
-      .filter((tr) => !q || tr.dataset.search.includes(q));
-    rowsEl.append(...shown);
+    // Only one job so far: the Role column would say the same on every row
+    tableEl.querySelector('table').classList.toggle('no-role', new Set(apps.map((a) => a.role || '')).size <= 1);
+    const shown = sorted(apps.filter((a) => picked.size === 0 || picked.has(a.status)))
+      .map((app) => [app, row(app)])
+      .filter(([, tr]) => !q || tr.dataset.search.includes(q));
+    shown.forEach(([app, tr]) => {
+      rowsEl.append(tr);
+      if (!openIds.has(app.id)) return;
+      // Was open before sorting / filtering: stays open (no slide this time)
+      const panel = detail(app);
+      panel.classList.add('is-open');
+      tr.classList.add('is-open');
+      tr.querySelector('.lead-app-name').setAttribute('aria-expanded', 'true');
+      rowsEl.append(panel);
+    });
 
     tableEl.hidden = shown.length === 0;
     emptyEl.hidden = shown.length > 0;

@@ -27,6 +27,8 @@ The pages themselves are public files, so they never contain secrets.
 | `migrations/014_application_notifications.sql` | A notification ("NAME applied for ROLE") for every new application |
 | `migrations/015_application_roles.sql` | Which job each application is for (the apply page sends "Part-Time Tutor") |
 | `migrations/016_delete_applications.sql` | Leaders can delete an application and its resume (the trash button on Applications); its notification goes too |
+| `migrations/017_resume_cleanup.sql` | A nightly job deletes resumes 3 months after the application (needs the secret key in Vault) |
+| `migrations/018_application_seen.sql` | "Seen" applications, per leader: rows you've opened grey a little, like read mail |
 | `apps-script/tutor-sync.gs` | Sheet → Supabase tutor sync (Apps Script) |
 | `apps-script/application-alerts.gs` | Emails leaders about new applications (Apps Script, same project) |
 | `apps-script/headcount.gs` | Counts tutors + clients once a day for the Dashboard graph (Apps Script, same project) |
@@ -167,15 +169,39 @@ only leaders can read applications or open resumes.
 Until the Applications tab is built, resumes are in Supabase under
 **Storage** → **resumes** → **applications**.
 
+## Resume clean-up: delete resumes after 3 months (one-time)
+
+Every night a Supabase job deletes resumes more than 3 months old: the
+resume of every application sent over 3 months ago (whatever its status),
+plus stray uploads whose application was never sent. The application stays;
+its Resume button says **Deleted**.
+
+1. **SQL Editor** → run `migrations/017_resume_cleanup.sql`. Safe to run again.
+2. **Project Settings** (gear) → **API Keys**. Copy a **secret key**
+   (`sb_secret_…`; click **Add new secret key** if there's none). With only
+   *Legacy API keys*, copy the **service_role** one.
+   Never paste it into this repo or a page.
+3. **SQL Editor** → **New query** → paste this, put the key in place of
+   `PASTE_SECRET_KEY` → **Run**. Then delete the query from the editor.
+   ```sql
+   select vault.create_secret('PASTE_SECRET_KEY', 'resume_cleanup_key');
+   ```
+   (To change it later: `select vault.update_secret(id, 'NEW_KEY') from vault.secrets where name = 'resume_cleanup_key';`)
+4. Check it: run `select private.delete_old_resumes();` once. Then
+   **Integrations** → **Cron** shows the `delete-old-resumes` job, and after
+   its runs, **Storage** → **resumes** has no files older than 3 months.
+
 ## Test on your PC
 
 1. In VS Code: **Terminal** → **New Terminal**, then run:
    ```
-   npx.cmd serve .
+   node .dev/server.mjs
    ```
-2. Open <http://localhost:3000/leadership/login> (or the port it prints).
-   VS Code's **Live Server** doesn't work here: it can't open addresses
-   without `.html`, like `/leadership/login`.
+2. Open <http://localhost:5500/leadership/login>. It also prints a link for
+   your phone (same Wi-Fi). Pages reload by themselves when you save a file.
+   Turn **Live Server** off first (it uses port 5500 too), or pick another port:
+   `node .dev/server.mjs 5501`. Live Server itself doesn't work here: it
+   can't open addresses without `.html`, like `/leadership/login`.
 
 ## Removing someone's access
 **Authentication → Users** → the person's row → **⋮** → **Delete user**.

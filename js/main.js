@@ -1400,6 +1400,17 @@
   };
   let supabaseClient = null;
 
+  // A random file name for the resume. crypto.randomUUID only exists on
+  // https pages and newer phones (iOS 15.4+), so build one by hand otherwise.
+  function newId() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 0x0f) | 0x40; // version 4
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const hex = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+
   async function sendApplication(form, say) {
     const cfg = window.M2L_SUPABASE || {};
     if (!window.supabase || !cfg.url || !cfg.key) throw new Error('not-configured');
@@ -1412,7 +1423,7 @@
 
     const file = form.querySelector('input[type="file"]').files[0];
     const ext = file.name.split('.').pop().toLowerCase();
-    const path = `applications/${crypto.randomUUID()}.${ext}`;
+    const path = `applications/${newId()}.${ext}`;
 
     say('Uploading your resume…', 'sending');
     const upload = await supabaseClient.storage
@@ -1451,6 +1462,30 @@
     if (msg.includes('mime type')) return 'Please upload your resume as a PDF or Word file.';
     return null;
   }
+
+  /* Phone fields: shown as 571-899-2687 while typing. Only digits are kept
+     (10 at most); a pasted or autofilled "+1 (571) 899-2687" loses its 1. */
+  const phoneText = (d) => [d.slice(0, 3), d.slice(3, 6), d.slice(6)].filter(Boolean).join('-');
+  document.querySelectorAll('[data-form] input[type="tel"]').forEach((input) => {
+    input.addEventListener('input', () => {
+      const caret = input.selectionStart == null ? input.value.length : input.selectionStart;
+      let digits = input.value.replace(/\D/g, '');
+      let before = input.value.slice(0, caret).replace(/\D/g, '').length; // digits left of the caret
+      if (digits.length > 10 && digits[0] === '1') {
+        digits = digits.slice(1);
+        before = Math.max(0, before - 1);
+      }
+      digits = digits.slice(0, 10);
+      before = Math.min(before, digits.length);
+      input.value = phoneText(digits);
+      // Put the caret back after the same digit, so editing the middle works
+      let pos = 0;
+      for (let seen = 0; pos < input.value.length && seen < before; pos++) {
+        if (/\d/.test(input.value[pos])) seen++;
+      }
+      if (document.activeElement === input) input.setSelectionRange(pos, pos);
+    });
+  });
 
   document.querySelectorAll('[data-form]').forEach((form) => {
     const status = form.querySelector('[data-form-status]');
@@ -1558,7 +1593,7 @@
      --------------------------------------------------------- */
   const availGrid = document.querySelector('[data-avail-grid]');
   if (availGrid) {
-    const DAYS = [['Mon', 'Monday'], ['Tue', 'Tuesday'], ['Wed', 'Wednesday'], ['Thu', 'Thursday'], ['Fri', 'Friday'], ['Sat', 'Saturday'], ['Sun', 'Sunday']];
+    const DAYS = [['Sun', 'Sunday'], ['Mon', 'Monday'], ['Tue', 'Tuesday'], ['Wed', 'Wednesday'], ['Thu', 'Thursday'], ['Fri', 'Friday'], ['Sat', 'Saturday']];
     const FIRST_HOUR = 8;  // 8 AM
     const LAST_HOUR = 20;  // last box starts at 8 PM (ends 9 PM)
     const hourText = (h) => `${h % 12 || 12} ${h < 12 || h === 24 ? 'AM' : 'PM'}`;

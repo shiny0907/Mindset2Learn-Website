@@ -355,7 +355,18 @@
       row.append(date, body, who);
       bookedList.append(row);
     });
+    fitInterviews();
   }
+  // More than 4 interviews: the list is as tall as the first 4 and scrolls
+  const SHOW_INTERVIEWS = 4;
+  function fitInterviews() {
+    const fourth = bookedList.children[SHOW_INTERVIEWS - 1];
+    const scroll = bookedList.children.length > SHOW_INTERVIEWS;
+    bookedList.classList.toggle('is-scroll', scroll);
+    bookedList.style.maxHeight = scroll ? `${fourth.offsetTop + fourth.offsetHeight}px` : '';
+  }
+  window.addEventListener('resize', fitInterviews); // rows get taller on phones
+  document.fonts.ready.then(fitInterviews); // and change height once the font loads
   window.M2L_APP.skeleton(bookedList, { rows: 2, lead: 'box', cls: 'lead-iv' });
   loadInterviews();
 

@@ -1553,10 +1553,16 @@ fieldset.field legend { margin-bottom: 0.6rem; padding: 0; font-size: 0.875rem; 
 
 /* Subject chips: checkboxes styled as pills */
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
-.field .chip { position: relative; display: inline-flex; font-weight: 500; cursor: pointer; }
+/* touch-action: quick taps on pill after pill aren't read as a double-tap zoom */
+.field .chip { position: relative; display: inline-flex; font-weight: 500; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .field .chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
 .chip span { transition: background-color var(--dur), border-color var(--dur), color var(--dur), transform 0.2s var(--ease); }
-.chip:hover span { background: var(--yellow-soft); }
+/* Hover only with a real mouse: on phones a tap counts as a hover, which
+   left an unpicked pill stuck yellow (looking half picked) */
+@media (hover: hover) and (pointer: fine) {
+  .chip:hover span { background: var(--yellow-soft); }
+  .chip input:checked:hover + span { border-color: var(--orange-dark); background: var(--orange-dark); }
+}
 .chip:active span { transform: var(--press); }
 .chip input:checked + span { border-color: var(--orange); background: var(--orange); color: #fff; }
 /* Picked chips show an × (clicking the chip again unpicks it) */
@@ -1569,7 +1575,6 @@ fieldset.field legend { margin-bottom: 0.6rem; padding: 0; font-size: 0.875rem; 
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-.chip input:checked:hover + span { border-color: var(--orange-dark); background: var(--orange-dark); }
 .chip input:focus-visible + span { outline: 2px solid var(--orange); outline-offset: 3px; }
 .chip-add {
   display: grid;
@@ -1750,9 +1755,11 @@ fieldset.field legend { margin-bottom: 0.6rem; padding: 0; font-size: 0.875rem; 
   background: var(--card);
   transition: background-color var(--dur), border-color var(--dur);
 }
-.avail-cell:hover span { background: var(--yellow-soft); }
 .avail-cell input:checked + span { border-color: var(--orange); background: var(--orange); }
-.avail-cell:hover input:checked + span { border-color: var(--orange-dark); background: var(--orange-dark); }
+@media (hover: hover) and (pointer: fine) { /* not on phones: a tapped box would stay yellow */
+  .avail-cell:hover span { background: var(--yellow-soft); }
+  .avail-cell:hover input:checked + span { border-color: var(--orange-dark); background: var(--orange-dark); }
+}
 .avail-cell input:focus-visible + span { outline: 2px solid var(--orange); outline-offset: 2px; }
 .field.has-error .avail-cell span { border-color: var(--error); }
 .avail-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.6rem; }
