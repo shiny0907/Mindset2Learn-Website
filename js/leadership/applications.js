@@ -266,7 +266,14 @@
         window.alert('Couldn’t open the resume. Please try again.');
         return;
       }
-      if (tab) { tab.opener = null; tab.location = link.signedUrl; } else { location.href = link.signedUrl; }
+      // Browsers download Word files instead of showing them, so .doc/.docx open in
+      // Microsoft's free Office viewer (it fetches the file through this 5-minute link).
+      // PDFs open as they are.
+      const word = /\.docx?$/i.test(app.resume_path || '');
+      const url = word
+        ? `https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(link.signedUrl)}`
+        : link.signedUrl;
+      if (tab) { tab.opener = null; tab.location = url; } else { location.href = url; }
     });
     return btn;
   }
