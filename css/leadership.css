@@ -973,18 +973,13 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
   .lead-app-row.is-seen:not(.is-open):hover td { background: var(--peach); }
 }
 .lead-app-row.is-seen:not(.is-open) .lead-app-name { font-weight: 500; }
-/* Not opened yet: an orange dot just left of the name (in the cell's padding) */
-.lead-app-who { position: relative; }
-.lead-unread-dot {
-  position: absolute;
-  top: 0.55em;
-  left: -0.75rem;
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: var(--orange);
+/* Not opened yet: an orange bar down the row's left edge (the table's rounded
+   corners clip it). Pointing at the row or opening it marks it seen, and it fades.
+   Phone cards (below) put it on the card instead. */
+@media (min-width: 761px) {
+  .lead-app-row td:first-child { box-shadow: inset 0 0 0 transparent; transition: background-color var(--dur), box-shadow var(--dur); }
+  .lead-app-row.is-unread:not(.is-seen) td:first-child { box-shadow: inset 3px 0 0 var(--orange); }
 }
-.lead-app-row.is-seen .lead-unread-dot,
 .lead-app-row.is-seen .lead-unread-text { display: none; }
 /* Only one job so far: no Role column (it would repeat on every row) */
 .lead-table.no-role th[data-col="role"],
@@ -1084,7 +1079,8 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
 @media (max-width: 760px) {
   /* An open card and its details read as one card */
   .lead-table tr.lead-app-row.is-open { border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-  .lead-table tr.lead-app-row { transition: background-color var(--dur); }
+  .lead-table tr.lead-app-row { transition: background-color var(--dur), box-shadow var(--dur); }
+  .lead-table tr.lead-app-row.is-unread:not(.is-seen) { box-shadow: inset 3px 0 0 var(--orange); }
   .lead-table tr.lead-app-row.is-seen:not(.is-open) { background: var(--bg-gray); }
   @media (hover: hover) and (pointer: fine) {
     .lead-table tr.lead-app-row:hover,

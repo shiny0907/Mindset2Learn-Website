@@ -2,8 +2,9 @@
 // Click a column heading to sort. Each row has an invite button; Edit swaps
 // it for a delete button. Both ask first, in a popup.
 // Click a row to open everything they sent right under it, who invited them,
-// their interview time, and shared notes (save on their own). Opening one marks
-// it seen for you (migration 018), and seen rows grey a little, like read mail.
+// their interview time, and shared notes (save on their own). Opening one, or
+// pointing at it, marks it seen for you (migration 018), and seen rows grey a
+// little, like read mail.
 // The Invite button turns into "Invited" / "Booked" so nobody invites twice.
 (async () => {
   'use strict';
@@ -280,6 +281,12 @@
   function row(app) {
     const tr = el('tr', 'lead-app-row');
     tr.classList.toggle('is-seen', seen.has(app.id));
+    // Not opened yet: an orange bar down its left edge (CSS). Pointing at it
+    // marks it seen, like Notifications, and the bar fades
+    if (canMarkSeen && !seen.has(app.id)) {
+      tr.classList.add('is-unread');
+      tr.addEventListener('mouseenter', () => { tr.classList.add('is-seen'); markSeen(app); }, { once: true });
+    }
 
     // The name is the open/close button (for the keyboard); clicking anywhere
     // on the row that isn't a button, link or the status dropdown does the same
@@ -289,8 +296,8 @@
     // Arrow after the name: down = "opens", turns up while open
     nameEl.insertAdjacentHTML('beforeend', '<svg class="icon lead-app-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
     nameEl.setAttribute('aria-expanded', 'false');
-    // Orange dot until you open it (hidden by CSS once the row is seen)
-    if (canMarkSeen) who.append(el('i', 'lead-unread-dot', ''), el('span', 'sr-only lead-unread-text', 'Not opened yet. '));
+    // Screen readers hear "Not opened yet" while the bar shows
+    if (canMarkSeen) who.append(el('span', 'sr-only lead-unread-text', 'Not opened yet. '));
     who.append(nameEl, el('span', 'lead-app-email', app.email));
     tr.addEventListener('click', (e) => {
       const hit = e.target.closest('button, a, input, select, .dd');
