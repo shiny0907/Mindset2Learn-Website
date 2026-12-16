@@ -104,7 +104,7 @@
   const DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
   const DAY_YEAR = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const FULL = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
-  // Invites and interviews: Eastern Time, like Appointments
+  // Invites and interviews: Eastern Time, like the Interviews page
   const ET = 'America/New_York';
   const ET_DAY = new Intl.DateTimeFormat('en-US', { timeZone: ET, month: 'short', day: 'numeric' });
   const ET_WHEN = new Intl.DateTimeFormat('en-US', { timeZone: ET, weekday: 'short', month: 'short', day: 'numeric' });
@@ -601,7 +601,7 @@
     return wrap;
   }
 
-  // ---------- Invite to an interview (same as on Appointments; asks first) ----------
+  // ---------- Invite to an interview (same as on the Interviews page; asks first) ----------
   const ivDialog = document.querySelector('[data-invite-dialog]');
   const ivTitle = document.querySelector('[data-invite-title]');
   const ivText = document.querySelector('[data-invite-text]');

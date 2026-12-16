@@ -33,7 +33,7 @@
     // Families from the "Get Started" form (replaces its Google Form); an inquiry becomes a client
     { id: 'inquiries', label: 'Inquiries', soon: true },
     { id: 'applications', label: 'Applications', href: '/leadership/applications' },
-    { id: 'appointments', label: 'Appointments', href: '/leadership/appointments' },
+    { id: 'appointments', label: 'Interviews', href: '/leadership/appointments' },
   ];
 
   // ---------- The team and each leader's color ----------
@@ -301,8 +301,53 @@
     if (loading) loading.hidden = true;
     document.querySelector('[data-app]').hidden = false;
     me = leader.user_id;
+    onPage = page;
     if (page !== 'notifications') refreshNotifications();
+    watchActivity();
     return { leader, session, client };
+  }
+
+  // ---------- Live updates (no refreshing needed) ----------
+  // Every 20 seconds while the tab is showing, and straight away when you come
+  // back to it, looks at the newest event. When something new has happened,
+  // the badge recounts and anything a page asked for (onActivity) redraws.
+  const ACTIVITY_EVERY = 20000;
+  const activityListeners = [];
+  const onActivity = (fn) => activityListeners.push(fn);
+  let onPage = '';
+  let newestId; // undefined until the first look
+  let checking = false;
+  async function checkActivity() {
+    if (checking || document.hidden || !me) return;
+    checking = true;
+    try {
+      const { data, error } = await client
+        .from('activity')
+        .select('id')
+        .order('created_at', { ascending: false })
+        .limit(1);
+      if (error) return;
+      const newest = data[0] ? data[0].id : null;
+      if (newestId === undefined) { newestId = newest; return; }
+      if (newest === newestId) return;
+      newestId = newest;
+      if (onPage !== 'notifications') await refreshNotifications();
+      for (const fn of activityListeners) {
+        try { await fn(); } catch (e) { console.error(e); }
+      }
+    } finally {
+      checking = false;
+    }
+  }
+  function watchActivity() {
+    checkActivity();
+    setInterval(checkActivity, ACTIVITY_EVERY);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      // Back on the tab: the count may have changed in another tab too
+      if (onPage !== 'notifications') refreshNotifications();
+      checkActivity();
+    });
   }
 
   // ---------- Unread notifications (badge on the sidebar's Notifications) ----------
@@ -430,5 +475,5 @@
     frames.set(el, requestAnimationFrame(step));
   }
 
-  window.M2L_APP = { start, avatar, team, skeleton, countUp, refreshNotifications };
+  window.M2L_APP = { start, avatar, team, skeleton, countUp, refreshNotifications, onActivity };
 })();

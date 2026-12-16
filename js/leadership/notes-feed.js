@@ -37,11 +37,22 @@ window.M2L_NOTES = (() => {
   }
   const modeText = (m) => (m === 'virtual' ? 'Virtual (Google Meet)' : m === 'in_person' ? 'In person at the office' : '');
 
-  // Loads and draws the newest `limit` events into listEl.
+  // "5 min ago" and the like stay right while the page is open
+  setInterval(() => {
+    document.querySelectorAll('time.lead-note-time').forEach((t) => { t.textContent = when(t.dateTime); });
+  }, 30000);
+
+  // Rows already hovered (their dot faded), per list, so a redraw keeps them read
+  const hovered = new WeakMap();
+
+  // Loads and draws the newest `limit` events into listEl. Safe to call again
+  // to redraw (live updates).
   // hoverRead: hovering an unread row fades its dot (the Notifications page,
   // which also saves "seen"; elsewhere the dot stays until that page is opened).
-  // Returns { error, count }.
-  async function show(client, me, listEl, { limit = 100, hoverRead = false } = {}) {
+  // seenAt: what counts as new (ms); left out = this leader's last visit to
+  // Notifications.
+  // Returns { error, count, seenAt }.
+  async function show(client, me, listEl, { limit = 100, hoverRead = false, seenAt: seenAtGiven } = {}) {
     const [team, { data: mine }, { data, error }] = await Promise.all([
       window.M2L_APP.team(),
       client.from('leaders').select('notifications_seen_at').eq('user_id', me).maybeSingle(),
@@ -51,9 +62,12 @@ window.M2L_NOTES = (() => {
         .order('created_at', { ascending: false })
         .limit(limit),
     ]);
-    if (error) return { error, count: 0 };
+    if (error) return { error, count: 0, seenAt: 0 };
     const who = (id) => (id === me ? 'You' : team.names.has(id) ? team.firstName(id) : 'A leader');
-    const seenAt = mine && mine.notifications_seen_at ? new Date(mine.notifications_seen_at).getTime() : 0;
+    const seenAt = seenAtGiven != null ? seenAtGiven
+      : mine && mine.notifications_seen_at ? new Date(mine.notifications_seen_at).getTime() : 0;
+    if (!hovered.has(listEl)) hovered.set(listEl, new Set());
+    const read = hovered.get(listEl);
 
     // What each applicant applied for (role, subjects, grade ranges), for the second line
     const appIds = [...new Set(data.filter((a) => a.application_id).map((a) => a.application_id))];
@@ -110,9 +124,11 @@ window.M2L_NOTES = (() => {
 
     listEl.replaceChildren();
     data.forEach((a) => {
-      const isNew = new Date(a.created_at).getTime() > seenAt && a.actor_id !== me;
+      const isNew = new Date(a.created_at).getTime() > seenAt && a.actor_id !== me && !read.has(a.id);
       const li = el('li', `lead-note lead-note--${a.kind}${isNew ? ' is-new' : ''}`);
-      if (isNew && hoverRead) li.addEventListener('mouseenter', () => li.classList.remove('is-new'), { once: true });
+      if (isNew && hoverRead) {
+        li.addEventListener('mouseenter', () => { li.classList.remove('is-new'); read.add(a.id); }, { once: true });
+      }
       const icon = el('span', 'lead-note-icon');
       icon.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[a.kind] || ICONS.invite_sent}</svg>`;
       const body = el('div', 'lead-note-body');
@@ -130,7 +146,7 @@ window.M2L_NOTES = (() => {
       li.append(icon, body, time);
       listEl.append(li);
     });
-    return { error: null, count: data.length };
+    return { error: null, count: data.length, seenAt };
   }
 
   return { show };

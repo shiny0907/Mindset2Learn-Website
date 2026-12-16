@@ -6,7 +6,7 @@
  * from that account; when an applicant hits Reply, the reply goes to the
  * leader who sent the invite.
  *
- * When a leader clicks "Send invite" on the Appointments page, their
+ * When a leader clicks "Send invite" on the Interviews page, their
  * browser sends this script the new invite's token plus the leader's
  * sign-in. The script asks Supabase AS THAT LEADER who the invite is for
  * (invite_for_email, migration 011). Supabase only answers for a signed-in
@@ -40,7 +40,7 @@ function doGet() {
   return ContentService.createTextOutput('Mindset2Learn interview emails are running.');
 }
 
-/** The Appointments page posts here. Always answers { ok: true } or { ok: false, error }. */
+/** The Interviews page posts here. Always answers { ok: true } or { ok: false, error }. */
 function doPost(e) {
   let body;
   try {

@@ -73,14 +73,19 @@
     const listEl = document.querySelector('[data-notes]');
     const emptyEl = document.querySelector('[data-notes-empty]');
     window.M2L_APP.skeleton(listEl, { rows: 4, lead: 'circle', cls: 'lead-note' });
-    const { error, count } = await window.M2L_NOTES.show(client, leader.user_id, listEl, { limit: 15 });
-    if (error) {
-      listEl.replaceChildren();
-      emptyEl.hidden = false;
-      emptyEl.textContent = 'Couldn’t load notifications. Refresh to try again.';
-      return;
-    }
-    emptyEl.hidden = count > 0;
+    const draw = async () => {
+      const { error, count } = await window.M2L_NOTES.show(client, leader.user_id, listEl, { limit: 15 });
+      if (error) {
+        listEl.replaceChildren();
+        emptyEl.hidden = false;
+        emptyEl.textContent = 'Couldn’t load notifications. Refresh to try again.';
+        return false;
+      }
+      emptyEl.hidden = count > 0;
+      return true;
+    };
+    // New events show up on their own (app.js checks every 20 seconds)
+    if (await draw()) window.M2L_APP.onActivity(draw);
   }
 
   // ---------- Tutors & clients graph ----------
