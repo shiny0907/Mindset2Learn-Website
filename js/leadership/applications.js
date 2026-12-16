@@ -282,12 +282,15 @@
     const who = el('div', 'lead-app-who');
     const nameEl = el('button', 'lead-app-name', name(app));
     nameEl.type = 'button';
+    // Arrow after the name: down = "opens", turns up while open
+    nameEl.insertAdjacentHTML('beforeend', '<svg class="icon lead-app-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
     nameEl.setAttribute('aria-expanded', 'false');
     // Orange dot until you open it (hidden by CSS once the row is seen)
     if (canMarkSeen) who.append(el('i', 'lead-unread-dot', ''), el('span', 'sr-only lead-unread-text', 'Not opened yet. '));
     who.append(nameEl, el('span', 'lead-app-email', app.email));
     tr.addEventListener('click', (e) => {
-      if (e.target !== nameEl && e.target.closest('button, a, input, select, .dd')) return;
+      const hit = e.target.closest('button, a, input, select, .dd');
+      if (hit && hit !== nameEl) return; // their own buttons do their own thing
       if (String(window.getSelection()).trim()) return; // they were selecting text to copy
       toggle(app, tr);
     });
@@ -349,7 +352,7 @@
     tr.classList.add('is-open');
     if (canMarkSeen) tr.classList.add('is-seen'); // the dot goes right away
     btn.setAttribute('aria-expanded', 'true');
-    const panel = detail(app);
+    const panel = detail(app, tr);
     tr.after(panel);
     panel.getBoundingClientRect(); // start closed, so it slides open
     panel.classList.add('is-open');
@@ -486,7 +489,7 @@
   // Closing the tab right after typing still saves
   window.addEventListener('pagehide', () => unsavedNotes.forEach((save) => save()));
 
-  function detail(app) {
+  function detail(app, row) {
     const tr = el('tr', 'lead-app-detail');
     const td = el('td');
     td.colSpan = [...tableEl.querySelectorAll('thead th')].filter((th) => getComputedStyle(th).display !== 'none').length;
@@ -560,6 +563,22 @@
       week,
       notesBox(app),
     );
+
+    // A plain Close button at the end, so nobody has to know the row itself closes it
+    const foot = el('div', 'lead-app-foot');
+    const close = el('button', 'lead-resume lead-app-close');
+    close.type = 'button';
+    close.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';
+    close.append('Close');
+    close.setAttribute('aria-label', `Close ${name(app)}’s details`);
+    close.addEventListener('click', () => {
+      toggle(app, row);
+      // A long panel may have scrolled the row off the top: bring it back
+      if (row.getBoundingClientRect().top < 0) row.scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+      row.querySelector('.lead-app-name').focus({ preventScroll: true });
+    });
+    foot.append(close);
+    more.append(foot);
 
     slide.append(more);
     td.append(slide);
@@ -795,7 +814,7 @@
       rowsEl.append(tr);
       if (!openIds.has(app.id)) return;
       // Was open before sorting / filtering: stays open (no slide this time)
-      const panel = detail(app);
+      const panel = detail(app, tr);
       panel.classList.add('is-open');
       tr.classList.add('is-open');
       tr.querySelector('.lead-app-name').setAttribute('aria-expanded', 'true');

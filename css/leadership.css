@@ -289,12 +289,14 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
   font-size: 0.9rem;
   font-weight: 500;
   color: var(--ink);
-  transition: border-color var(--dur), transform 0.2s var(--ease);
+  transition: border-color var(--dur), color var(--dur), transform 0.2s var(--ease);
 }
 .lead-crew-btn:hover,
 .lead-crew-btn[aria-expanded="true"] { border-color: var(--orange); }
+.lead-crew-btn:hover { color: var(--orange); }
+.lead-crew-btn:hover .icon { color: var(--orange); }
 .lead-crew-btn:active { transform: var(--press); }
-.lead-crew-btn .icon { width: 1rem; height: 1rem; color: var(--muted); transition: transform var(--dur) var(--ease); }
+.lead-crew-btn .icon { width: 1rem; height: 1rem; color: var(--muted); transition: transform var(--dur) var(--ease), color var(--dur); }
 .lead-crew-btn[aria-expanded="true"] .icon { transform: rotate(180deg); }
 /* Faces overlap a little, each ringed in the card color so they look cut out */
 .lead-faces { display: flex; min-height: 1.9rem; }
@@ -724,6 +726,7 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
 .lead-filter-btn:hover,
 .lead-filter-btn[aria-expanded="true"],
 .lead-filter-btn.is-on { border-color: var(--orange); }
+.lead-filter-btn:hover { color: var(--orange); } /* outlined pills on hover: border, text and icon all orange */
 .lead-filter-btn:hover .icon,
 .lead-filter-btn.is-on .icon { color: var(--orange); }
 .lead-filter-btn:active { transform: var(--press); }
@@ -912,8 +915,9 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
   white-space: nowrap;
   transition: border-color var(--dur), color var(--dur), transform 0.2s var(--ease);
 }
-.lead-resume .icon { width: 0.95rem; height: 0.95rem; color: var(--orange); }
+.lead-resume .icon { width: 0.95rem; height: 0.95rem; color: var(--orange); transition: color var(--dur); }
 .lead-resume:not(:disabled):hover { border-color: var(--orange); color: var(--orange); }
+.lead-resume:not(:disabled):hover .icon { color: var(--orange); }
 .lead-resume:not(:disabled):active { transform: var(--press); }
 .lead-resume:disabled { color: var(--placeholder); cursor: default; }
 .lead-resume:disabled .icon { color: var(--placeholder); }
@@ -950,6 +954,14 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
   cursor: pointer;
 }
 .lead-app-name:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; border-radius: 4px; }
+.lead-app-name { display: inline-flex; align-items: center; gap: 0.3rem; }
+/* Arrow after the name: down = opens, up while open */
+.lead-app-chev { width: 0.95rem; height: 0.95rem; color: var(--muted); stroke-width: 2.25; transition: transform 0.25s var(--ease), color var(--dur); }
+.lead-app-row.is-open .lead-app-chev { transform: rotate(180deg); }
+.lead-app-row:hover .lead-app-chev { color: var(--orange); }
+.lead-app-row { scroll-margin-top: 5rem; } /* Close scrolls back to the row, clear of the top bar */
+/* Close button at the end of the open panel */
+.lead-app-foot { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
 /* Seen (you opened it before): greys a little, like read mail.
    Pointing at a row (mouse only) tints it peach, like the invite button.
    Tables color the cells; phone cards (below) color the whole card. */
@@ -1157,13 +1169,14 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
 .lead-week-arrow .icon { width: 1.1rem; height: 1.1rem; }
 .lead-week-today { padding: 0 0.9rem; border-radius: 999px; }
 .lead-week-arrow:hover,
-.lead-week-today:hover:not(:disabled) { border-color: var(--input-line); background: var(--bg-gray); }
+.lead-week-today:hover:not(:disabled) { border-color: var(--orange); color: var(--orange); }
 .lead-week-arrow:active,
 .lead-week-today:active:not(:disabled) { transform: var(--press); }
 .lead-week-today[aria-pressed="true"] { border-color: var(--orange); background: var(--peach); color: var(--orange-dark); }
 .lead-week-today[aria-pressed="true"]:hover { border-color: var(--orange); background: var(--peach-dark); }
 .lead-week-today:disabled { color: var(--placeholder); cursor: default; }
-.lead-week-today.is-armed { border-color: var(--error); color: var(--error); }
+.lead-week-today.is-armed,
+.lead-week-today.is-armed:hover:not(:disabled) { border-color: var(--error); color: var(--error); }
 .lead-week-arrow:focus-visible,
 .lead-week-today:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 
