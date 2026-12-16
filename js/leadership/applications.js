@@ -397,7 +397,8 @@
     const week = el('div', 'lead-week-mini');
     WEEK.forEach(([short, long]) => {
       const blocks = freeBlocks(free, short);
-      const day = el('div', `lead-week-mini-day${blocks.length ? '' : ' is-off'}`);
+      if (!blocks.length) return; // not free at all that day: leave the day out
+      const day = el('div', 'lead-week-mini-day');
       const name = el('span', 'lead-week-mini-name', short);
       name.title = long;
       const track = el('span', 'lead-week-mini-track');
@@ -408,7 +409,7 @@
         bar.style.width = `${((b - a) / SPAN) * 100}%`;
         track.append(bar);
       });
-      day.append(name, track, el('span', 'lead-week-mini-text', blocks.length ? blocks.map(blockText).join(', ') : '—'));
+      day.append(name, track, el('span', 'lead-week-mini-text', blocks.map(blockText).join(', ')));
       week.append(day);
     });
     const axis = el('div', 'lead-week-mini-day lead-week-mini-axis');
@@ -529,8 +530,10 @@
       ])
       : el('p', 'lead-app-muted', 'Not invited yet.');
 
-    const week = section(hoursFree ? `Free each week · ${hoursFree} hour${hoursFree === 1 ? '' : 's'}` : 'Free each week',
-      hoursFree ? availabilityWeek(list) : el('p', 'lead-app-muted', 'No hours picked.'));
+    // "Availability", the weekly total under it, then only the days they're free
+    const week = hoursFree
+      ? section('Availability', el('p', 'lead-app-week-total', `${hoursFree} hour${hoursFree === 1 ? '' : 's'} a week`), availabilityWeek(list))
+      : section('Availability', el('p', 'lead-app-muted', 'No hours picked.'));
     week.classList.add('lead-app-avail'); // full width on medium screens
 
     const first = el('div', 'lead-app-col'); // Contact with Interview under it

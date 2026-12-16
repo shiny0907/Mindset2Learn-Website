@@ -1038,27 +1038,27 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
    across days because each day's parts sit straight in this grid. */
 .lead-week-mini {
   display: grid;
-  grid-template-columns: auto minmax(6rem, 1fr) auto;
+  grid-template-columns: auto minmax(8rem, 1fr) auto;
   align-items: center;
-  gap: 0.45rem 0.75rem;
-  font-size: 0.875rem;
+  gap: 0.7rem 1rem;
+  margin-top: 0.2rem;
+  font-size: 0.9375rem;
 }
+.lead-app-week-total { margin-top: -0.35rem; font-size: 0.9375rem; font-weight: 600; }
 .lead-week-mini-day { display: contents; }
 .lead-week-mini-name { font-weight: 600; }
 .lead-week-mini-track {
   position: relative;
-  height: 0.85rem;
-  border-radius: 3px;
+  height: 1.3rem;
+  border-radius: 0.35rem;
   background-color: var(--bg-gray);
   /* faint line at every hour */
   background-image: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px calc(100% / 13));
 }
-.lead-week-mini-track i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--orange); }
+.lead-week-mini-track i { position: absolute; top: 0; bottom: 0; border-radius: 0.35rem; background: var(--orange); }
 .lead-week-mini-text { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.lead-week-mini-day.is-off .lead-week-mini-name,
-.lead-week-mini-day.is-off .lead-week-mini-text { color: var(--placeholder); font-weight: 400; }
-.lead-week-mini-hours { position: relative; height: 1rem; margin-top: -0.2rem; }
-.lead-week-mini-hours span { position: absolute; top: 0; transform: translateX(-50%); font-size: 0.6875rem; white-space: nowrap; color: var(--muted); }
+.lead-week-mini-hours { position: relative; height: 1.1rem; margin-top: -0.3rem; }
+.lead-week-mini-hours span { position: absolute; top: 0; transform: translateX(-50%); font-size: 0.75rem; white-space: nowrap; color: var(--muted); }
 .lead-week-mini-hours span:first-child { transform: none; }
 @media (max-width: 1100px) {
   .lead-app-more { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -1260,7 +1260,7 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
 .lead-tl-axis,
 .lead-tl-day { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: 0 0.75rem; }
 .lead-tl-hours { position: relative; height: 1.4rem; }
-.lead-tl-hours span { position: absolute; top: 0; transform: translateX(-50%); font-size: 0.6875rem; white-space: nowrap; color: var(--muted); }
+.lead-tl-hours span { position: absolute; top: 0; transform: translateX(-50%); font-size: 0.75rem; white-space: nowrap; color: var(--muted); }
 .lead-tl-days { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 /* Padding sits inside the name and track (not the row) so the hour lines run unbroken from day to day */
 .lead-tl-day { align-items: stretch; border-bottom: 1px solid var(--line); }
