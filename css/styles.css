@@ -811,6 +811,7 @@ html.faq-animating { overflow-anchor: none; }
 .cta-form, .apply-form { display: grid; gap: 1.5rem; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
 .field { display: grid; gap: 0.3rem; }
+.field[hidden] { display: none; }
 .field label { font-size: 0.875rem; font-weight: 600; }
 .req { color: var(--orange); margin-left: 0.1em; }
 .field input,

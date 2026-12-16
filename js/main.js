@@ -1446,7 +1446,7 @@
         availability: data.getAll('availability'),
         hours_per_week: data.get('hours_per_week'),
         drive_time: data.get('drive_time'),
-        heard_from: data.get('heard_from'),
+        heard_from: heardFrom(data),
         resume_path: path,
         resume_name: file.name,
       },
@@ -1463,6 +1463,24 @@
       }).catch(() => {});
     }
   }
+
+  // "Other" plus what they typed in the box under it: "Other: Flyer at the library"
+  function heardFrom(data) {
+    const picked = data.get('heard_from');
+    const other = String(data.get('heard_other') || '').trim();
+    return picked === 'Other' && other ? `Other: ${other}` : picked;
+  }
+
+  // "How did you hear about us?": picking Other shows an optional box to say where
+  document.querySelectorAll('[data-heard-other]').forEach((box) => {
+    const form = box.closest('form');
+    const select = form && form.querySelector('select[name="heard_from"]');
+    if (!select) return;
+    const sync = () => { box.hidden = select.value !== 'Other'; };
+    select.addEventListener('change', sync);
+    form.addEventListener('reset', () => setTimeout(sync)); // after sending, the form starts over
+    sync();
+  });
 
   // Plain-English version of an upload/submit problem
   function applicationError(err) {

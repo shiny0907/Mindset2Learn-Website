@@ -235,6 +235,11 @@
                 <option>Other</option>
               </select>
             </div>
+            <!-- Shown only when "Other" is picked; saved as "Other: what they typed" -->
+            <div class="field" data-heard-other hidden>
+              <label for="heard-other">Where did you hear about us? <span class="legend-note">(optional)</span></label>
+              <input id="heard-other" name="heard_other" type="text" placeholder="Type Here" maxlength="50" autocomplete="off">
+            </div>
             <fieldset class="field">
               <legend>Resume<span class="req" aria-hidden="true">*</span></legend>
               <label class="dropzone" data-dropzone>
