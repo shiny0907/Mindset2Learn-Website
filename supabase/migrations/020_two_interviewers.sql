@@ -16,6 +16,10 @@
 -- one whose calendar makes the event; the note taker is added to it as a
 -- guest, so both calendars show it with the same Meet link. The applicant
 -- can't see the other guests.
+--
+-- Calendars: the events are built here now (private.calendar_event), and
+-- each leader's calendar script just adds, updates or removes what
+-- calendar_todo() says. Future changes never need a new script pasted.
 -- =========================================================
 
 alter table public.interviews add column if not exists note_taker_id uuid references public.leaders (user_id) on delete set null;
@@ -219,8 +223,64 @@ revoke execute on function public.book_interview(text, timestamptz, text) from p
 grant execute on function public.book_interview(text, timestamptz, text) to anon, authenticated;
 
 -- ---------------------------------------------------------
--- calendar_todo(key): as in 013, plus the note taker for each new
--- interview, so the interviewer's calendar can invite them
+-- Calendars: the website decides what goes on each calendar.
+--
+-- Each leader's calendar script (leader-calendar.gs) only does what
+-- calendar_todo() tells it: add these events, change these, remove these.
+-- The events themselves (title, wording, guests, place, Meet) are built
+-- here, so changing them, or adding cancel, reschedule or a new note
+-- taker, never means pasting a new script into everyone's Google account.
+-- ---------------------------------------------------------
+alter table public.interviews add column if not exists calendar_update_at timestamptz; -- the event needs changing (empty = up to date)
+
+-- The Google Calendar event for an interview, written for the applicant,
+-- who sees it too. The id is fixed per interview, so it's never made twice.
+create or replace function private.calendar_event(p_iv public.interviews)
+returns jsonb
+language sql
+stable
+set search_path = ''
+as $$
+  select jsonb_strip_nulls(jsonb_build_object(
+    'id', 'm2l' || replace(p_iv.id::text, '-', ''),
+    'summary', 'Mindset2Learn tutor interview: ' || p_iv.applicant_name,
+    'description', 'Your 45-minute tutor interview with Mindset2Learn.' || E'\n\n' ||
+      case when p_iv.mode = 'virtual'
+        then 'Join with the Google Meet link in this event. If it asks, click "Ask to join" and you’ll be let in.'
+        else 'In person at our office: 9701 Main Street, Office 17, Fairfax, VA 22031' end ||
+      E'\n\n' || 'Need to change the time? Reply to the confirmation email from Mindset2Learn Tutoring.',
+    'location', case when p_iv.mode = 'in_person' then '9701 Main Street, Office 17, Fairfax, VA 22031' end,
+    'start', jsonb_build_object('dateTime', p_iv.starts_at, 'timeZone', 'America/New_York'),
+    'end', jsonb_build_object('dateTime', p_iv.ends_at, 'timeZone', 'America/New_York'),
+    -- The applicant, plus the note taker (the applicant can't see other guests)
+    'attendees', (
+      select jsonb_agg(g) from (
+        select jsonb_build_object('email', p_iv.applicant_email, 'displayName', p_iv.applicant_name) as g
+        union all
+        select jsonb_build_object('email', n.email, 'displayName', n.full_name)
+        from public.leaders n where n.user_id = p_iv.note_taker_id
+      ) x
+    ),
+    'guestsCanModify', false,
+    'guestsCanInviteOthers', false,
+    'guestsCanSeeOtherGuests', false,
+    'reminders', jsonb_build_object('useDefault', true),
+    'conferenceData', case when p_iv.mode = 'virtual' then jsonb_build_object('createRequest', jsonb_build_object(
+      'requestId', 'm2l' || replace(p_iv.id::text, '-', ''),
+      'conferenceSolutionKey', jsonb_build_object('type', 'hangoutsMeet'))) end
+  ));
+$$;
+
+revoke execute on function private.calendar_event(public.interviews) from public, anon, authenticated;
+
+-- ---------------------------------------------------------
+-- calendar_todo(key): what this leader's calendar script should do.
+-- { name,
+--   add:    [{ id, event }]                      new interviews to put on the calendar
+--   update: [{ id, event_id, patch, notify }]    events to change (e.g. a new note taker)
+--   remove: [{ id, event_id, notify }]           events to take off (cancelled) }
+-- notify = Google emails the guests about it.
+-- (add items also keep 013's fields, for scripts from before this change)
 -- ---------------------------------------------------------
 create or replace function public.calendar_todo(p_key text)
 returns jsonb
@@ -243,7 +303,8 @@ begin
     'name', (select full_name from public.leaders where user_id = v_me),
     'add', coalesce((
       select jsonb_agg(jsonb_build_object(
-        'id', i.id, 'applicant_name', i.applicant_name, 'applicant_email', i.applicant_email,
+        'id', i.id, 'event', private.calendar_event(i),
+        'applicant_name', i.applicant_name, 'applicant_email', i.applicant_email,
         'mode', i.mode, 'starts_at', i.starts_at, 'ends_at', i.ends_at,
         'note_taker_name', n.full_name, 'note_taker_email', n.email) order by i.starts_at)
       from public.interviews i
@@ -253,8 +314,19 @@ begin
         and (i.calendar_event_id is null or (i.mode = 'virtual' and i.meet_url is null))
         and i.ends_at > now()
     ), '[]'::jsonb),
+    'update', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', i.id, 'event_id', i.calendar_event_id, 'notify', true,
+        'patch', private.calendar_event(i) - 'id' - 'conferenceData'))
+      from public.interviews i
+      where i.leader_id = v_me
+        and i.cancelled_at is null
+        and i.calendar_event_id is not null
+        and i.calendar_update_at is not null
+        and i.ends_at > now()
+    ), '[]'::jsonb),
     'remove', coalesce((
-      select jsonb_agg(jsonb_build_object('id', i.id, 'event_id', i.calendar_event_id))
+      select jsonb_agg(jsonb_build_object('id', i.id, 'event_id', i.calendar_event_id, 'notify', true))
       from public.interviews i
       where i.leader_id = v_me
         and i.cancelled_at is not null
@@ -267,3 +339,38 @@ $$;
 
 revoke execute on function public.calendar_todo(text) from public;
 grant execute on function public.calendar_todo(text) to anon, authenticated;
+
+-- ---------------------------------------------------------
+-- calendar_report(key, interview, event_id, meet_url, removed, updated)
+-- The calendar script reports what it did. Only touches the key owner's
+-- interviews. (013's version had no "updated"; old scripts still work.)
+-- ---------------------------------------------------------
+drop function if exists public.calendar_report(text, uuid, text, text, boolean);
+
+create or replace function public.calendar_report(p_key text, p_interview uuid, p_event_id text, p_meet_url text, p_removed boolean, p_updated boolean default false)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_me uuid;
+begin
+  select leader_id into v_me
+  from private.calendar_keys
+  where key_hash = encode(extensions.digest(coalesce(p_key, ''), 'sha256'), 'hex');
+  if v_me is null then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+
+  update public.interviews
+  set calendar_event_id   = coalesce(nullif(p_event_id, ''), calendar_event_id),
+      meet_url            = coalesce(nullif(p_meet_url, ''), meet_url),
+      calendar_removed_at = case when p_removed then now() else calendar_removed_at end,
+      calendar_update_at  = case when p_updated or nullif(p_event_id, '') is not null then null else calendar_update_at end
+  where id = p_interview and leader_id = v_me;
+end;
+$$;
+
+revoke execute on function public.calendar_report(text, uuid, text, text, boolean, boolean) from public;
+grant execute on function public.calendar_report(text, uuid, text, text, boolean, boolean) to anon, authenticated;

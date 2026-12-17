@@ -311,4 +311,6 @@ Gmail within a few seconds (at the latest at the next 5-minute check).
 
 Already run (2026-12-16). Applicants only see start times when at least 2 leaders are free for the whole 45 minutes. If those times fall on fewer than 3 different days in the next 7 days, times with just 1 free leader show too. Booking picks 2 free leaders (fewest interviews that week first, then random): the interviewer, whose calendar makes the event, and a note taker, who is invited to the same event and Meet link.
 
-Anyone who already set up their calendar script: open it at script.google.com, replace the code with the new `apps-script/leader-calendar.gs`, and click **Save**. (Without this, the note taker isn't invited to the event.) Leaders setting it up for the first time just use the new file.
+The calendar events are now built by the website (`private.calendar_event` in 020), and `leader-calendar.gs` only does what `calendar_todo` says: add, update or remove events. So the script should never need pasting again: wording, guests, cancel, reschedule and a new note taker are all changes on the website.
+
+Anyone who set up their calendar script before 2026-12-17: open it at script.google.com, replace the code with the new `apps-script/leader-calendar.gs`, and click **Save** (one last time). Leaders setting it up for the first time just use the new file.
