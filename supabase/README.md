@@ -30,6 +30,7 @@ The pages themselves are public files, so they never contain secrets.
 | `migrations/017_resume_cleanup.sql` | A nightly job deletes resumes 3 months after the application (needs the secret key in Vault) |
 | `migrations/018_application_seen.sql` | "Seen" applications, per leader: rows you've opened grey a little, like read mail |
 | `migrations/019_application_thanks.sql` | "Thanks for applying" email to each new applicant, sent by the company email script |
+| `migrations/020_two_interviewers.sql` | Two leaders per interview (one interviews, one takes notes); applicants only see times when 2 are free, unless that leaves fewer than 3 days in the next week |
 | `apps-script/tutor-sync.gs` | Sheet → Supabase tutor sync (Apps Script) |
 | `apps-script/application-alerts.gs` | Emails leaders about new applications (Apps Script, same project) |
 | `apps-script/headcount.gs` | Counts tutors + clients once a day for the Dashboard graph (Apps Script, same project) |
@@ -305,3 +306,9 @@ Needs the company email script from the two sections above.
 
 From then on, everyone who applies gets a thank-you email from the company
 Gmail within a few seconds (at the latest at the next 5-minute check).
+
+## Two leaders per interview (one-time)
+
+Already run (2026-12-16). Applicants only see start times when at least 2 leaders are free for the whole 45 minutes. If those times fall on fewer than 3 different days in the next 7 days, times with just 1 free leader show too. Booking picks 2 free leaders (fewest interviews that week first, then random): the interviewer, whose calendar makes the event, and a note taker, who is invited to the same event and Meet link.
+
+Anyone who already set up their calendar script: open it at script.google.com, replace the code with the new `apps-script/leader-calendar.gs`, and click **Save**. (Without this, the note taker isn't invited to the event.) Leaders setting it up for the first time just use the new file.

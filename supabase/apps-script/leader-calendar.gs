@@ -10,6 +10,8 @@
  * The applicant is invited as a guest, so Google emails them a calendar
  * invite and the event shows on BOTH calendars (Meet link included). You're
  * the organizer and Meet host; they can't edit it or see other guests.
+ * If a second leader is taking notes, they're invited to the same event
+ * (same Meet link); the applicant doesn't see them on the guest list.
  * If an interview is cancelled, the event is deleted and Google tells them.
  * (The company Gmail also emails them a confirmation.)
  *
@@ -104,7 +106,9 @@ function findOrCreateEvent_(iv) {
         '\n\nNeed to change the time? Reply to the confirmation email from Mindset2Learn Tutoring.',
       start: { dateTime: iv.starts_at, timeZone: TZ },
       end: { dateTime: iv.ends_at, timeZone: TZ },
-      attendees: [{ email: iv.applicant_email, displayName: iv.applicant_name }],
+      attendees: [{ email: iv.applicant_email, displayName: iv.applicant_name }]
+        // The second leader, taking notes (migration 020)
+        .concat(iv.note_taker_email ? [{ email: iv.note_taker_email, displayName: iv.note_taker_name }] : []),
       guestsCanModify: false,
       guestsCanInviteOthers: false,
       guestsCanSeeOtherGuests: false,

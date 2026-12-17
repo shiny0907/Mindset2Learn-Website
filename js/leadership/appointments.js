@@ -319,10 +319,16 @@
     return a.slice(-2) === b.slice(-2) ? `${a.slice(0, -3)} – ${b}` : `${a} – ${b}`;
   };
 
+  // "With you and Neena": the interviewer and the note taker (migration 020), you first
+  const withWho = (iv) => {
+    const ids = [iv.leader_id, iv.note_taker_id].filter(Boolean).sort((a, b) => (b === me) - (a === me));
+    return ids.length ? `With ${ids.map((id) => (id === me ? 'you' : firstName(id))).join(' and ')}` : 'With nobody';
+  };
+
   async function loadInterviews() {
     const { data, error } = await client
       .from('interviews')
-      .select('id, leader_id, applicant_name, mode, starts_at, ends_at')
+      .select('id, leader_id, note_taker_id, applicant_name, mode, starts_at, ends_at')
       .is('cancelled_at', null)
       .gte('ends_at', new Date().toISOString())
       .order('starts_at')
@@ -352,7 +358,7 @@
       const who = el('span', 'lead-iv-who');
       const dot = el('i');
       if (iv.leader_id) tint(dot, iv.leader_id);
-      who.append(dot, el('span', null, iv.leader_id === me ? 'With you' : `With ${iv.leader_id ? firstName(iv.leader_id) : 'nobody'}`));
+      who.append(dot, el('span', null, withWho(iv)));
       row.append(date, body, who);
       bookedList.append(row);
     });

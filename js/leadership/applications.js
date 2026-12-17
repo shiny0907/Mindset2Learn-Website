@@ -91,7 +91,7 @@
     .is('revoked_at', null)
     .order('created_at', { ascending: false });
   const loadInterviews = () => client.from('interviews')
-    .select('applicant_email, leader_id, mode, starts_at, ends_at')
+    .select('applicant_email, leader_id, note_taker_id, mode, starts_at, ends_at')
     .is('cancelled_at', null)
     .order('starts_at', { ascending: false });
   const [{ data: inviteRows }, { data: interviewRows }, team] = await Promise.all([
@@ -104,6 +104,8 @@
   const inviteFor = (app) => invites.find((i) => i.applicant_id === app.id || sameEmail(i.applicant_email, app.email)) || null;
   const interviewFor = (app) => interviews.find((iv) => sameEmail(iv.applicant_email, app.email)) || null;
   const byWho = (id) => (id === me ? 'you' : id ? team.firstName(id) : 'a leader');
+  // Interviewer and note taker as "you and Neena" / "Jerome and Neena" (you first)
+  const pair = (a, b, name) => [a, b].filter(Boolean).sort((x, y) => (y === me) - (x === me)).map(name).join(' and ') || name(null);
 
   // ---------- Formatting ----------
   const DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
@@ -115,10 +117,10 @@
   const ET_WHEN = new Intl.DateTimeFormat('en-US', { timeZone: ET, weekday: 'short', month: 'short', day: 'numeric' });
   const ET_TIME = new Intl.DateTimeFormat('en-US', { timeZone: ET, hour: 'numeric', minute: '2-digit' });
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-  // "Thu, Dec 18, 4:00 PM · Virtual · with Jerome"
+  // "Thu, Dec 18, 4:00 PM · Virtual · with Jerome and Neena" (interviewer and note taker)
   const interviewText = (iv) => {
     const s = new Date(iv.starts_at);
-    return `${ET_WHEN.format(s)}, ${ET_TIME.format(s)} · ${iv.mode === 'virtual' ? 'Virtual' : 'In person'} · with ${byWho(iv.leader_id)}`;
+    return `${ET_WHEN.format(s)}, ${ET_TIME.format(s)} · ${iv.mode === 'virtual' ? 'Virtual' : 'In person'} · with ${pair(iv.leader_id, iv.note_taker_id, byWho)}`;
   };
   const isPast = (iv) => new Date(iv.ends_at) < new Date();
   const invitedText = (inv) => `${ET_DAY.format(new Date(inv.created_at))} by ${byWho(inv.sent_by)}`;
