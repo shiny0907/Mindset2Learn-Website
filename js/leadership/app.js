@@ -51,6 +51,10 @@
     gray: ['var(--muted)', '#fff'],
     burgundy: ['#800020', '#fff'],
   };
+  // Team lists go by name, with test accounts ("Tester") last
+  const isTest = (name) => /^test/i.test(name || '');
+  const byName = (a, b) => isTest(a) - isTest(b) || (a || '').localeCompare(b || '');
+
   let teamPromise = null;
   let teamNow = null; // the loaded team, once it's here
   // Loaded once per page: names, colors and a few helpers
@@ -78,7 +82,7 @@
         tint: (node, id) => { node.style.setProperty('--c', colorOf(id)); node.style.setProperty('--ci', inkOf(id)); },
         // everyone except me, by name
         others: (me) => [...colors.keys()].filter((id) => id !== me && names.has(id))
-          .sort((a, b) => names.get(a).localeCompare(names.get(b))),
+          .sort((a, b) => byName(names.get(a), names.get(b))),
       };
       return teamNow;
     })();
@@ -475,5 +479,5 @@
     frames.set(el, requestAnimationFrame(step));
   }
 
-  window.M2L_APP = { start, avatar, team, skeleton, countUp, refreshNotifications, onActivity };
+  window.M2L_APP = { start, avatar, team, byName, skeleton, countUp, refreshNotifications, onActivity };
 })();

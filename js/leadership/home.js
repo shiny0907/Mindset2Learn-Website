@@ -42,6 +42,7 @@
       list.innerHTML = '<li class="lead-team-empty">Couldn’t load the team list.</li>';
       return;
     }
+    team.sort((a, b) => window.M2L_APP.byName(a.full_name, b.full_name));
     const span = (cls, text) => {
       const el = document.createElement('span');
       el.className = cls;
