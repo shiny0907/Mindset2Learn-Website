@@ -28,7 +28,7 @@ All four are "leaders" with /leadership accounts. Leaders other than Shining are
 
 ### Built and live
 - **Public site**: tutoring pages, About, Careers, the "Get Started" form for families (on Home, Book and How It Works; `js/main.js` sends it to a Google Form behind the scenes).
-- **Apply page** (`apply-tutor.html`, `js/main.js`): submits straight to Supabase, with a required resume upload, an availability grid (Sunday first), a phone field that formats as you type, and a "How did you hear about us" box that appears for "Other". Every applicant gets a "Thanks for applying" email within seconds (migration 019 + the company script).
+- **Apply page** (`apply-tutor.html`, `js/main.js`): submits straight to Supabase, with a required resume upload, an availability grid (Sunday first), a phone field that formats as you type, a required "What city or town do you live in?" (shown as "Lives in" on Applications), and a "How did you hear about us" box that appears for "Other". Every applicant gets a "Thanks for applying" email within seconds (migration 019 + the company script).
 - **/leadership** (`leadership/*.html`, `js/leadership/*.js`, `css/leadership.css`), invite-only login. Sidebar, top to bottom:
   - **Dashboard**: a tutors & clients graph (daily counts from the Google Sheet, `headcount.gs`) and the team.
   - **Notifications**: a feed of applications, invites and bookings, with an unread badge.
@@ -103,4 +103,4 @@ The company script (`interview-emails.gs`) runs in the company Gmail, which Shin
 
 ## Cache busting
 
-Browsers keep copies of CSS/JS files for a while. Every `leadership/*.html` page loads its CSS/JS with `?v=N` (one shared number, now 21). **When any leadership CSS or JS changes (including `css/styles.css`), raise `?v=` on ALL leadership pages in the same commit**, so nobody gets an old file mixed with a new page. `interview.html` has its own `?v=` on `interview.js`.
+Browsers keep copies of CSS/JS files for a while. Every `leadership/*.html` page loads its CSS/JS with `?v=N` (one shared number, now 22). **When any leadership CSS or JS changes (including `css/styles.css`), raise `?v=` on ALL leadership pages in the same commit**, so nobody gets an old file mixed with a new page. `interview.html` has its own `?v=` on `interview.js`.

@@ -42,7 +42,7 @@
   window.M2L_APP.skeleton(rowsEl, { rows: 5, cols: tableEl.querySelectorAll('thead th').length });
 
   // ---------- Load ----------
-  const COLS = 'id, created_at, first_name, last_name, email, phone, subjects, math_grades, reading_grades, availability, hours_per_week, drive_time, heard_from, resume_path, resume_name, status, notes';
+  const COLS = 'id, created_at, first_name, last_name, email, phone, town, subjects, math_grades, reading_grades, availability, hours_per_week, drive_time, heard_from, resume_path, resume_name, status, notes';
   const load = (cols) => client
     .from('applications')
     .select(cols)
@@ -341,7 +341,7 @@
       cell('Status', statusSelect(app)),
       cell('Actions', rowActions(app)),
     );
-    tr.dataset.search = [name(app), app.role, app.email, app.phone, (app.phone || '').replace(/\D/g, ''), ...(app.subjects || []), app.notes || '']
+    tr.dataset.search = [name(app), app.role, app.email, app.town, app.phone, (app.phone || '').replace(/\D/g, ''), ...(app.subjects || []), app.notes || '']
       .join(' ').toLowerCase();
     return tr;
   }
@@ -564,6 +564,7 @@
       section('Contact', facts([
         ['Email', link(`mailto:${app.email}`, app.email)],
         ['Phone', app.phone ? link(`tel:${String(app.phone).replace(/[^\d+]/g, '')}`, phoneText(app.phone)) : null],
+        ['Lives in', app.town],
         ['Applied', FULL.format(new Date(app.created_at))],
         ['Heard about us', app.heard_from],
       ])),

@@ -162,6 +162,10 @@
               <label for="phone">Phone Number<span class="req" aria-hidden="true">*</span></label>
               <input id="phone" name="phone" type="tel" placeholder="Type Here" autocomplete="tel" required>
             </div>
+            <div class="field">
+              <label for="town">What city or town do you live in?<span class="req" aria-hidden="true">*</span></label>
+              <input id="town" name="town" type="text" placeholder="e.g. Fairfax, VA" maxlength="100" autocomplete="address-level2" required>
+            </div>
             <fieldset class="field">
               <legend>Subjects you can teach <span class="legend-note">(multiple choices allowed)</span></legend>
               <div class="chips" data-chips>
@@ -205,7 +209,7 @@
               </div>
             </fieldset>
             <fieldset class="field" data-need-one="Please pick at least one hour you’re available.">
-              <legend>When are you available each week? <span class="legend-note">(click or drag to pick the hours you’re free)</span><span class="req" aria-hidden="true">*</span></legend>
+              <legend>When are you available to tutor each week? <span class="legend-note">(click or drag to pick the hours you’re free)</span><span class="req" aria-hidden="true">*</span></legend>
               <!-- Filled in by main.js: one checkbox per day and hour, 8 AM–9 PM -->
               <div class="avail-grid" data-avail-grid></div>
               <div class="avail-foot">

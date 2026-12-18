@@ -25,7 +25,7 @@ The pages themselves are public files, so they never contain secrets.
 | `migrations/012_booking.sql` | Booked interviews + the two functions the applicant's /interview page uses (open times, book one) |
 | `migrations/013_calendars_and_confirmations.sql` | Calendar keys and what each leader's calendar script reads and reports; confirmation emails; makes the company script's secret |
 | `migrations/014_application_notifications.sql` | A notification ("NAME applied for ROLE") for every new application |
-| `migrations/015_application_roles.sql` | Which job each application is for (the apply page sends "Part-Time Tutor") |
+| `migrations/015_application_roles.sql` | Which job each application is for (the apply page sends "Part-Time Tutor"), and the town the applicant lives in |
 | `migrations/016_delete_applications.sql` | Leaders can delete an application and its resume (the trash button on Applications); its notification goes too |
 | `migrations/017_resume_cleanup.sql` | A nightly job deletes resumes 3 months after the application (needs the secret key in Vault) |
 | `migrations/018_application_seen.sql` | "Seen" applications, per leader: rows you've opened grey a little, like read mail |

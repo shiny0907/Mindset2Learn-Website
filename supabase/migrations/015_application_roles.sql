@@ -8,11 +8,16 @@
 -- sends "Part-Time Tutor"), so with more openings later, leaders can tell
 -- them apart. Applications from before this get "Part-Time Tutor", the
 -- only job so far.
+--
+-- Also the town the applicant lives in (added 2026-12-18; asked on the
+-- apply page, so leaders know how far they are from students).
 -- =========================================================
 
 alter table public.applications add column if not exists role text not null default 'Part-Time Tutor';
+alter table public.applications add column if not exists town text;
 
 -- Same as in 005, plus the role (up to 80 characters; blank = Part-Time Tutor)
+-- and the town (up to 100 characters)
 create or replace function public.submit_application(p jsonb)
 returns uuid
 language plpgsql
@@ -74,10 +79,12 @@ begin
   end if;
 
   insert into public.applications (
-    role, first_name, last_name, email, phone, subjects, math_grades, reading_grades,
+    role, first_name, last_name, email, phone, town, subjects, math_grades, reading_grades,
     availability, hours_per_week, drive_time, heard_from, resume_path, resume_name
   ) values (
-    v_role, v_first, v_last, v_email, v_phone, v_subjects,
+    v_role, v_first, v_last, v_email, v_phone,
+    left(nullif(trim(p->>'town'), ''), 100),
+    v_subjects,
     left(nullif(trim(p->>'math_grades'), ''), 40),
     left(nullif(trim(p->>'reading_grades'), ''), 40),
     v_avail,

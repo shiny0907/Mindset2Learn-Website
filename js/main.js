@@ -1440,6 +1440,7 @@
         last_name: data.get('last_name'),
         email: data.get('email'),
         phone: data.get('phone'),
+        town: data.get('town'),
         subjects: data.getAll('subjects'),
         math_grades: answers.math_grades || '',
         reading_grades: answers.reading_grades || '',
