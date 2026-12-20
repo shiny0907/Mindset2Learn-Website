@@ -1351,25 +1351,49 @@
     control.setAttribute('aria-describedby', err.id);
   }
 
-  /* Where the "Get Started" form's answers go: a Google Form.
-     (Tutor applications go to Supabase instead; see sendApplication.)
-     url    = the Google Form's ".../formResponse" address
-     fields = which Google question (entry.NNN) gets which answer
-     Both come from the Google Form's "Get pre-filled link". Leave url empty
-     and visitors are asked to call or email instead. */
-  const GOOGLE_FORMS = {
-    assessment: { // "Get Started" form (Home, Book, How It Works)
-      url: 'https://docs.google.com/forms/d/e/1FAIpQLSfCB-zdqRTgq_osfSg02QqevmvdyEl_eTHWEfWdFxSHosFqvA/formResponse',
-      fields: {
-        first_name: 'entry.192635986',
-        last_name: 'entry.306827675',
-        email: 'entry.2136573239',
-        address: 'entry.998160667',
-        phone: 'entry.1909634487',
-        message: 'entry.41955298',
-      },
-    },
-  };
+  /* "Get Started" form (Home, Book, How It Works): saved in Supabase with
+     submit_inquiry() (migration 023), and shown to leaders on the Inquiries
+     tab. The public can only add; only leaders can read (Row Level Security).
+     A plain fetch, so these pages don't need the Supabase library. */
+  async function sendInquiry(form) {
+    const cfg = window.M2L_SUPABASE || {};
+    if (!cfg.url || !cfg.key) throw new Error('not-configured');
+    const data = new FormData(form);
+    const res = await fetch(`${cfg.url}/rest/v1/rpc/submit_inquiry`, {
+      method: 'POST',
+      headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        p: {
+          first_name: data.get('first_name'),
+          last_name: data.get('last_name'),
+          email: data.get('email'),
+          phone: data.get('phone'),
+          address: data.get('address'),
+          message: data.get('message'),
+          page: location.pathname,
+          website: data.get('website') || '',
+        },
+      }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      const err = new Error(body.message || `HTTP ${res.status}`);
+      err.code = body.code;
+      throw err;
+    }
+    // Ask the company email script to email the leaders now instead of at
+    // its next 5-minute check (it sends nothing extra)
+    pingEmails();
+  }
+
+  function pingEmails() {
+    if (!window.M2L_EMAIL_URL) return;
+    fetch(window.M2L_EMAIL_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'check' }),
+    }).catch(() => {});
+  }
 
   // The site form's answers as plain text, one per Google question
   function formAnswers(form) {
@@ -1456,13 +1480,7 @@
 
     // Ask the company email script to send the "Thanks for applying" email
     // now instead of at its next 5-minute check (it sends nothing extra)
-    if (window.M2L_EMAIL_URL) {
-      fetch(window.M2L_EMAIL_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'check' }),
-      }).catch(() => {});
-    }
+    pingEmails();
   }
 
   // "Other" plus what they typed in the box under it: "Other: Flyer at the library"
@@ -1584,29 +1602,14 @@
         return;
       }
 
-      const target = GOOGLE_FORMS[form.dataset.form];
-      if (!target || !target.url) {
-        say(`Sorry, online sending isn’t set up yet. ${fallback}`, 'error');
-        return;
-      }
-
-      const answers = formAnswers(form);
-      const body = new URLSearchParams();
-      Object.entries(target.fields).forEach(([name, entry]) => {
-        if (entry) body.append(entry, answers[name] || '');
-      });
-
       if (submit) submit.disabled = true;
       say('Sending…', 'sending');
-      // Google doesn't let other sites read its reply ("no-cors"), so a
-      // finished request is the best confirmation available; a network
-      // failure still shows the error.
-      fetch(target.url, { method: 'POST', mode: 'no-cors', body })
+      sendInquiry(form)
         .then(() => {
           say(form.dataset.success);
           form.reset();
         })
-        .catch(() => say(`Sorry, something went wrong sending that. ${fallback}`, 'error'))
+        .catch((err) => say(err && err.code === '22023' && err.message ? err.message : `Sorry, something went wrong sending that. ${fallback}`, 'error'))
         .finally(() => {
           if (submit) submit.disabled = false;
         });

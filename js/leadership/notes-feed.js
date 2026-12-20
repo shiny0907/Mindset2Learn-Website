@@ -17,6 +17,7 @@ window.M2L_NOTES = (() => {
     interview_booked: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M9 16l2 2 4-4"/>',
     interview_cancelled: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M10 14l4 4M14 14l-4 4"/>',
     application_received: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+    inquiry_received: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
   };
 
   // ---------- Dates ----------
@@ -96,6 +97,10 @@ window.M2L_NOTES = (() => {
       const b = (text) => el('b', null, text);
       const applicant = a.applicant_name || 'An applicant';
       switch (a.kind) {
+        case 'inquiry_received':
+          // "Jane Doe asked about tutoring" (the Get Started form, migration 023)
+          p.append(b(a.applicant_name || 'A family'), ' asked about tutoring');
+          break;
         case 'application_received': {
           // "Jordan Lee applied for Part-Time Tutor" (the job from their application)
           const app = apps.get(a.application_id);

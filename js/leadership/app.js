@@ -30,8 +30,8 @@
     { id: 'clients', label: 'Clients', soon: true },
     { id: 'tutors', label: 'Tutors', soon: true },
     { id: 'map', label: 'Tutor Map', href: '/leadership/map' },
-    // Families from the "Get Started" form (replaces its Google Form); an inquiry becomes a client
-    { id: 'inquiries', label: 'Inquiries', soon: true },
+    // Families from the "Get Started" form (migration 023)
+    { id: 'inquiries', label: 'Inquiries', href: '/leadership/inquiries' },
     { id: 'applications', label: 'Applications', href: '/leadership/applications' },
     { id: 'appointments', label: 'Interviews', href: '/leadership/appointments' },
   ];

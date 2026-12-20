@@ -658,6 +658,11 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
 [data-status="Offer Declined"] { --c: #8B5A2B; }
 [data-status="No Show"] { --c: var(--ink); }
 [data-status="Former Tutor"] { --c: #8A4FBF; }
+/* Inquiries (023): New is green like above */
+[data-status="Called"] { --c: var(--yellow); }
+[data-status="Consultation booked"] { --c: var(--orange); }
+[data-status="Became client"] { --c: #1C8C8C; }
+[data-status="Not a fit"] { --c: var(--error); }
 
 .lead-dot {
   display: inline-block;
@@ -1142,6 +1147,34 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
     font-weight: 600;
   }
   .lead-app-subjects { min-width: 0; }
+}
+
+/* ---------- Inquiries (same table as Applications) ---------- */
+a.lead-resume { text-decoration: none; } /* the Call button is a phone link */
+/* Address and message: up to two lines in the table, the rest in the open row */
+.lead-table--inq td[data-label="Address"],
+.lead-table--inq td[data-label="Message"] { white-space: normal; }
+.lead-table--inq td[data-label="Message"] { min-width: 12rem; }
+.lead-inq-msg,
+.lead-inq-addr {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.4;
+}
+.lead-inq-addr { max-width: 14rem; }
+.lead-inq-more { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
+.lead-inq-message-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+@media (max-width: 760px) {
+  .lead-inq-more { grid-template-columns: minmax(0, 1fr); }
+  /* Phone cards: name + Call, then sent / phone, address, message, status */
+  .lead-table--inq td[data-label="Sent"] { grid-column: 1; grid-row: 2; }
+  .lead-table--inq td[data-label="Phone"] { grid-column: 2 / -1; grid-row: 2; }
+  .lead-table--inq td[data-label="Address"] { grid-column: 1 / -1; grid-row: 3; }
+  .lead-table--inq td[data-label="Message"] { grid-column: 1 / -1; grid-row: 4; min-width: 0; }
+  .lead-table--inq td[data-label="Status"] { grid-column: 1 / -1; grid-row: 5; justify-self: end; }
+  .lead-inq-addr { max-width: none; }
 }
 
 /* ---------- Appointments: my availability grid (left), everyone's week (right) ---------- */
