@@ -20,6 +20,9 @@
  * a leader's calendar script says "check". It uses a secret from
  * migration 013, kept in Script properties as INTERVIEW_SECRET.
  *
+ * The same check emails each new applicant a thank-you (migration 019)
+ * and emails all leaders "New tutor application" with the details.
+ *
  * Setup for confirmations (once): Project Settings (gear) → Script
  * properties → INTERVIEW_SECRET = the value 013 showed. Then pick
  * "setupConfirmations" in the function menu → Run.
@@ -146,6 +149,7 @@ function sendConfirmations() {
     });
     console.log('Confirmed ' + list.length + ' interview(s).');
     sendThanks_(secret);
+    sendAlerts_(secret);
   } finally {
     lock.releaseLock();
   }
@@ -197,6 +201,108 @@ function thanksText_(a) {
     'Thanks for applying to tutor with Mindset2Learn! We got your application' + (a.role ? ' for ' + a.role : '') + ' and your resume.\n\n' +
     'Our team reads every application. If it looks like a good fit, we’ll email you a link to pick a time for a 45-minute interview, in person at our Fairfax office or on Google Meet.\n\n' +
     'Best,\nThe Mindset2Learn team';
+}
+
+// ---------- "Someone applied" email to leaders (migration 019) ----------
+
+const APPLICATIONS_PAGE = 'https://mindset2learn.com/leadership/applications';
+
+/** Emails all leaders about each new application. Runs inside sendConfirmations. */
+function sendAlerts_(secret) {
+  const res = UrlFetchApp.fetch(SUPABASE_URL + '/rest/v1/rpc/claim_application_alerts', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
+    payload: JSON.stringify({ p_secret: secret }),
+    muteHttpExceptions: true,
+  });
+  if (res.getResponseCode() === 404) return; // not in the database yet
+  if (res.getResponseCode() >= 300) {
+    console.error('Leader emails: Supabase said ' + res.getResponseCode() + ': ' + res.getContentText());
+    return;
+  }
+  const out = JSON.parse(res.getContentText() || '{}') || {};
+  const to = (out.to || []).join(',');
+  const apps = out.apps || [];
+  if (!to) return;
+  apps.forEach((a) => {
+    const name = (a.first_name + ' ' + a.last_name).trim();
+    MailApp.sendEmail({
+      to: to,
+      subject: 'New tutor application: ' + name,
+      name: 'Mindset2Learn Website',
+      replyTo: a.email, // Reply writes to the applicant
+      htmlBody: alertHtml_(a, name),
+      body: alertText_(a, name),
+    });
+  });
+  console.log('Told leaders about ' + apps.length + ' new application(s).');
+}
+
+/** The details in the leader email, in order. */
+function alertDetails_(a) {
+  const list = (v) => (v && v.length ? v.join(', ') : '—');
+  return [
+    ['Applied', Utilities.formatDate(new Date(a.created_at), TZ, 'EEE, MMM d, yyyy h:mm a')],
+    ['Email', a.email],
+    ['Phone', a.phone || '—'],
+    ['Lives in', a.town || '—'],
+    ['Available', availabilityText_(a.availability)],
+    ['Hours a week', a.hours_per_week ? a.hours_per_week + ' hrs' : '—'],
+    ['Will drive', a.drive_time === '0' ? 'Doesn’t drive' : a.drive_time ? a.drive_time + ' min' : '—'],
+    ['Subjects', list(a.subjects)],
+    ['Math grades', a.math_grades || '—'],
+    ['Reading/writing grades', a.reading_grades || '—'],
+    ['Heard about us', a.heard_from || '—'],
+  ];
+}
+
+/** ["Mon 3 PM", "Mon 4 PM", "Sat 9 AM"] → "Mon 3 PM–5 PM; Sat 9 AM–10 AM (3 hrs/week)" */
+function availabilityText_(slots) {
+  const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const hourText = (h) => (h % 12 || 12) + (h < 12 || h === 24 ? ' AM' : ' PM');
+  const byDay = {};
+  (slots || []).forEach((slot) => {
+    const m = /^(\w{3}) (\d{1,2}) (AM|PM)$/.exec(slot);
+    if (!m) return;
+    const h = (Number(m[2]) % 12) + (m[3] === 'PM' ? 12 : 0);
+    (byDay[m[1]] = byDay[m[1]] || []).push(h);
+  });
+  const days = DAYS.filter((d) => byDay[d]).map((d) => {
+    const hours = Array.from(new Set(byDay[d])).sort((x, y) => x - y);
+    const ranges = [];
+    let start = hours[0];
+    for (let i = 1; i <= hours.length; i++) {
+      if (hours[i] === hours[i - 1] + 1) continue;
+      ranges.push(hourText(start) + '–' + hourText(hours[i - 1] + 1));
+      start = hours[i];
+    }
+    return d + ' ' + ranges.join(', ');
+  });
+  return days.length ? days.join('; ') + ' (' + (slots || []).length + ' hrs/week)' : '—';
+}
+
+function alertHtml_(a, name) {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const rows = alertDetails_(a).map(([k, v]) =>
+    '<tr><td style="padding:6px 16px 6px 0;color:#5F5D56;vertical-align:top;white-space:nowrap">' + esc(k) +
+    '</td><td style="padding:6px 0;color:#1C1B18">' + esc(v) + '</td></tr>').join('');
+  return '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1C1B18;max-width:560px">' +
+    '<p style="margin:0 0 4px;color:#F26A1B;font-weight:bold">New ' + esc(a.role || 'tutor') + ' application</p>' +
+    '<h2 style="margin:0 0 16px;font-size:22px">' + esc(name) + '</h2>' +
+    '<table style="border-collapse:collapse">' + rows + '</table>' +
+    '<p style="margin:24px 0">' +
+    '<a href="' + APPLICATIONS_PAGE + '" style="display:inline-block;padding:12px 28px;border-radius:999px;background:#F26A1B;color:#FFFFFF;font-weight:bold;text-decoration:none">Open Applications</a>' +
+    '</p>' +
+    '<p style="margin:0;color:#5F5D56;font-size:13px">The resume is on the Applications page. Reply to this email to write to the applicant.</p>' +
+    '</div>';
+}
+
+function alertText_(a, name) {
+  return 'New ' + (a.role || 'tutor') + ' application: ' + name + '\n\n' +
+    alertDetails_(a).map(([k, v]) => k + ': ' + v).join('\n') +
+    '\n\nOpen Applications: ' + APPLICATIONS_PAGE +
+    '\nThe resume is on the Applications page. Reply to this email to write to the applicant.';
 }
 
 /** "Friday, December 18, 10:15 – 11:00 AM" (Eastern Time) */

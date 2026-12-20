@@ -47,12 +47,12 @@ All four are "leaders" with /leadership accounts. Leaders other than Shining are
   - **Times:** 45 minutes, 15-minute steps, at least 12 hours ahead.
   - **Two leaders per interview** (020): an interviewer plus a note taker. Applicants only see times when 2 leaders are free, unless those fall on fewer than 3 days in the next 7; then 1-person times show too.
   - **Who gets picked:** fewest interviews that week (both roles count), then random. A leader with a connected calendar becomes the interviewer.
-- **Emails** come from the company Gmail, through `supabase/apps-script/interview-emails.gs` (a web app plus a 5-minute trigger): invite links, booking confirmations (with the Meet link or office address) and the thank-you email. Replies go to the leader who sent the invite.
+- **Emails** come from the company Gmail, through `supabase/apps-script/interview-emails.gs` (a web app plus a 5-minute trigger): invite links, booking confirmations (with the Meet link or office address), the thank-you email, and a "New tutor application" email to all leaders. Replies go to the leader who sent the invite.
 - **Calendars**: `supabase/apps-script/leader-calendar.gs` runs in each leader's own Google account and puts their interviews on their own calendar (they host the Meet; the applicant and note taker are guests). It's the final version; see "Calendars" below.
 
 ### Setup status
 - Calendar script connected: **Shining only**. Jerome, Tori and Neena get connected **in person on Sunday, 2026-12-20** (steps in `supabase/README.md`: Account → Make calendar key; new Apps Script project; paste `leader-calendar.gs`; add the Calendar API service; script property `CALENDAR_KEY`; run `setup`). The log should then say "For [name]: added 0, updated 0, removed 0."
-- "New application" emails to the 4 leaders: `supabase/apps-script/application-alerts.gs` (in the tutor sheet's Apps Script project, `ALERT_EMAILS` script property). Turned on by Shining on 2026-12-19; the 5 applications before that were marked as already announced (`notified_at`), so nobody got old emails.
+- "New tutor application" emails to the leaders: sent by the company script (`interview-emails.gs`, `sendAlerts_`) from `claim_application_alerts` (migration 019; addresses from `leaders`, test accounts left out). Needs the 2026-12-19 version of the company script pasted and redeployed. The 5 applications before that were marked as already announced (`notified_at`), so nobody got old emails.
 - The booking system isn't used with real applicants yet. Until calendars are connected, Shining emails applicants time blocks by hand (after 4 PM, at least 2 leaders free, ending by 7:30 PM).
 - Company Gmail emails sometimes land in Spam. The real fix is sending from info@mindset2learn.com, which needs Jerome in person (Workspace admin).
 

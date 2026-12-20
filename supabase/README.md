@@ -29,10 +29,9 @@ The pages themselves are public files, so they never contain secrets.
 | `migrations/016_delete_applications.sql` | Leaders can delete an application and its resume (the trash button on Applications); its notification goes too |
 | `migrations/017_resume_cleanup.sql` | A nightly job deletes resumes 3 months after the application (needs the secret key in Vault) |
 | `migrations/018_application_seen.sql` | "Seen" applications, per leader: rows you've opened grey a little, like read mail |
-| `migrations/019_application_thanks.sql` | "Thanks for applying" email to each new applicant, sent by the company email script |
+| `migrations/019_application_thanks.sql` | "Thanks for applying" email to each new applicant, and a "New tutor application" email to all leaders, both sent by the company email script |
 | `migrations/020_two_interviewers.sql` | Two leaders per interview (one interviews, one takes notes); applicants only see times when 2 are free, unless that leaves fewer than 3 days in the next week |
 | `apps-script/tutor-sync.gs` | Sheet → Supabase tutor sync (Apps Script) |
-| `apps-script/application-alerts.gs` | Emails leaders about new applications (Apps Script, same project) |
 | `apps-script/headcount.gs` | Counts tutors + clients once a day for the Dashboard graph (Apps Script, same project) |
 | `apps-script/interview-emails.gs` | Sends interview invites and booking confirmations from the company Gmail (its own Apps Script project, deployed as a Web app) |
 | `apps-script/leader-calendar.gs` | Each leader runs their own copy: puts their booked interviews on their Google Calendar (Meet links they host) |
@@ -159,14 +158,8 @@ only leaders can read applications or open resumes.
 
 1. **SQL Editor** → run `migrations/005_applications.sql`.
    Do this **before** the new Apply page goes live, or applications fail.
-2. Email alerts: open the tutor sheet → **Extensions** → **Apps Script** →
-   **+** next to Files → **Script** → name it `application-alerts` → paste
-   `apps-script/application-alerts.gs` → **Save**.
-3. **Project Settings** (gear) → **Script properties** → **Add script property**:
-   `ALERT_EMAILS` = the addresses to notify, comma-separated → **Save**.
-4. Back in the editor, pick **setupApplicationAlerts** in the function menu →
-   **Run** → allow the new permissions (send email as you).
-   From then on it checks every 5 minutes.
+2. Emails to leaders about new applications: the company email script sends
+   them (see "Thanks for applying" below).
 
 Until the Applications tab is built, resumes are in Supabase under
 **Storage** → **resumes** → **applications**.
@@ -294,7 +287,7 @@ From then on, every 5 minutes: new interviews go on that leader's calendar
 (virtual ones with a Google Meet they host), cancelled ones come off, and
 the applicant gets a confirmation email (virtual: once the Meet link exists).
 
-## "Thanks for applying" email to applicants (one-time)
+## "Thanks for applying" and "New tutor application" emails (one-time)
 
 Needs the company email script from the two sections above.
 
@@ -305,7 +298,11 @@ Needs the company email script from the two sections above.
 3. **Deploy** → **Manage deployments** → pencil → Version: **New version** → **Deploy**.
 
 From then on, everyone who applies gets a thank-you email from the company
-Gmail within a few seconds (at the latest at the next 5-minute check).
+Gmail within a few seconds (at the latest at the next 5-minute check), and
+every leader gets a "New tutor application" email with the details (test
+accounts named "Test…" are left out). Hitting Reply writes to the applicant.
+Leaders' addresses come from their /leadership accounts, so a new leader
+gets these emails without any setup.
 
 ## Two leaders per interview (one-time)
 
