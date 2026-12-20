@@ -77,6 +77,7 @@ function details_(a) {
     ['Applied', Utilities.formatDate(new Date(a.created_at), 'America/New_York', 'EEE, MMM d, yyyy h:mm a')],
     ['Email', a.email],
     ['Phone', a.phone],
+    ['Lives in', a.town || '—'],
     ['Available', availabilitySummary_(a.availability)],
     ['Hours a week', a.hours_per_week ? a.hours_per_week + ' hrs' : '—'],
     ['Will drive', a.drive_time === '0' ? 'Doesn’t drive' : a.drive_time ? a.drive_time + ' min' : '—'],
