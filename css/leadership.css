@@ -894,6 +894,7 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
 @media (prefers-reduced-motion: reduce) { .lead-dialog[open] { animation: none; } }
 
 .lead-app-who,
+.lead-app-when,
 .lead-app-subjects { display: grid; gap: 0.1rem; line-height: 1.35; min-width: 0; }
 .lead-app-name { font-weight: 600; white-space: nowrap; }
 .lead-app-email { color: var(--muted); font-size: 0.8125rem; overflow-wrap: anywhere; }

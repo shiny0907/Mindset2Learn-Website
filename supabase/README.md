@@ -17,7 +17,7 @@ The pages themselves are public files, so they never contain secrets.
 | `migrations/004_leader_roles.sql` | Job title (role) shown under each leader's name |
 | `migrations/005_applications.sql` | Tutor applications table, private `resumes` bucket, submit + email-alert functions |
 | `migrations/006_headcounts.sql` | Daily tutor + client counts for the Dashboard graph |
-| `migrations/007_past_application_totals.sql` | Totals from the old Google Form (42 applicants), added to the Applications boxes |
+| `migrations/007_past_application_totals.sql` | Totals from the old Google Form (42 applicants), added to the Applications boxes. Replaced by 021: don't run again |
 | `migrations/008_availability.sql` | Interview availability: leaders post their free times in the Appointments tab |
 | `migrations/009_invites_and_notifications.sql` | Interview invites (private booking links, stored only as a hash) and the Notifications feed |
 | `migrations/010_leader_colors.sql` | A color for each leader on the Appointments timeline and grid |
@@ -31,6 +31,7 @@ The pages themselves are public files, so they never contain secrets.
 | `migrations/018_application_seen.sql` | "Seen" applications, per leader: rows you've opened grey a little, like read mail |
 | `migrations/019_application_thanks.sql` | "Thanks for applying" email to each new applicant, and a "New tutor application" email to all leaders, both sent by the company email script |
 | `migrations/020_two_interviewers.sql` | Two leaders per interview (one interviews, one takes notes); applicants only see times when 2 are free, unless that leaves fewer than 3 days in the next week |
+| `migrations/021_old_form_applications.sql` | The old Google Form's applicants became real rows on Applications (copied once; no resume, so the resume is optional here); drops 007's totals |
 | `apps-script/tutor-sync.gs` | Sheet → Supabase tutor sync (Apps Script) |
 | `apps-script/headcount.gs` | Counts tutors + clients once a day for the Dashboard graph (Apps Script, same project) |
 | `apps-script/interview-emails.gs` | Sends interview invites and booking confirmations from the company Gmail (its own Apps Script project, deployed as a Web app) |

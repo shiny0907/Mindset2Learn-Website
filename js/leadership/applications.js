@@ -67,12 +67,6 @@
 
   const apps = data;
 
-  // Totals from the old Google Form (migration 007): added to the boxes, not shown as rows
-  const { data: pastRow } = await client
-    .from('past_application_totals')
-    .select('total, hired, not_selected')
-    .maybeSingle();
-  const past = pastRow || { total: 0, hired: 0, not_selected: 0 };
   const picked = new Set(); // statuses ticked in the Filter menu; none = everyone
 
   // Applications YOU have opened (each leader has their own; migration 018).
@@ -136,17 +130,18 @@
   };
   const grades = (text) => String(text || '').replace(/ to /, '–');
   const hours = (n) => (n ? `${n} hr${n === '1' ? '' : 's'}` : '—');
-  const drive = (n) => (n === '0' ? 'Doesn’t drive' : n ? `${n} min` : '—');
+  // Minutes from the Apply page; old Google Form answers ("0–10 miles") show as written
+  const drive = (n) => (n === '0' ? 'Doesn’t drive' : /^\d+$/.test(n || '') ? `${n} min` : n || '—');
   const pct = (n, total) => (total ? Math.round((n / total) * 100) : 0);
   const name = (a) => `${a.first_name} ${a.last_name}`.trim();
 
   // ---------- Totals ----------
-  // Real applications + the old form's totals
+  // The old Google Form's applicants are rows now too (migration 021), so they count like everyone else
   function renderStats() {
     const count = (list) => data.filter((a) => list.includes(a.status)).length;
-    const total = data.length + past.total;
-    const hired = count(HIRED) + past.hired;
-    const rejected = count(REJECTED) + past.not_selected;
+    const total = data.length;
+    const hired = count(HIRED);
+    const rejected = count(REJECTED);
     const { countUp } = window.M2L_APP;
     const set = (key, n) => countUp(document.querySelector(`[data-stat="${key}"]`), n);
     set('total', total);
@@ -157,9 +152,6 @@
     const weekAgo = Date.now() - 7 * 864e5;
     const thisWeek = data.filter((a) => new Date(a.created_at).getTime() > weekAgo).length;
     document.querySelector('[data-stat-sub="total"]').textContent = `${thisWeek} in the last 7 days`;
-    document.querySelector('[data-stat="total"]').closest('.lead-stat').title = past.total
-      ? `Includes ${past.total} from the old Google Form`
-      : '';
     const ofApplicants = (n) => `${n}% of applicants`;
     countUp(document.querySelector('[data-stat-sub="hired"]'), pct(hired, total), ofApplicants);
     countUp(document.querySelector('[data-stat-sub="rejected"]'), pct(rejected, total), ofApplicants);
@@ -248,6 +240,13 @@
     const btn = el('button', 'lead-resume');
     btn.type = 'button';
     btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>';
+    // The old Google Form didn't take resumes (migration 021)
+    if (!app.resume_path) {
+      btn.append('View');
+      btn.disabled = true;
+      btn.title = 'No resume: this person applied on the old Google Form';
+      return btn;
+    }
     // Resumes delete themselves 3 months after the application (migration 017)
     if (app.resume_deleted_at) {
       btn.append('Deleted');
@@ -315,7 +314,9 @@
       toggle(app, tr);
     });
 
-    const when = el('time', null, applied(app.created_at));
+    // Applied: the day, and the time under it in gray (like Notifications)
+    const when = el('time', 'lead-app-when');
+    when.append(el('span', null, applied(app.created_at)), el('span', 'lead-app-muted', ET_TIME.format(new Date(app.created_at))));
     when.dateTime = app.created_at;
     when.title = FULL.format(new Date(app.created_at));
 
