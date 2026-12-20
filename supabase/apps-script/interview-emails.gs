@@ -21,7 +21,9 @@
  * migration 013, kept in Script properties as INTERVIEW_SECRET.
  *
  * The same check emails each new applicant a thank-you (migration 019)
- * and emails all leaders "New tutor application" with the details.
+ * and emails all leaders "New tutor application" with the details. After
+ * a booking, it emails the interviewer and the note taker their part
+ * ("You're the interviewer" / "You're the note taker", migration 022).
  *
  * Setup for confirmations (once): Project Settings (gear) → Script
  * properties → INTERVIEW_SECRET = the value 013 showed. Then pick
@@ -150,6 +152,7 @@ function sendConfirmations() {
     console.log('Confirmed ' + list.length + ' interview(s).');
     sendThanks_(secret);
     sendAlerts_(secret);
+    sendBookingEmails_(secret);
   } finally {
     lock.releaseLock();
   }
@@ -303,6 +306,101 @@ function alertText_(a, name) {
     alertDetails_(a).map(([k, v]) => k + ': ' + v).join('\n') +
     '\n\nOpen Applications: ' + APPLICATIONS_PAGE +
     '\nThe resume is on the Applications page. Reply to this email to write to the applicant.';
+}
+
+// ---------- "Interview booked" email to the two leaders (migration 022) ----------
+
+/**
+ * Emails the interviewer and the note taker about each new booking, each
+ * with their own part. Runs inside sendConfirmations.
+ */
+function sendBookingEmails_(secret) {
+  const res = UrlFetchApp.fetch(SUPABASE_URL + '/rest/v1/rpc/claim_booking_emails', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
+    payload: JSON.stringify({ p_secret: secret }),
+    muteHttpExceptions: true,
+  });
+  if (res.getResponseCode() === 404) return; // not in the database yet
+  if (res.getResponseCode() >= 300) {
+    console.error('Booking emails: Supabase said ' + res.getResponseCode() + ': ' + res.getContentText());
+    return;
+  }
+  const list = JSON.parse(res.getContentText() || '[]') || [];
+  list.forEach((iv) => {
+    const start = new Date(iv.starts_at);
+    const when = Utilities.formatDate(start, TZ, 'EEE, MMM d') + ' at ' + Utilities.formatDate(start, TZ, 'h:mm a');
+    [['host', iv.host_email], ['notes', iv.notes_email]].forEach(([role, to]) => {
+      if (!to) return;
+      MailApp.sendEmail({
+        to: to,
+        subject: (role === 'host' ? 'You’re the interviewer: ' : 'You’re the note taker: ') + iv.applicant_name + ', ' + when,
+        name: 'Mindset2Learn Website',
+        replyTo: iv.applicant_email, // Reply writes to the applicant
+        htmlBody: bookedHtml_(iv, role),
+        body: bookedText_(iv, role),
+      });
+    });
+  });
+  console.log('Told leaders about ' + list.length + ' booking(s).');
+}
+
+/** What this leader does, in plain words. role = 'host' or 'notes'. */
+function bookedSteps_(iv, role) {
+  const first = (n) => String(n || '').trim().split(' ')[0];
+  const who = first(iv.applicant_name) || 'the applicant';
+  const host = first(iv.host_name) || 'The interviewer';
+  const notes = iv.notes_name ? first(iv.notes_name) : '';
+  if (iv.mode !== 'virtual') {
+    return role === 'host'
+      ? ['You’re the interviewer. It’s in person at the office.', notes ? notes + ' takes notes.' : 'Nobody is taking notes this time.']
+      : ['You’re the note taker. It’s in person at the office.', host + ' is the interviewer.'];
+  }
+  return role === 'host'
+    ? ['You’re the interviewer, so you host the Google Meet.',
+       'Open the Meet a few minutes early. ' + who + ' will be waiting in the lobby: click Admit to let them in. Only you can let them in.',
+       notes ? notes + ' takes notes and joins on their own.' : 'Nobody is taking notes this time.']
+    : ['You’re the note taker.',
+       'Join with the Meet link below; you go straight in.',
+       host + ' is the interviewer and lets ' + who + ' in.'];
+}
+
+function bookedHtml_(iv, role) {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const row = (k, v) => '<tr><td style="padding:6px 16px 6px 0;color:#5F5D56;vertical-align:top;white-space:nowrap">' + esc(k) +
+    '</td><td style="padding:6px 0;color:#1C1B18">' + v + '</td></tr>';
+  const virtual = iv.mode === 'virtual';
+  return '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1C1B18;max-width:560px">' +
+    '<p style="margin:0 0 4px;color:#F26A1B;font-weight:bold">' + (role === 'host' ? 'You’re the interviewer' : 'You’re the note taker') + '</p>' +
+    '<h2 style="margin:0 0 16px;font-size:22px">Tutor interview: ' + esc(iv.applicant_name) + '</h2>' +
+    bookedSteps_(iv, role).map((t) => '<p style="margin:0 0 8px">' + esc(t) + '</p>').join('') +
+    '<table style="border-collapse:collapse;margin:16px 0 0">' +
+    row('When', esc(whenText_(iv)) + ' (Eastern Time)') +
+    row('Where', virtual ? 'Google Meet' : esc(OFFICE)) +
+    row('Interviewer', esc(iv.host_name || '—')) +
+    row('Note taker', esc(iv.notes_name || 'Nobody')) +
+    row('Applicant', esc(iv.applicant_name) + ' (' + esc(iv.applicant_email) + ')') +
+    '</table>' +
+    '<p style="margin:24px 0">' +
+    (virtual ? '<a href="' + esc(iv.meet_url) + '" style="display:inline-block;padding:12px 28px;border-radius:999px;background:#F26A1B;color:#FFFFFF;font-weight:bold;text-decoration:none;margin:0 8px 8px 0">Open Google Meet</a>' : '') +
+    '<a href="' + APPLICATIONS_PAGE + '" style="display:inline-block;padding:11px 27px;border-radius:999px;border:1px solid #1C1B18;color:#1C1B18;font-weight:bold;text-decoration:none">Their application</a>' +
+    '</p>' +
+    '<p style="margin:0;color:#5F5D56;font-size:13px">It’s on your Google Calendar too. Reply to this email to write to the applicant.</p>' +
+    '</div>';
+}
+
+function bookedText_(iv, role) {
+  const virtual = iv.mode === 'virtual';
+  return (role === 'host' ? 'You’re the interviewer' : 'You’re the note taker') + ': ' + iv.applicant_name + '\n\n' +
+    bookedSteps_(iv, role).join('\n') + '\n\n' +
+    'When: ' + whenText_(iv) + ' (Eastern Time)\n' +
+    'Where: ' + (virtual ? 'Google Meet, ' + iv.meet_url : OFFICE) + '\n' +
+    'Interviewer: ' + (iv.host_name || '—') + '\n' +
+    'Note taker: ' + (iv.notes_name || 'Nobody') + '\n' +
+    'Applicant: ' + iv.applicant_name + ' (' + iv.applicant_email + ')\n\n' +
+    'Their application: ' + APPLICATIONS_PAGE + '\n' +
+    'It’s on your Google Calendar too. Reply to this email to write to the applicant.';
 }
 
 /** "Friday, December 18, 10:15 – 11:00 AM" (Eastern Time) */
