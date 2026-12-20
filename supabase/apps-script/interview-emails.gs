@@ -315,6 +315,23 @@ function whenText_(iv) {
   return Utilities.formatDate(s, TZ, 'EEEE, MMMM d') + ', ' + range;
 }
 
+/**
+ * A Google Calendar "add this event" link for the applicant. They aren't a
+ * guest on the leaders' calendar event (so Meet always makes them "Ask to
+ * join" and the interviewer lets them in), so this puts it on their calendar.
+ */
+function calendarLink_(iv) {
+  const t = (d) => Utilities.formatDate(new Date(d), 'UTC', "yyyyMMdd'T'HHmmss'Z'");
+  const virtual = iv.mode === 'virtual';
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+    '&text=' + encodeURIComponent('Mindset2Learn tutor interview') +
+    '&dates=' + t(iv.starts_at) + '/' + t(iv.ends_at) +
+    '&details=' + encodeURIComponent(virtual
+      ? 'Google Meet: ' + iv.meet_url + '\nWhen you open the link, click "Ask to join" and your interviewer will let you in.'
+      : 'In person at our office: ' + OFFICE) +
+    '&location=' + encodeURIComponent(virtual ? iv.meet_url : OFFICE);
+}
+
 function confirmHtml_(iv) {
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const p = (html) => '<p style="margin:0 0 16px">' + html + '</p>';
@@ -326,7 +343,7 @@ function confirmHtml_(iv) {
     p('Hi ' + esc(iv.applicant_name) + ',') +
     p('You’re all set for your tutor interview with Mindset2Learn. It takes about 45 minutes.') +
     '<table style="border-collapse:collapse;margin:0 0 16px">' +
-    row('When', esc(whenText_(iv)) + ' (Eastern Time)') +
+    row('When', esc(whenText_(iv)) + ' (Eastern Time)<br><a href="' + esc(calendarLink_(iv)) + '" style="color:#F26A1B">Add to my calendar</a>') +
     (virtual
       ? row('Where', 'Google Meet')
       : row('Where', esc(OFFICE) + '<br><a href="' + maps + '" style="color:#F26A1B">Open in Google Maps</a>')) +
@@ -351,6 +368,7 @@ function confirmText_(iv) {
   return 'Hi ' + iv.applicant_name + ',\n\n' +
     'You’re all set for your tutor interview with Mindset2Learn. It takes about 45 minutes.\n\n' +
     'When: ' + whenText_(iv) + ' (Eastern Time)\n' +
+    'Add to my calendar: ' + calendarLink_(iv) + '\n' +
     (virtual
       ? 'Where: Google Meet, ' + iv.meet_url + '\nWhen you open the link, click "Ask to join" and your interviewer will let you in.\n\n'
       : 'Where: ' + OFFICE + '\n\n') +

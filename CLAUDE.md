@@ -48,7 +48,7 @@ All four are "leaders" with /leadership accounts. Leaders other than Shining are
   - **Two leaders per interview** (020): an interviewer plus a note taker. Applicants only see times when 2 leaders are free, unless those fall on fewer than 3 days in the next 7; then 1-person times show too.
   - **Who gets picked:** fewest interviews that week (both roles count), then random. A leader with a connected calendar becomes the interviewer.
 - **Emails** come from the company Gmail, through `supabase/apps-script/interview-emails.gs` (a web app plus a 5-minute trigger): invite links, booking confirmations (with the Meet link or office address), the thank-you email, and a "New tutor application" email to all leaders. Replies go to the leader who sent the invite.
-- **Calendars**: `supabase/apps-script/leader-calendar.gs` runs in each leader's own Google account and puts their interviews on their own calendar (they host the Meet; the applicant and note taker are guests). It's the final version; see "Calendars" below.
+- **Calendars**: `supabase/apps-script/leader-calendar.gs` runs in each leader's own Google account and puts their interviews on their own calendar (the interviewer hosts the Meet and is the only one who can let people in; the note taker is a guest and goes straight in; the applicant isn't on the event, gets the link and an "Add to my calendar" link by email, and always has to "Ask to join"). Event titles say who does what ("Tutor interview: Jane Doe (Shining hosts, Tori takes notes)"), the interviewer gets a 10-minute reminder, and Upcoming interviews spells out each leader's part. It's the final version; see "Calendars" below.
 
 ### Setup status
 - Calendar script connected: **Shining only**. Jerome, Tori and Neena get connected **in person on Sunday, 2026-12-20** (steps in `supabase/README.md`: Account → Make calendar key; new Apps Script project; paste `leader-calendar.gs`; add the Calendar API service; script property `CALENDAR_KEY`; run `setup`). The log should then say "For [name]: added 0, updated 0, removed 0."
@@ -87,6 +87,8 @@ All four are "leaders" with /leadership accounts. Leaders other than Shining are
 
 **Every calendar change (wording, guests, note taker, cancel, reschedule, change interviewer) must be made on the website or in SQL, never by changing `leader-calendar.gs`.** Asking leaders to paste a new script is a real burden. If something truly can't be done without a script change, say so and ask first.
 
+No co-hosts: 3 of the 4 leaders use free Gmail, where only the Meet's owner (the interviewer) can let people in. Decided 2026-12-20: the applicant always asks to join and the interviewer admits them.
+
 To change an event already on someone's calendar, set `interviews.calendar_update_at`; their script patches it on its next check (every 5 minutes).
 
 The company script (`interview-emails.gs`) runs in the company Gmail, which Shining controls. After changing it: paste, Save, then Deploy → **Manage deployments** → pencil → New version → Deploy. Never use "New deployment" (it changes the web address).
@@ -104,4 +106,4 @@ The company script (`interview-emails.gs`) runs in the company Gmail, which Shin
 
 ## Cache busting
 
-Browsers keep copies of CSS/JS files for a while. Every `leadership/*.html` page loads its CSS/JS with `?v=N` (one shared number, now 23). **When any leadership CSS or JS changes (including `css/styles.css`), raise `?v=` on ALL leadership pages in the same commit**, so nobody gets an old file mixed with a new page. `interview.html` has its own `?v=` on `interview.js`.
+Browsers keep copies of CSS/JS files for a while. Every `leadership/*.html` page loads its CSS/JS with `?v=N` (one shared number, now 24). **When any leadership CSS or JS changes (including `css/styles.css`), raise `?v=` on ALL leadership pages in the same commit**, so nobody gets an old file mixed with a new page. `interview.html` has its own `?v=` on `interview.js`.

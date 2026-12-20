@@ -8,9 +8,10 @@
  *     virtual: a Google Meet that YOU host, so you can let the applicant in)
  *   • update: change an event (for example a new note taker)
  *   • remove: take a cancelled interview off (Google tells the guests)
- * The applicant and the note taker are invited as guests, so the event
- * shows on their calendars too, with the same Meet link. The applicant
- * can't edit it or see the other guests.
+ * The note taker is invited as a guest, so the event shows on their
+ * calendar too, with the same Meet link, and they go straight in. The
+ * applicant isn't on it (they get the link by email), so they always
+ * "Ask to join" and you, the host, let them in.
  *
  * The website builds every event (title, wording, guests, place), so this
  * file shouldn't need updating when interviews change. Paste it once.

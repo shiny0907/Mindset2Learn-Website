@@ -99,7 +99,6 @@
   const interviewFor = (app) => interviews.find((iv) => sameEmail(iv.applicant_email, app.email)) || null;
   const byWho = (id) => (id === me ? 'you' : id ? team.firstName(id) : 'a leader');
   // Interviewer and note taker as "you and Neena" / "Jerome and Neena" (you first)
-  const pair = (a, b, name) => [a, b].filter(Boolean).sort((x, y) => (y === me) - (x === me)).map(name).join(' and ') || name(null);
 
   // ---------- Formatting ----------
   const DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
@@ -111,10 +110,14 @@
   const ET_WHEN = new Intl.DateTimeFormat('en-US', { timeZone: ET, weekday: 'short', month: 'short', day: 'numeric' });
   const ET_TIME = new Intl.DateTimeFormat('en-US', { timeZone: ET, hour: 'numeric', minute: '2-digit' });
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-  // "Thu, Dec 18, 4:00 PM · Virtual · with Jerome and Neena" (interviewer and note taker)
+  // "Thu, Dec 18, 4:00 PM · Virtual · Jerome hosts, Neena takes notes" (the host lets the applicant in)
+  const roles = (iv) => [
+    iv.leader_id && `${byWho(iv.leader_id)} ${iv.mode === 'virtual' ? 'host' : 'interview'}${iv.leader_id === me ? '' : 's'}`,
+    iv.note_taker_id && `${byWho(iv.note_taker_id)} take${iv.note_taker_id === me ? '' : 's'} notes`,
+  ].filter(Boolean).join(', ') || 'no leader yet';
   const interviewText = (iv) => {
     const s = new Date(iv.starts_at);
-    return `${ET_WHEN.format(s)}, ${ET_TIME.format(s)} · ${iv.mode === 'virtual' ? 'Virtual' : 'In person'} · with ${pair(iv.leader_id, iv.note_taker_id, byWho)}`;
+    return `${ET_WHEN.format(s)}, ${ET_TIME.format(s)} · ${iv.mode === 'virtual' ? 'Virtual' : 'In person'} · ${cap(roles(iv))}`;
   };
   const isPast = (iv) => new Date(iv.ends_at) < new Date();
   const invitedText = (inv) => `${ET_DAY.format(new Date(inv.created_at))} by ${byWho(inv.sent_by)}`;

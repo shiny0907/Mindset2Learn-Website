@@ -110,11 +110,11 @@ window.M2L_NOTES = (() => {
           p.append(b(who(a.actor_id)), ' cancelled ', b(applicant), '’s booking link');
           break;
         case 'interview_booked':
-          // "with you and Neena" when there is a note taker (migration 020)
-          p.append(b(applicant), ' booked an interview with ');
-          [a.interviewer_id, a.note_taker_id].filter(Boolean).sort((x, y) => (y === me) - (x === me))
-            .forEach((id, i) => { if (i) p.append(' and '); p.append(b(id === me ? 'you' : who(id))); });
-          if (!a.interviewer_id) p.append(b(who(null)));
+          // "Jane booked an interview: you host, Neena takes notes" (migration 020; the host lets them in)
+          p.append(b(applicant), ' booked an interview: ');
+          p.append(b(a.interviewer_id === me ? 'you' : who(a.interviewer_id)),
+            ` ${a.mode === 'virtual' ? 'host' : 'interview'}${a.interviewer_id === me ? '' : 's'}`);
+          if (a.note_taker_id) p.append(', ', b(a.note_taker_id === me ? 'you' : who(a.note_taker_id)), ` take${a.note_taker_id === me ? '' : 's'} notes`);
           break;
         case 'interview_cancelled':
           p.append(b(who(a.actor_id)), ' cancelled ', b(applicant), '’s interview');

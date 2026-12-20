@@ -319,10 +319,24 @@
     return a.slice(-2) === b.slice(-2) ? `${a.slice(0, -3)} – ${b}` : `${a} – ${b}`;
   };
 
-  // "With you and Neena": the interviewer and the note taker (migration 020), you first
-  const withWho = (iv) => {
-    const ids = [iv.leader_id, iv.note_taker_id].filter(Boolean).sort((a, b) => (b === me) - (a === me));
-    return ids.length ? `With ${ids.map((id) => (id === me ? 'you' : firstName(id))).join(' and ')}` : 'With nobody';
+  // Who does what, from your side (migration 020). The interviewer hosts the
+  // Meet and is the only one who can let the applicant in; the note taker
+  // goes straight in. Leaders aren't technical, so each row spells it out.
+  const hostVerb = (iv) => (iv.mode === 'virtual' ? 'host' : 'interview');
+  const roleText = (iv) => {
+    if (iv.leader_id === me) return `You ${hostVerb(iv)}`;
+    if (iv.note_taker_id === me) return 'You take notes';
+    return iv.leader_id ? `${firstName(iv.leader_id)} ${hostVerb(iv)}s` : 'Nobody yet';
+  };
+  // "Open the Meet a few minutes early and let Jane in. Tori takes notes."
+  const roleHelp = (iv) => {
+    const who = (iv.applicant_name || '').trim().split(' ')[0] || 'them';
+    const notes = iv.note_taker_id && iv.note_taker_id !== me ? `${firstName(iv.note_taker_id)} takes notes.` : '';
+    const virtual = iv.mode === 'virtual';
+    if (iv.leader_id === me) return virtual ? `Open the Meet a few minutes early and let ${who} in. ${notes}`.trim() : notes;
+    const host = iv.leader_id ? firstName(iv.leader_id) : 'The interviewer';
+    if (iv.note_taker_id === me) return virtual ? `${host} hosts and lets ${who} in. You go straight in.` : `${host} interviews.`;
+    return notes;
   };
 
   async function loadInterviews() {
@@ -355,10 +369,12 @@
         el('p', 'lead-iv-name', iv.applicant_name),
         el('p', 'lead-iv-detail', `${ivRange(s, e)} · ${iv.mode === 'virtual' ? 'Virtual (Google Meet)' : 'In person at the office'}`),
       );
+      const help = roleHelp(iv);
+      if (help) body.append(el('p', 'lead-iv-detail', help));
       const who = el('span', 'lead-iv-who');
       const dot = el('i');
       if (iv.leader_id) tint(dot, iv.leader_id);
-      who.append(dot, el('span', null, withWho(iv)));
+      who.append(dot, el('span', null, roleText(iv)));
       row.append(date, body, who);
       bookedList.append(row);
     });

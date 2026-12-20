@@ -13,9 +13,10 @@
 -- Booking picks 2 of the free leaders: fewest interviews that week first
 -- (interviewing and note taking both count), then random. If only 1 is
 -- free (a last-resort time), they get it alone. The interviewer is the
--- one whose calendar makes the event; the note taker is added to it as a
--- guest, so both calendars show it with the same Meet link. The applicant
--- can't see the other guests.
+-- one whose calendar makes the event and hosts the Meet; the note taker is
+-- added to it as a guest, so both calendars show it with the same Meet
+-- link. The applicant isn't on the event: they get the link by email and
+-- always "Ask to join", and the interviewer lets them in.
 --
 -- Calendars: the events are built here now (private.calendar_event), and
 -- each leader's calendar script just adds, updates or removes what
@@ -233,8 +234,13 @@ grant execute on function public.book_interview(text, timestamptz, text) to anon
 -- ---------------------------------------------------------
 alter table public.interviews add column if not exists calendar_update_at timestamptz; -- the event needs changing (empty = up to date)
 
--- The Google Calendar event for an interview, written for the applicant,
--- who sees it too. The id is fixed per interview, so it's never made twice.
+-- The Google Calendar event for an interview. Only the two leaders are on
+-- it: the interviewer's calendar owns it (they host the Meet) and the note
+-- taker is a guest, so the note taker goes straight in. The applicant isn't
+-- invited (their confirmation email has the link and an "Add to my
+-- calendar" link), so Meet always makes them "Ask to join" and the
+-- interviewer lets them in. The interviewer gets a reminder 10 minutes
+-- before. The id is fixed per interview, so it's never made twice.
 create or replace function private.calendar_event(p_iv public.interviews)
 returns jsonb
 language sql
@@ -243,32 +249,40 @@ set search_path = ''
 as $$
   select jsonb_strip_nulls(jsonb_build_object(
     'id', 'm2l' || replace(p_iv.id::text, '-', ''),
-    'summary', 'Mindset2Learn tutor interview: ' || p_iv.applicant_name,
-    'description', 'Your 45-minute tutor interview with Mindset2Learn.' || E'\n\n' ||
+    -- "Tutor interview: Jane Doe (Shining hosts, Tori takes notes)": everyone sees their part at a glance
+    'summary', 'Tutor interview: ' || p_iv.applicant_name || ' (' ||
+      coalesce(split_part(l.full_name, ' ', 1), 'nobody') || case when p_iv.mode = 'virtual' then ' hosts' else ' interviews' end ||
+      case when n.user_id is not null then ', ' || split_part(n.full_name, ' ', 1) || ' takes notes' else '' end || ')',
+    'description',
       case when p_iv.mode = 'virtual'
-        then 'Join with the Google Meet link in this event. If it asks, click "Ask to join" and you’ll be let in.'
-        else 'In person at our office: 9701 Main Street, Office 17, Fairfax, VA 22031' end ||
-      E'\n\n' || 'Need to change the time? Reply to the confirmation email from Mindset2Learn Tutoring.',
+        then 'Interviewer: ' || coalesce(l.full_name, 'not set') || E'\n' ||
+             coalesce(split_part(l.full_name, ' ', 1), 'The interviewer') || ' hosts this Google Meet. Open it a few minutes early and let ' ||
+             p_iv.applicant_name || ' in: they wait in the lobby until the host lets them in ("Ask to join"). Only the host can let them in.'
+        else 'Interviewer: ' || coalesce(l.full_name, 'not set') || E'\n' ||
+             'In person at our office: 9701 Main Street, Office 17, Fairfax, VA 22031' end ||
+      case when n.user_id is null then ''
+        else E'\n\nNote taker: ' || n.full_name ||
+             case when p_iv.mode = 'virtual' then E'\nJoin with the Meet link in this event; you go straight in.' else '' end end ||
+      E'\n\nApplicant: ' || p_iv.applicant_name || ' (' || p_iv.applicant_email || ')' ||
+      E'\nTheir application: https://mindset2learn.com/leadership/applications',
     'location', case when p_iv.mode = 'in_person' then '9701 Main Street, Office 17, Fairfax, VA 22031' end,
     'start', jsonb_build_object('dateTime', p_iv.starts_at, 'timeZone', 'America/New_York'),
     'end', jsonb_build_object('dateTime', p_iv.ends_at, 'timeZone', 'America/New_York'),
-    -- The applicant, plus the note taker (the applicant can't see other guests)
-    'attendees', (
-      select jsonb_agg(g) from (
-        select jsonb_build_object('email', p_iv.applicant_email, 'displayName', p_iv.applicant_name) as g
-        union all
-        select jsonb_build_object('email', n.email, 'displayName', n.full_name)
-        from public.leaders n where n.user_id = p_iv.note_taker_id
-      ) x
-    ),
+    -- Just the note taker (the interviewer is the owner)
+    'attendees', case when n.user_id is not null
+      then jsonb_build_array(jsonb_build_object('email', n.email, 'displayName', n.full_name)) end,
     'guestsCanModify', false,
     'guestsCanInviteOthers', false,
-    'guestsCanSeeOtherGuests', false,
-    'reminders', jsonb_build_object('useDefault', true),
+    'guestsCanSeeOtherGuests', true,
+    'reminders', jsonb_build_object('useDefault', false,
+      'overrides', jsonb_build_array(jsonb_build_object('method', 'popup', 'minutes', 10))),
     'conferenceData', case when p_iv.mode = 'virtual' then jsonb_build_object('createRequest', jsonb_build_object(
       'requestId', 'm2l' || replace(p_iv.id::text, '-', ''),
       'conferenceSolutionKey', jsonb_build_object('type', 'hangoutsMeet'))) end
-  ));
+  ))
+  from (select 1) one
+  left join public.leaders l on l.user_id = p_iv.leader_id
+  left join public.leaders n on n.user_id = p_iv.note_taker_id;
 $$;
 
 revoke execute on function private.calendar_event(public.interviews) from public, anon, authenticated;
