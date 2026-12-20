@@ -660,7 +660,6 @@ html.side-collapsed .lead-side-toggle .icon { transform: scaleX(-1); }
 [data-status="Former Tutor"] { --c: #8A4FBF; }
 /* Inquiries (023): New is green like above */
 [data-status="Called"] { --c: var(--yellow); }
-[data-status="Consultation booked"] { --c: var(--orange); }
 [data-status="Became client"] { --c: #1C8C8C; }
 [data-status="Not a fit"] { --c: var(--error); }
 

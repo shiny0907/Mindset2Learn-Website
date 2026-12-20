@@ -9,7 +9,8 @@
 --   • inquiry_views: seen/unseen per leader, like Applications (018)
 --   • claim_inquiry_alerts(secret): the company email script emails all
 --     leaders "New family inquiry" (same secret as 013)
--- Statuses: New, Called, Consultation booked, Became client, Not a fit.
+-- Statuses: New, Called, Became client, Not a fit. Just a list of the
+-- families' responses: nothing goes on a calendar.
 -- (It's a free consultation; we never say "assessment".)
 --
 -- Safe to run more than once.

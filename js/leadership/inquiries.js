@@ -11,7 +11,7 @@
   const { client } = await window.M2L_APP.start('inquiries');
 
   // Order = the order in the status dropdown. Colors live in leadership.css.
-  const STATUSES = ['New', 'Called', 'Consultation booked', 'Became client', 'Not a fit'];
+  const STATUSES = ['New', 'Called', 'Became client', 'Not a fit'];
 
   const rowsEl = document.querySelector('[data-rows]');
   const filterWrap = document.querySelector('[data-filter]');
@@ -94,7 +94,7 @@
     const set = (key, n) => countUp(document.querySelector(`[data-stat="${key}"]`), n);
     set('total', total);
     set('new', count('New'));
-    set('booked', count('Consultation booked'));
+    set('called', count('Called'));
     set('clients', clients);
     const weekAgo = Date.now() - 7 * 864e5;
     const thisWeek = list.filter((q) => new Date(q.created_at).getTime() > weekAgo).length;
@@ -292,7 +292,7 @@
     box.id = label.htmlFor;
     box.rows = 3;
     box.maxLength = 4000;
-    box.placeholder = 'For the whole team: when you called, what their child needs, the consultation time…';
+    box.placeholder = 'For the whole team: when you called, what their child needs…';
     box.value = q.draft != null ? q.draft : (q.notes || ''); // what they typed survives a redraw
 
     let timer = null;

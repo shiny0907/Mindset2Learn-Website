@@ -34,7 +34,7 @@ All four are "leaders" with /leadership accounts. Leaders other than Shining are
   - **Notifications**: a feed of applications, invites and bookings, with an unread badge.
   - **Clients**, **Tutors**: greyed-out "coming soon".
   - **Tutor Map**: tutors from the Google Sheet (`tutor-sync.gs`).
-  - **Inquiries** (023): families from the "Get Started" form. Same table as Applications: stats, search, status filter (New, Called, Consultation booked, Became client, Not a fit; it's a free consultation, never "assessment"), rows that open with the message and shared notes, seen/unseen per leader, a Call button, Delete under Edit. Each new one makes a notification and a "New family inquiry" email to all leaders.
+  - **Inquiries** (023): families from the "Get Started" form. Same table as Applications: stats, search, status filter (New, Called, Became client, Not a fit; just the families' responses, nothing on calendars; it's a free consultation, never "assessment"), rows that open with the message and shared notes, seen/unseen per leader, a Call button, Delete under Edit. Each new one makes a notification and a "New family inquiry" email to all leaders.
   - **Applications**: stats, filters, search. Includes the 42 applicants from the old Google Form (copied in once on 2026-12-20; no resumes, so their View is greyed out).
     - Rows open in place with all the details, availability, shared notes and the interview info.
     - Seen/unseen is per leader. Statuses are set by hand. Delete is available; deleting an application also cancels that person's upcoming interview (off the calendars within 5 minutes) and turns off their unused invite link (016).
@@ -106,4 +106,4 @@ The company script (`interview-emails.gs`) runs in the company Gmail, which Shin
 
 ## Cache busting
 
-Browsers keep copies of CSS/JS files for a while. Every `leadership/*.html` page loads its CSS/JS with `?v=N` (one shared number, now 25). **When any leadership CSS or JS changes (including `css/styles.css`), raise `?v=` on ALL leadership pages in the same commit**, so nobody gets an old file mixed with a new page. `interview.html` has its own `?v=` on `interview.js`.
+Browsers keep copies of CSS/JS files for a while. Every `leadership/*.html` page loads its CSS/JS with `?v=N` (one shared number, now 26). **When any leadership CSS or JS changes (including `css/styles.css`), raise `?v=` on ALL leadership pages in the same commit**, so nobody gets an old file mixed with a new page. `interview.html` has its own `?v=` on `interview.js`.
