@@ -7,8 +7,9 @@
 --     only leaders can read them)
 --   • a notification for every new inquiry ("NAME reached out")
 --   • inquiry_views: seen/unseen per leader, like Applications (018)
---   • claim_inquiry_alerts(secret): the company email script emails all
---     leaders "New family inquiry" (same secret as 013)
+-- Like Applications: a notification (which counts toward the number on
+-- Notifications), no number on the Inquiries tab itself, and no email
+-- (decided 2026-12-20).
 -- Statuses: New, Called, Became client, Not a fit. Just a list of the
 -- families' responses: nothing goes on a calendar.
 -- (It's a free consultation; we never say "assessment".)
@@ -27,9 +28,9 @@ create table if not exists public.inquiries (
   message      text,
   page         text,             -- which page they sent it from ("/book")
   status       text not null default 'New',
-  notes        text,             -- shared notes for the whole team
-  notified_at  timestamptz       -- when leaders were emailed about it
+  notes        text              -- shared notes for the whole team
 );
+alter table public.inquiries drop column if exists notified_at; -- an email was planned, then dropped
 
 create index if not exists inquiries_created_at_idx on public.inquiries (created_at desc);
 
@@ -166,58 +167,7 @@ create trigger on_inquiry_received
   for each row
   execute function public.log_new_inquiry();
 
--- ---------------------------------------------------------
--- claim_inquiry_alerts(secret): "New family inquiry" emails to leaders.
--- New inquiries nobody has emailed leaders about, marked; plus the
--- leaders' addresses (test accounts left out). Last 2 days, at most 50.
--- Returns { "to": [emails], "inquiries": [...] }.
--- ---------------------------------------------------------
-create or replace function public.claim_inquiry_alerts(p_secret text)
-returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_to  jsonb;
-  v_out jsonb;
-begin
-  if p_secret is null or not exists (
-    select 1 from private.sync_secrets
-    where name = 'interview_emails'
-      and secret_hash = encode(extensions.digest(p_secret, 'sha256'), 'hex')
-  ) then
-    raise exception 'not allowed' using errcode = '42501';
-  end if;
+-- No "New family inquiry" email (it was planned, then dropped)
+drop function if exists public.claim_inquiry_alerts(text);
 
-  select coalesce(jsonb_agg(email order by full_name), '[]'::jsonb) into v_to
-  from public.leaders
-  where coalesce(email, '') like '%@%' and full_name !~* '^test';
-  if jsonb_array_length(v_to) = 0 then
-    return jsonb_build_object('to', v_to, 'inquiries', '[]'::jsonb); -- nobody to tell: leave them for later
-  end if;
-
-  with claimed as (
-    update public.inquiries q
-    set notified_at = now()
-    where q.id in (
-      select id from public.inquiries
-      where notified_at is null
-        and created_at > now() - interval '2 days'
-      order by created_at
-      limit 50
-    )
-    returning q.*
-  )
-  select coalesce(jsonb_agg(jsonb_build_object(
-    'created_at', created_at, 'first_name', first_name, 'last_name', last_name,
-    'email', email, 'phone', phone, 'address', address, 'message', message, 'page', page
-  ) order by created_at), '[]'::jsonb) into v_out
-  from claimed;
-
-  return jsonb_build_object('to', v_to, 'inquiries', v_out);
-end;
-$$;
-
-revoke execute on function public.claim_inquiry_alerts(text) from public;
-grant execute on function public.claim_inquiry_alerts(text) to anon, authenticated;
+drop function if exists public.unseen_inquiries(); -- a tab number was tried, then dropped

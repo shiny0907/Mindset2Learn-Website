@@ -33,7 +33,7 @@ The pages themselves are public files, so they never contain secrets.
 | `migrations/020_two_interviewers.sql` | Two leaders per interview (one interviews, one takes notes); applicants only see times when 2 are free, unless that leaves fewer than 3 days in the next week |
 | `migrations/021_old_form_applications.sql` | The old Google Form's applicants became real rows on Applications (copied once; no resume, so the resume is optional here); drops 007's totals |
 | `migrations/022_booking_emails.sql` | "Interview booked" email to the interviewer and the note taker, each with their part, sent by the company email script |
-| `migrations/023_inquiries.sql` | Inquiries: the "Get Started" form saves here (`submit_inquiry`), the Inquiries tab, a notification and a "New family inquiry" email to leaders |
+| `migrations/023_inquiries.sql` | Inquiries: the "Get Started" form saves here (`submit_inquiry`), the Inquiries tab and a notification for each new one |
 | `apps-script/tutor-sync.gs` | Sheet → Supabase tutor sync (Apps Script) |
 | `apps-script/headcount.gs` | Counts tutors + clients once a day for the Dashboard graph (Apps Script, same project) |
 | `apps-script/interview-emails.gs` | Sends interview invites and booking confirmations from the company Gmail (its own Apps Script project, deployed as a Web app) |

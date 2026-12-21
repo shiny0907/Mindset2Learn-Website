@@ -24,8 +24,6 @@
  * and emails all leaders "New tutor application" with the details. After
  * a booking, it emails the interviewer and the note taker their part
  * ("You're the interviewer" / "You're the note taker", migration 022).
- * And when a family sends the "Get Started" form, it emails all leaders
- * "New family inquiry" (migration 023).
  *
  * Setup for confirmations (once): Project Settings (gear) → Script
  * properties → INTERVIEW_SECRET = the value 013 showed. Then pick
@@ -155,7 +153,6 @@ function sendConfirmations() {
     sendThanks_(secret);
     sendAlerts_(secret);
     sendBookingEmails_(secret);
-    sendInquiryAlerts_(secret);
   } finally {
     lock.releaseLock();
   }
@@ -404,80 +401,6 @@ function bookedText_(iv, role) {
     'Applicant: ' + iv.applicant_name + ' (' + iv.applicant_email + ')\n\n' +
     'Their application: ' + APPLICATIONS_PAGE + '\n' +
     'It’s on your Google Calendar too. Reply to this email to write to the applicant.';
-}
-
-// ---------- "New family inquiry" email to leaders (migration 023) ----------
-
-const INQUIRIES_PAGE = 'https://mindset2learn.com/leadership/inquiries';
-
-/** Emails all leaders about each new "Get Started" form. Runs inside sendConfirmations. */
-function sendInquiryAlerts_(secret) {
-  const res = UrlFetchApp.fetch(SUPABASE_URL + '/rest/v1/rpc/claim_inquiry_alerts', {
-    method: 'post',
-    contentType: 'application/json',
-    headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
-    payload: JSON.stringify({ p_secret: secret }),
-    muteHttpExceptions: true,
-  });
-  if (res.getResponseCode() === 404) return; // not in the database yet
-  if (res.getResponseCode() >= 300) {
-    console.error('Inquiry emails: Supabase said ' + res.getResponseCode() + ': ' + res.getContentText());
-    return;
-  }
-  const out = JSON.parse(res.getContentText() || '{}') || {};
-  const to = (out.to || []).join(',');
-  const list = out.inquiries || [];
-  if (!to) return;
-  list.forEach((q) => {
-    const name = (q.first_name + ' ' + q.last_name).trim();
-    MailApp.sendEmail({
-      to: to,
-      subject: 'New family inquiry: ' + name,
-      name: 'Mindset2Learn Website',
-      replyTo: q.email, // Reply writes to the family
-      htmlBody: inquiryHtml_(q, name),
-      body: inquiryText_(q, name),
-    });
-  });
-  console.log('Told leaders about ' + list.length + ' new inquiry(s).');
-}
-
-/** The details in the inquiry email, in order. */
-function inquiryDetails_(q) {
-  const d = String(q.phone || '').replace(/\D/g, '');
-  return [
-    ['Phone', d.length === 10 ? d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6) : (q.phone || '—')],
-    ['Email', q.email],
-    ['Address', q.address || '—'],
-    ['Sent', Utilities.formatDate(new Date(q.created_at), TZ, 'EEE, MMM d, h:mm a') + ' (Eastern Time)'],
-  ];
-}
-
-function inquiryHtml_(q, name) {
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const rows = inquiryDetails_(q).map(([k, v]) =>
-    '<tr><td style="padding:6px 16px 6px 0;color:#5F5D56;vertical-align:top;white-space:nowrap">' + esc(k) +
-    '</td><td style="padding:6px 0;color:#1C1B18">' + esc(v) + '</td></tr>').join('');
-  return '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1C1B18;max-width:560px">' +
-    '<p style="margin:0 0 4px;color:#F26A1B;font-weight:bold">New family inquiry</p>' +
-    '<h2 style="margin:0 0 16px;font-size:22px">' + esc(name) + '</h2>' +
-    '<p style="margin:0 0 16px">They filled in the Get Started form. Give them a call for their free consultation.</p>' +
-    '<table style="border-collapse:collapse">' + rows + '</table>' +
-    (q.message ? '<p style="margin:16px 0 4px;color:#5F5D56">Their message</p><p style="margin:0;white-space:pre-wrap">' + esc(q.message) + '</p>' : '') +
-    '<p style="margin:24px 0">' +
-    '<a href="' + INQUIRIES_PAGE + '" style="display:inline-block;padding:12px 28px;border-radius:999px;background:#F26A1B;color:#FFFFFF;font-weight:bold;text-decoration:none">Open Inquiries</a>' +
-    '</p>' +
-    '<p style="margin:0;color:#5F5D56;font-size:13px">Reply to this email to write to the family.</p>' +
-    '</div>';
-}
-
-function inquiryText_(q, name) {
-  return 'New family inquiry: ' + name + '\n\n' +
-    'They filled in the Get Started form. Give them a call for their free consultation.\n\n' +
-    inquiryDetails_(q).map(([k, v]) => k + ': ' + v).join('\n') +
-    (q.message ? '\n\nTheir message:\n' + q.message : '') +
-    '\n\nOpen Inquiries: ' + INQUIRIES_PAGE +
-    '\nReply to this email to write to the family.';
 }
 
 /** "Friday, December 18, 10:15 – 11:00 AM" (Eastern Time) */

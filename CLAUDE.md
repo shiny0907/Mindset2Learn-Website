@@ -34,7 +34,7 @@ All four are "leaders" with /leadership accounts. Leaders other than Shining are
   - **Notifications**: a feed of applications, invites and bookings, with an unread badge.
   - **Clients**, **Tutors**: greyed-out "coming soon".
   - **Tutor Map**: tutors from the Google Sheet (`tutor-sync.gs`).
-  - **Inquiries** (023): families from the "Get Started" form. Same table as Applications: stats, search, status filter (New, Called, Became client, Not a fit; just the families' responses, nothing on calendars; it's a free consultation, never "assessment"), rows that open with the message and shared notes, seen/unseen per leader, a Call button, Delete under Edit. Each new one makes a notification and a "New family inquiry" email to all leaders.
+  - **Inquiries** (023): families from the "Get Started" form. Same table as Applications: stats, search, status filter (New, Called, Became client, Not a fit; just the families' responses, nothing on calendars; it's a free consultation, never "assessment"), rows that open with the message and shared notes, seen/unseen per leader, a Call button, Delete under Edit. Each new one makes a notification, like an application (no email, no number on the tab).
   - **Applications**: stats, filters, search. Includes the 42 applicants from the old Google Form (copied in once on 2026-12-20; no resumes, so their View is greyed out).
     - Rows open in place with all the details, availability, shared notes and the interview info.
     - Seen/unseen is per leader. Statuses are set by hand. Delete is available; deleting an application also cancels that person's upcoming interview (off the calendars within 5 minutes) and turns off their unused invite link (016).
@@ -54,7 +54,7 @@ All four are "leaders" with /leadership accounts. Leaders other than Shining are
 - Calendar script connected for **all 4 leaders** (2026-12-20). Steps for anyone new are in `supabase/README.md`.
 - "New tutor application" emails to the leaders: sent by the company script (`interview-emails.gs`, `sendAlerts_`) from `claim_application_alerts` (migration 019; addresses from `leaders`, test accounts left out). Needs the 2026-12-19 version of the company script pasted and redeployed. The 5 applications before that were marked as already announced (`notified_at`), so nobody got old emails.
 - The booking system was tested end to end on 2026-12-20 (booking, calendars, Meet, confirmation and leader emails); not used with real applicants yet.
-- Inquiries: the company script needs the 2026-12-20 version pasted and redeployed for the "New family inquiry" email. The old Google Form's 3 real responses were copied in on 2026-12-20 (status New, note "From the old Google Form."; tests left out). Close that Google Form (Accepting responses off).
+- Inquiries: The old Google Form's 3 real responses were copied in on 2026-12-20 (status New, note "From the old Google Form."; tests left out). Close that Google Form (Accepting responses off).
 - Company Gmail emails sometimes land in Spam. The real fix is sending from info@mindset2learn.com, which needs Jerome in person (Workspace admin).
 
 ### Next, in order
