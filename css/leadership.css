@@ -1762,6 +1762,13 @@ html.side-collapsed .lead-nav-badge {
 .lead-roster-teach.is-empty { color: var(--placeholder); }
 /* Their clients: name, then grade and days & times */
 .lead-roster-clients { margin: 0.75rem 1rem 0; padding-top: 0.7rem; border-top: 1px solid var(--line); }
+/* "Show 8 clients" row: opens the list in place (same chevron as Applications rows) */
+.lead-roster-clients:has(.lead-roster-fold) { padding-top: 0; }
+.lead-roster-fold { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; padding: 0.6rem 0; border: 0; background: none; font: inherit; font-size: 0.875rem; font-weight: 500; color: var(--ink); text-align: left; cursor: pointer; transition: color var(--dur); }
+.lead-roster-fold:hover, .lead-roster-fold:hover .lead-app-chev { color: var(--orange); }
+.lead-roster-clients.is-open .lead-app-chev { transform: rotate(180deg); }
+.lead-roster-client-box { padding-bottom: 0.15rem; }
+.lead-roster-client-box[hidden] { display: none; }
 .lead-roster-client-list { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
 .lead-roster-client { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.45rem; font-size: 0.9rem; line-height: 1.35; }
 .lead-roster-client .lead-list-link { font-size: inherit; font-weight: 500; }

@@ -174,6 +174,7 @@
 
   // Which tab each card shows (Clients or Subs), kept when the page redraws
   const subTab = new Map();
+  const openLists = new Set(); // tutors whose client list is open
 
   // One client under the tutor's name: Arya · 4th · Wed 5–6 PM
   function clientLine(c) {
@@ -216,9 +217,12 @@
     li.append(el('p', 'lead-roster-teach', teach || 'Subjects and grades not added yet'));
     if (!teach) li.lastChild.classList.add('is-empty');
 
-    // Their clients, right under the name (no opening needed). Clients they
-    // sub for are on a second tab, "Subs", so the two never mix.
+    // Their clients, folded away so 30 cards stay short: one "Show clients"
+    // row opens the list in place (it stays open across redraws, and a search
+    // for a client's name opens it). Clients they sub for are on a second
+    // tab, "Subs", so the two never mix.
     const box = el('div', 'lead-roster-clients');
+    const inner = el('div', 'lead-roster-client-box');
     const listOf = (items, empty) => {
       if (!items.length) return el('p', 'lead-app-muted', empty);
       const ul = el('ul', 'lead-roster-client-list');
@@ -246,9 +250,32 @@
         mineList.hidden = key !== 'mine';
         subList.hidden = key !== 'subs';
       };
-      box.append(switcher, mineList, subList);
+      inner.append(switcher, mineList, subList);
       show();
-    } else box.append(mineList);
+    } else inner.append(mineList);
+    if (mine.length || subs.length) {
+      const fold = el('button', 'lead-roster-fold');
+      fold.type = 'button';
+      const label = el('span');
+      fold.append(label);
+      fold.insertAdjacentHTML('beforeend', '<svg class="icon lead-app-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
+      const what = [mine.length && plural(mine.length, 'client'), subs.length && `${subs.length} ${subs.length === 1 ? 'sub' : 'subs'}`].filter(Boolean).join(' · ');
+      const set = (open) => {
+        inner.hidden = !open;
+        box.classList.toggle('is-open', open);
+        fold.setAttribute('aria-expanded', String(open));
+        label.textContent = open ? 'Hide clients' : `Show ${what}`;
+      };
+      fold.addEventListener('click', () => {
+        const open = inner.hidden;
+        if (open) openLists.add(t.id); else openLists.delete(t.id);
+        set(open);
+      });
+      const text = searchEl.value.trim().toLowerCase();
+      const found = text && [...mine, ...subs].some((c) => (c.name || '').toLowerCase().includes(text));
+      set(openLists.has(t.id) || Boolean(found));
+      box.append(fold, inner);
+    } else box.append(inner);
     li.append(box);
 
     // How to reach them
@@ -490,7 +517,9 @@
     history.replaceState(null, '', location.pathname);
     const t = list.find((x) => x.id === openId);
     if (t) {
-      if (t.status !== view) { view = t.status; tabSwitch.set(view); renderAll(); }
+      openLists.add(t.id);
+      if (t.status !== view) { view = t.status; tabSwitch.set(view); }
+      renderAll();
       jumpTo(t.id);
     }
   }
