@@ -54,7 +54,23 @@
     if (res.error && res.error.code === '42703') res = await load(COLS); // before migration 015
     return res;
   }
-  const { data, error } = await loadApps();
+  // Hired applicants on the Tutors list (migration 028 adds them when marked Hired):
+  // application id → tutor id, and email → tutor id for people hired before that
+  const asTutor = new Map();
+  const tutorByEmail = new Map();
+  async function loadTutorLinks() {
+    const { data: rows, error: linkError } = await client.from('tutors').select('id, email, application_id');
+    if (linkError) return;
+    asTutor.clear();
+    tutorByEmail.clear();
+    rows.forEach((t) => {
+      if (t.application_id) asTutor.set(t.application_id, t.id);
+      if (t.email) tutorByEmail.set(t.email.trim().toLowerCase(), t.id);
+    });
+  }
+  const tutorOf = (app) => asTutor.get(app.id) || (app.email ? tutorByEmail.get(app.email.trim().toLowerCase()) : null);
+
+  const [{ data, error }] = await Promise.all([loadApps(), loadTutorLinks()]);
 
   if (error) {
     document.querySelectorAll('[data-stat]').forEach((n) => { n.textContent = '–'; });
@@ -235,6 +251,18 @@
       }
       renderStats();
       renderFilters();
+      // Hired: the database just added them to Tutors. Say so for a moment,
+      // and the open row gets a Tutor profile button.
+      if (next === 'Hired' || HIRED.includes(before) !== HIRED.includes(next)) {
+        await loadTutorLinks();
+        tutorLink(app);
+      }
+      if (next === 'Hired' && before !== 'Hired' && tutorOf(app)) {
+        const flash = el('span', 'lead-app-flash', 'Added to Tutors');
+        flash.setAttribute('role', 'status');
+        dd.wrap.after(flash);
+        setTimeout(() => flash.remove(), 5000);
+      }
     });
     return dd.wrap;
   }
@@ -607,13 +635,30 @@
       if (row.getBoundingClientRect().top < 0) row.scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
       row.querySelector('.lead-app-name').focus({ preventScroll: true });
     });
-    foot.append(close);
+    // Hired: a button to their Tutor profile, before Close
+    const holder = el('span', 'lead-inq-client');
+    holder.dataset.tutorLink = app.id;
+    tutorLink(app, holder);
+    foot.append(holder, close);
     more.append(foot);
 
     slide.append(more);
     td.append(slide);
     tr.append(td);
     return tr;
+  }
+
+  // Tutor profile button in the open row (hired applicants who are on the Tutors list)
+  function tutorLink(app, holder = rowsEl.querySelector(`[data-tutor-link="${CSS.escape(app.id)}"]`)) {
+    if (!holder) return;
+    holder.replaceChildren();
+    const tutorId = HIRED.includes(app.status) ? tutorOf(app) : null;
+    if (!tutorId) return;
+    const a = el('a', 'lead-resume');
+    a.href = `/leadership/tutor?id=${tutorId}`;
+    a.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    a.append('Tutor profile');
+    holder.append(a);
   }
 
   // ---------- Row buttons: invite to an interview, delete ----------
@@ -921,6 +966,7 @@
     const [fresh, inv, ivs, views] = await Promise.all([
       loadApps(), loadInvites(), loadInterviews(),
       canMarkSeen ? client.from('application_views').select('application_id') : Promise.resolve({ data: [] }),
+      loadTutorLinks(),
     ]);
     if (fresh.error) return; // try again next time
     const old = new Map(apps.map((a) => [a.id, a]));

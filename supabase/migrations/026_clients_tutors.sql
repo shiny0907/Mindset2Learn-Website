@@ -35,7 +35,7 @@ alter table public.tutors add column if not exists updated_by uuid references pu
 alter table public.tutors add column if not exists geocode_tried_at timestamptz; -- last pin lookup that found nothing
 alter table public.tutors add column if not exists subjects   text;   -- what they teach ("Math, Reading")
 alter table public.tutors add column if not exists grades     text;   -- which grades ("K, 1st, 2nd")
-alter table public.tutors add column if not exists taking_clients boolean not null default true; -- "Can take more clients"
+alter table public.tutors add column if not exists taking_clients boolean not null default true; -- "Can take more clients" (028 allows null = not set yet)
 
 alter table public.tutors drop constraint if exists tutors_status_check;
 alter table public.tutors add constraint tutors_status_check check (status in ('current', 'past'));

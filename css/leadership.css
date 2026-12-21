@@ -983,7 +983,9 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
 .lead-app-row { scroll-margin-top: 5rem; } /* Close scrolls back to the row, clear of the top bar */
 /* Close button at the end of the open panel */
 .lead-app-foot { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
-.lead-inq-client:not(:empty) { margin-right: 0.5rem; } /* Inquiries: Add as client, before Close */
+.lead-inq-client:not(:empty) { margin-right: 0.5rem; } /* Inquiries: Add as client; Applications: Tutor profile (before Close) */
+/* Applications: "Added to Tutors" next to the status for a few seconds after picking Hired */
+.lead-app-flash { display: inline-block; margin-left: 0.5rem; color: var(--success); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; }
 /* Seen (you opened it before): greys a little, like read mail.
    Pointing at a row (mouse only) tints it peach, like the invite button.
    Tables color the cells; phone cards (below) color the whole card. */
@@ -1770,6 +1772,9 @@ html.side-collapsed .lead-nav-badge {
 .lead-roster-taking::before { content: ""; width: 0.5rem; height: 0.5rem; flex: none; border-radius: 50%; background: var(--placeholder); }
 .lead-roster-taking[data-taking="yes"] { color: var(--success); }
 .lead-roster-taking[data-taking="yes"]::before { background: var(--success); }
+/* Not set yet: no dot, light gray */
+.lead-roster-taking[data-taking="unset"] { color: var(--placeholder); }
+.lead-roster-taking[data-taking="unset"]::before { content: none; }
 /* A row goes to the tutor's profile: the name is a link, orange when you point at the row */
 a.lead-app-name { text-decoration: none; transition: color var(--dur); }
 .lead-tutor-row:hover a.lead-app-name { color: var(--orange); }
@@ -1784,7 +1789,7 @@ a.lead-app-name { text-decoration: none; transition: color var(--dur); }
   .lead-table--tutors td[data-label="Phone"] { grid-column: 2 / -1; grid-row: 4; }
   .lead-table--tutors .lead-list-stack { display: flex; gap: 0.4rem; }
 }
-/* One-of-two chips (Can take more / Full): no × on the picked one, since tapping it again doesn't unpick it */
+/* Pick-one chips (Can take more / Full / Not set yet): no × on the picked one, since tapping it again doesn't unpick it */
 .lead-dialog .chip input[type="radio"]:checked + span::after { content: none; }
 
 /* Add / edit popup: two columns of fields (one on phones) */

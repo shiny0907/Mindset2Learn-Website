@@ -218,7 +218,7 @@
     $('[data-teach]').replaceChildren(facts([
       ['Subjects', t.subjects],
       ['Grades', L.gradesText(t.grades)],
-      ['New clients', t.status === 'past' ? 'Past tutor' : t.taking_clients ? 'Can take more' : 'Full right now'],
+      ['New clients', t.status === 'past' ? 'Past tutor' : t.taking_clients === true ? 'Can take more' : t.taking_clients === false ? 'Full right now' : 'Not set yet'],
     ]));
     $('[data-notes-panel]').hidden = !t.notes;
     $('[data-notes]').textContent = t.notes || '';

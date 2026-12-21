@@ -61,6 +61,9 @@
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const teaches = (t) => clients.filter((c) => c.tutor_ids.includes(t.id));
   const subsFor = (t) => clients.filter((c) => c.sub_tutor_ids.includes(t.id) && !c.tutor_ids.includes(t.id));
+  // Can take more clients: true, false, or null = not set yet
+  const TAKING = { yes: 'Can take more', no: 'Full', unset: 'Not set yet' };
+  const takingKey = (t) => (t.taking_clients === true ? 'yes' : t.taking_clients === false ? 'no' : 'unset');
   const subjectsOf = (t) => String(t.subjects || '').split(',').map((s) => s.trim()).filter(Boolean);
   const inView = () => list.filter((t) => t.status === view);
 
@@ -71,7 +74,7 @@
     const set = (key, n) => countUp(document.querySelector(`[data-stat="${key}"]`), n);
     set('current', current.length);
     set('teaching', current.filter((t) => teaches(t).length).length);
-    set('open', current.filter((t) => t.taking_clients).length);
+    set('open', current.filter((t) => t.taking_clients === true).length);
     set('past', list.length - current.length);
     tabSwitch.count('current', current.length);
     tabSwitch.count('past', list.length - current.length);
@@ -89,8 +92,9 @@
 
   // ---------- Filter: can take more / full / no clients, then by subject ----------
   const FILTERS = [
-    ['open', 'Can take more clients', (t) => t.taking_clients],
-    ['full', 'Full right now', (t) => !t.taking_clients],
+    ['open', 'Can take more clients', (t) => t.taking_clients === true],
+    ['full', 'Full right now', (t) => t.taking_clients === false],
+    ['unset', 'Not set yet', (t) => t.taking_clients == null],
     ['none', 'No clients right now', (t) => !teaches(t).length],
   ];
   function matches(t) {
@@ -178,8 +182,8 @@
     return span;
   }
   function takingTag(t) {
-    const p = el('span', 'lead-roster-taking', t.taking_clients ? 'Can take more' : 'Full');
-    p.dataset.taking = t.taking_clients ? 'yes' : 'no';
+    const p = el('span', 'lead-roster-taking', TAKING[takingKey(t)]);
+    p.dataset.taking = takingKey(t);
     return p;
   }
 
@@ -230,7 +234,7 @@
   const SORTS = {
     name: { first: 'asc', value: (t) => t.name.toLowerCase() },
     clients: { first: 'desc', value: (t) => teaches(t).length },
-    taking: { first: 'asc', value: (t) => (t.taking_clients ? 0 : 1) },
+    taking: { first: 'asc', value: (t) => ['yes', 'no', 'unset'].indexOf(takingKey(t)) },
   };
   let sortKey = 'name';
   let sortDir = 'asc';
@@ -345,7 +349,8 @@
     TEXT.forEach((f) => { v[f] = form.elements[f].value.trim() || null; });
     v.subjects = subjectsPick.get() || null;
     v.grades = gradesPick.get() || null;
-    v.taking_clients = form.elements.taking.value !== 'no';
+    const taking = form.elements.taking.value;
+    v.taking_clients = taking === 'yes' ? true : taking === 'no' ? false : null;
     return v;
   }
   const formState = () => JSON.stringify([collect(), subjectsPick.typed()]);
@@ -358,7 +363,7 @@
     if (t && t.phone) form.elements.phone.value = L.phoneText(t.phone) || t.phone;
     subjectsPick.set(t && t.subjects);
     gradesPick.set(t && t.grades);
-    form.elements.taking.value = !t || t.taking_clients ? 'yes' : 'no';
+    form.elements.taking.value = t ? takingKey(t) : 'unset';
     form.querySelectorAll('.field.has-error').forEach((f) => f.classList.remove('has-error'));
     formError.textContent = '';
     formSave.textContent = t ? 'Save changes' : 'Add tutor';
@@ -419,7 +424,7 @@
   document.querySelector('[data-download-btn]').addEventListener('click', () => {
     const rows = inView().map((t) => [
       t.name, t.nickname, t.phone, t.email, t.address, t.subjects, L.gradesText(t.grades),
-      t.taking_clients ? 'Can take more' : 'Full', teaches(t).length,
+      TAKING[takingKey(t)], teaches(t).length,
       teaches(t).map((c) => c.name).join(', '), subsFor(t).map((c) => c.name).join(', '), t.notes,
     ]);
     downloadCsv(`Mindset2Learn ${view} tutors ${today()}.csv`,
