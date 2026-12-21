@@ -1,10 +1,11 @@
 /**
  * Mindset2Learn: interview emails (Google Apps Script)
  *
- * Runs in the COMPANY Gmail (mindset2learntutoring@gmail.com) as its own
- * project at script.google.com, deployed as a Web app. Emails are sent
- * from that account; when an applicant hits Reply, the reply goes to the
- * leader who sent the invite.
+ * Runs in the info@mindset2learn.com Workspace account as its own project
+ * at script.google.com, deployed as a Web app (moved from the company Gmail
+ * on 2026-12-21; the old project there is now old-company-forwarder.gs).
+ * Emails are sent from info@; when an applicant hits Reply, the reply goes
+ * to the leader who sent the invite.
  *
  * When a leader clicks "Send invite" on the Interviews page, their
  * browser sends this script the new invite's token plus the leader's

@@ -243,6 +243,11 @@ are saved.
 
 ## Interview invite emails (one-time)
 
+> **Moved 2026-12-21:** the script now runs in **info@mindset2learn.com**
+> (a Workspace user), set up the same way as below but signed in as info@.
+> The old project in the company Gmail runs `apps-script/old-company-forwarder.gs`
+> (no trigger), only so the leaders' calendar scripts can keep pinging its address.
+
 "Send invite" on the Appointments page emails the applicant their private
 booking link from **mindset2learntutoring@gmail.com**. Replies go to the
 leader who sent the invite. The script runs in the company Gmail as its own
