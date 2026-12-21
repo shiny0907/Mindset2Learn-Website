@@ -81,9 +81,60 @@
     }
     keyInput.value = data;
     keyBox.hidden = false;
+    loadState(); // a new key: "waiting" until the script checks in with it
     makeBtn.dataset.label = 'Make a new key';
     makeBtn.textContent = 'Make a new key';
   });
+
+  // ---------- Is the calendar working? (migration 025) ----------
+  // The calendar script checks in every 5 minutes. Only someone whose
+  // calendar checked in within the last hour can be the interviewer.
+  const stateBox = document.querySelector('[data-cal-state]');
+  const stateText = document.querySelector('[data-cal-state-text]');
+  const stateHelp = document.querySelector('[data-cal-state-help]');
+  let calStatus = null;
+
+  function ago(iso) {
+    const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+    if (mins < 1) return 'just now';
+    if (mins < 60) return `${mins} min ago`;
+    const hours = Math.round(mins / 60);
+    if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+    const days = Math.round(hours / 24);
+    return `${days} day${days === 1 ? '' : 's'} ago`;
+  }
+
+  function drawState() {
+    const s = calStatus;
+    if (!s) return;
+    const state = s.working ? 'working' : !s.connected ? 'none' : s.last_seen_at ? 'stopped' : 'waiting';
+    stateBox.dataset.state = state;
+    stateText.textContent = {
+      working: `Working · last checked ${s.last_seen_at && ago(s.last_seen_at)}`,
+      none: 'Not connected yet',
+      waiting: 'Waiting for your calendar script to check in',
+      stopped: `Not working · last checked ${s.last_seen_at && ago(s.last_seen_at)}`,
+    }[state];
+    stateHelp.textContent = {
+      working: '',
+      none: 'Until it is, you can be the note taker but not the interviewer.',
+      waiting: 'Paste your key into your calendar script, then pick setup and click Run. It checks in within 5 minutes.',
+      stopped: 'You can’t be the interviewer until it’s fixed. Open your calendar script at script.google.com, pick setup in the menu at the top and click Run, then allow the permissions if it asks. Still not working 5 minutes later? Ask Shining.',
+    }[state];
+    stateHelp.hidden = !stateHelp.textContent;
+    stateBox.hidden = false;
+    if (s.connected && !makeBtn.dataset.label) makeBtn.textContent = 'Make a new key';
+  }
+
+  async function loadState() {
+    const { data, error } = await client.rpc('my_calendar_status');
+    if (error || !data) return; // before migration 025: just the key button, as before
+    calStatus = data;
+    drawState();
+  }
+  loadState();
+  window.M2L_APP.onActivity(loadState);
+  setInterval(drawState, 30000); // "3 min ago" stays right
 
   keyCopy.addEventListener('click', async () => {
     try {

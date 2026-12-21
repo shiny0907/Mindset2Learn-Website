@@ -31,6 +31,10 @@
  * the leader's note). Every cancel, move or change of interviewer or note
  * taker emails the leaders it affects, and a cancel emails the applicant.
  *
+ * Calendars (migration 025): if a leader's calendar script hasn't checked
+ * in for a day, that leader gets one "Your Google Calendar stopped
+ * working" email with how to fix it.
+ *
  * Setup for confirmations (once): Project Settings (gear) → Script
  * properties → INTERVIEW_SECRET = the value 013 showed. Then pick
  * "setupConfirmations" in the function menu → Run.
@@ -166,6 +170,7 @@ function sendConfirmations() {
     sendAlerts_(secret);
     sendBookingEmails_(secret);
     sendChangeEmails_(secret);
+    sendCalendarWarnings_(secret);
   } finally {
     lock.releaseLock();
   }
@@ -221,6 +226,7 @@ function thanksText_(a) {
 
 // ---------- "Someone applied" email to leaders (migration 019) ----------
 
+const ACCOUNT_PAGE = 'https://mindset2learn.com/leadership/account';
 const APPLICATIONS_PAGE = 'https://mindset2learn.com/leadership/applications';
 
 /** Emails all leaders about each new application. Runs inside sendConfirmations. */
@@ -585,6 +591,73 @@ function sendChangeEmails_(secret) {
     }
   });
   console.log('Sent ' + sent + ' email(s) about ' + list.length + ' change(s).');
+}
+
+// ---------- "Your Google Calendar stopped working" (migration 025) ----------
+
+/** One email to a leader whose calendar script hasn't checked in for a day. */
+function sendCalendarWarnings_(secret) {
+  const res = UrlFetchApp.fetch(SUPABASE_URL + '/rest/v1/rpc/claim_calendar_warnings', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
+    payload: JSON.stringify({ p_secret: secret }),
+    muteHttpExceptions: true,
+  });
+  if (res.getResponseCode() === 404) return; // migration 025 not run yet
+  if (res.getResponseCode() >= 300) {
+    console.error('Calendar warnings: Supabase said ' + res.getResponseCode() + ': ' + res.getContentText());
+    return;
+  }
+  const list = JSON.parse(res.getContentText() || '[]') || [];
+  list.forEach((w) => {
+    MailApp.sendEmail({
+      to: w.email,
+      subject: 'Your Google Calendar stopped working with the Mindset2Learn website',
+      name: 'Mindset2Learn Website',
+      htmlBody: calendarWarningHtml_(w),
+      body: calendarWarningText_(w),
+    });
+  });
+  if (list.length) console.log('Sent ' + list.length + ' calendar warning(s).');
+}
+
+function calendarWarningLines_(w) {
+  const first = String(w.name || '').trim().split(' ')[0] || 'there';
+  const last = w.last_seen_at
+    ? 'Your calendar script last checked in on ' + Utilities.formatDate(new Date(w.last_seen_at), TZ, 'EEEE, MMMM d') + ' at ' + Utilities.formatDate(new Date(w.last_seen_at), TZ, 'h:mm a') + '.'
+    : 'Your calendar script hasn’t checked in since you made your calendar key.';
+  return {
+    hi: 'Hi ' + first + ',',
+    intro: last + ' Until it’s fixed, applicants can’t book you as the interviewer (you can still be the note taker).',
+    steps: [
+      'Go to script.google.com, signed in to your own Google account, and open your calendar script.',
+      'In the menu at the top, pick setup, then click Run.',
+      'If Google asks, click Review permissions, pick your account and click Allow.',
+    ],
+    after: 'Within 5 minutes your Account page should say "Working". If it still doesn’t, reply to this email.',
+  };
+}
+
+function calendarWarningHtml_(w) {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const m = calendarWarningLines_(w);
+  return '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1C1B18;max-width:560px">' +
+    '<p style="margin:0 0 4px;color:#F26A1B;font-weight:bold">Google Calendar</p>' +
+    '<h2 style="margin:0 0 16px;font-size:22px">Your calendar stopped working with the website</h2>' +
+    '<p style="margin:0 0 8px">' + esc(m.hi) + '</p>' +
+    '<p style="margin:0 0 16px">' + esc(m.intro) + '</p>' +
+    '<p style="margin:0 0 8px;font-weight:bold">To fix it (2 minutes):</p>' +
+    '<ol style="margin:0 0 16px;padding-left:22px">' + m.steps.map((t) => '<li style="margin:0 0 6px">' + esc(t) + '</li>').join('') + '</ol>' +
+    '<p style="margin:0 0 24px">' + esc(m.after) + '</p>' +
+    '<p style="margin:0"><a href="' + ACCOUNT_PAGE + '" style="display:inline-block;padding:11px 27px;border-radius:999px;border:1px solid #1C1B18;color:#1C1B18;font-weight:bold;text-decoration:none">Open my Account page</a></p>' +
+    '</div>';
+}
+
+function calendarWarningText_(w) {
+  const m = calendarWarningLines_(w);
+  return m.hi + '\n\n' + m.intro + '\n\nTo fix it (2 minutes):\n' +
+    m.steps.map((t, i) => (i + 1) + '. ' + t).join('\n') + '\n\n' + m.after + '\n\nYour Account page: ' + ACCOUNT_PAGE;
 }
 
 /**

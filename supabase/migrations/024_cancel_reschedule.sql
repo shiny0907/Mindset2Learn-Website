@@ -4,6 +4,10 @@
 -- Run in Supabase: SQL Editor → New query → paste → Run.
 -- Safe to run again. Needs 009, 012, 013, 016, 020 and 022.
 --
+-- Migration 025 replaces pick_leaders(), interview_people() and
+-- change_interview_people() below (only working calendars). If you re-run
+-- this file, re-run 025 after it.
+--
 -- Leaders (any leader, on any upcoming interview; Interviews page and the
 -- Applications row):
 --   • cancel_interview(id, note): cancels it. It comes off the calendars

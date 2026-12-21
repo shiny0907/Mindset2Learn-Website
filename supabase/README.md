@@ -35,6 +35,7 @@ The pages themselves are public files, so they never contain secrets.
 | `migrations/022_booking_emails.sql` | "Interview booked" email to the interviewer and the note taker, each with their part, sent by the company email script |
 | `migrations/023_inquiries.sql` | Inquiries: the "Get Started" form saves here (`submit_inquiry`), the Inquiries tab and a notification for each new one |
 | `migrations/024_cancel_reschedule.sql` | Cancel, reschedule and change who's on an interview (leaders), change or cancel from the confirmation email (applicants, until 12 hours before), the emails about it, and in person only in office hours (Mon, Thu, Fri 5–7 PM and weekends). Safe to run again; needs the company script's 2026-12-20 version |
+| `migrations/025_working_calendars.sql` | Only a leader whose calendar script checked in within the last hour can be the interviewer; the Account page shows "Working · last checked …"; a calendar silent for a day makes a notification and emails that leader how to fix it. Safe to run again; re-run it after re-running 013, 020 or 024. The warning email needs the company script's 2026-12-21 version |
 | `apps-script/tutor-sync.gs` | Sheet → Supabase tutor sync (Apps Script) |
 | `apps-script/headcount.gs` | Counts tutors + clients once a day for the Dashboard graph (Apps Script, same project) |
 | `apps-script/interview-emails.gs` | Sends interview invites and booking confirmations from the company Gmail (its own Apps Script project, deployed as a Web app) |

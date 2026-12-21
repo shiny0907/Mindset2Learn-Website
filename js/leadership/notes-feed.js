@@ -21,6 +21,9 @@ window.M2L_NOTES = (() => {
     interview_moved: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M8 16h8M13 13l3 3-3 3"/>',
     interview_changed: '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85"/>',
     application_received: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+    // A leader's calendar script stopped checking in / is back (migration 025)
+    calendar_stopped: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M12 14v3M12 19.5v.01"/>',
+    calendar_working: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M9 16l2 2 4-4"/>',
     inquiry_received: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
   };
 
@@ -162,6 +165,15 @@ window.M2L_NOTES = (() => {
           roles(p, a);
           if (!a.note_taker_id) p.append(', nobody takes notes');
           break;
+        case 'calendar_stopped':
+          // "Jerome's Google Calendar stopped working" (no check-in for a day, migration 025)
+          if (a.interviewer_id === me) p.append(b('Your'), ' Google Calendar stopped working');
+          else p.append(b(who(a.interviewer_id)), '’s Google Calendar stopped working');
+          break;
+        case 'calendar_working':
+          if (a.interviewer_id === me) p.append(b('Your'), ' Google Calendar is working again');
+          else p.append(b(who(a.interviewer_id)), '’s Google Calendar is working again');
+          break;
         default:
           p.append(applicant);
       }
@@ -171,6 +183,7 @@ window.M2L_NOTES = (() => {
     // Where clicking a notification goes: that person's row, opened
     // (Applications or Inquiries), or Interviews if they never applied on the site
     function linkFor(a) {
+      if (a.kind === 'calendar_stopped' && a.interviewer_id === me) return '/leadership/account';
       if (a.kind === 'inquiry_received') return a.inquiry_id ? `/leadership/inquiries?open=${a.inquiry_id}` : '';
       const appId = a.application_id || inviteApp.get(a.invite_id);
       if (appId && apps.has(appId)) return `/leadership/applications?open=${appId}`;
@@ -188,6 +201,11 @@ window.M2L_NOTES = (() => {
       icon.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[a.kind] || ICONS.invite_sent}</svg>`;
       const body = el('div', 'lead-note-body');
       body.append(sentence(a));
+      if (a.kind === 'calendar_stopped') {
+        body.append(el('p', 'lead-note-detail', a.interviewer_id === me
+          ? 'You can’t be the interviewer until it’s fixed. Your Account page says how.'
+          : 'They can’t be the interviewer until it’s fixed. They were emailed how to fix it.'));
+      }
       if (a.kind === 'application_received' && appliedFor(a.application_id)) {
         body.append(el('p', 'lead-note-detail', appliedFor(a.application_id)));
       }

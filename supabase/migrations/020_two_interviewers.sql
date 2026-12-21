@@ -4,6 +4,9 @@
 -- Run in Supabase: SQL Editor → New query → paste → Run.
 -- Safe to run again. Needs 012 (booking) and 013 (calendars).
 --
+-- Migration 025 replaces interview_times() and calendar_todo() below (only
+-- working calendars). If you re-run this file, re-run 024 and 025 after it.
+--
 -- What applicants see on /interview:
 --   • Only start times when at least 2 leaders are free for the whole
 --     45 minutes,

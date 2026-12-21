@@ -7,6 +7,9 @@
 -- Running this again is safe, but makes a NEW secret (paste the new one
 -- into the company script; the old one stops working).
 --
+-- Migration 025 replaces create_my_calendar_key() below. If you re-run
+-- this file, re-run 025 after it.
+--
 -- Calendars: each leader runs a small Apps Script in their OWN Google
 -- account (leader-calendar.gs) with a personal calendar key from their
 -- Account page. Every few minutes it asks calendar_todo() for their new

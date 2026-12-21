@@ -1381,6 +1381,14 @@ a.lead-resume { text-decoration: none; } /* the Call button is a phone link */
 /* Account → Google Calendar: same key box as the invite link */
 .lead-cal { margin-top: 1.25rem; }
 .lead-cal-btn { margin-top: 1.25rem; }
+/* "Working · last checked 3 min ago" (migration 025) */
+.lead-cal-state { margin-top: 1rem; }
+.lead-cal-state-line { display: flex; align-items: center; gap: 0.5rem; font-weight: 500; }
+.lead-cal-state-help { margin-top: 0.35rem; color: var(--muted); font-size: 0.9rem; }
+.lead-cal-state[data-state="working"] { --c: var(--success); }
+.lead-cal-state[data-state="stopped"] { --c: var(--error); }
+.lead-cal-state[data-state="waiting"],
+.lead-cal-state[data-state="none"] { --c: var(--placeholder); }
 .lead-cal .lead-status { margin-top: 0.75rem; }
 .lead-invite-link-note { font-size: 0.9rem; color: var(--ink); }
 .lead-invite-link-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -1526,7 +1534,9 @@ html.side-collapsed .lead-nav-badge {
   color: var(--ink);
 }
 .lead-note-icon .icon { width: 1.05rem; height: 1.05rem; }
+.lead-note--calendar_working .lead-note-icon,
 .lead-note--interview_booked .lead-note-icon { background: color-mix(in srgb, var(--success) 14%, var(--card)); color: var(--success); }
+.lead-note--calendar_stopped .lead-note-icon,
 .lead-note--interview_cancelled .lead-note-icon,
 .lead-note--invite_cancelled .lead-note-icon { background: color-mix(in srgb, var(--error) 12%, var(--card)); color: var(--error); }
 /* One line of text: centered on the icon. Taller: the text starts level with the

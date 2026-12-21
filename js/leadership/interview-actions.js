@@ -6,7 +6,7 @@
 //   • Reschedule: cancels it and emails the applicant a new link to pick
 //     another time (with an optional note).
 //   • Change who: pick the interviewer and the note taker. Only leaders
-//     whose calendar is connected can be the interviewer; anyone already in
+//     whose calendar is working can be the interviewer; anyone already in
 //     another interview then can't be picked.
 // Any leader can do this on any upcoming interview; the others get a
 // notification and an email from the company script.
@@ -212,7 +212,7 @@ window.M2L_IVACT = (() => {
       people.forEach((p) => {
         const mineNow = p.user_id === iv.leader_id || p.user_id === iv.note_taker_id;
         const busyThen = p.busy && !mineNow;
-        const why = busyThen ? 'In another interview' : !p.connected ? 'Calendar not connected' : !p.free ? 'Not marked free' : '';
+        const why = busyThen ? 'In another interview' : !p.connected ? 'Calendar not working' : !p.free ? 'Not marked free' : '';
         hostGroup.append(chip('iv-host', p.user_id, firstOf(p.full_name), why, busyThen || !p.connected));
         const notesWhy = p.user_id === host ? 'Interviewer' : busyThen ? 'In another interview' : !p.free ? 'Not marked free' : '';
         notesGroup.append(chip('iv-notes', p.user_id, firstOf(p.full_name), notesWhy, busyThen || p.user_id === host));

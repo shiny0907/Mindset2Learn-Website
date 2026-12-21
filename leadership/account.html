@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- ?v= on our CSS/JS: raise it on every page when any of them change, so browsers never mix old and new copies -->
-  <link rel="stylesheet" href="/css/styles.css?v=29">
-  <link rel="stylesheet" href="/css/leadership.css?v=29">
+  <link rel="stylesheet" href="/css/styles.css?v=30">
+  <link rel="stylesheet" href="/css/leadership.css?v=30">
 </head>
 <body class="lead-app">
   <!-- Shown until the session and leader check finish -->
@@ -54,6 +54,11 @@
     <section class="card lead-panel lead-cal" aria-labelledby="calendar-title">
       <h2 class="lead-panel-title" id="calendar-title">Google Calendar</h2>
       <p class="lead-panel-sub">Interviews booked with you go on your Google Calendar, with a Meet link you host for virtual ones. Make a key here and paste it into your calendar script as <b>CALENDAR_KEY</b>.</p>
+      <!-- Is the calendar script checking in? (migration 025) -->
+      <div class="lead-cal-state" data-cal-state hidden>
+        <p class="lead-cal-state-line"><i class="lead-dot" aria-hidden="true"></i><span data-cal-state-text></span></p>
+        <p class="lead-cal-state-help" data-cal-state-help hidden></p>
+      </div>
       <button class="btn btn-secondary lead-cal-btn" type="button" data-cal-make>Make calendar key</button>
       <div class="lead-invite-link" data-cal-box hidden>
         <p class="lead-invite-link-note">Here’s your key. It’s only shown once, so copy it now. Making a new key stops the old one working.</p>
@@ -67,9 +72,9 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
-  <script src="/js/leadership/config.js?v=29"></script>
-  <script src="/js/leadership/auth.js?v=29"></script>
-  <script src="/js/leadership/app.js?v=29"></script>
-  <script src="/js/leadership/account.js?v=29"></script>
+  <script src="/js/leadership/config.js?v=30"></script>
+  <script src="/js/leadership/auth.js?v=30"></script>
+  <script src="/js/leadership/app.js?v=30"></script>
+  <script src="/js/leadership/account.js?v=30"></script>
 </body>
 </html>
