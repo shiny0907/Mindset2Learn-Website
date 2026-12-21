@@ -195,7 +195,6 @@
     const nameEl = el('a', 'lead-app-name', t.name);
     nameEl.href = profileUrl(t);
     who.append(nameEl);
-    if (t.nickname && t.nickname !== t.name.split(' ')[0]) who.append(el('span', 'lead-app-muted', `Goes by ${t.nickname}`));
     tr.addEventListener('click', (e) => {
       if (e.target.closest('button, a, input, select')) return;
       if (String(window.getSelection()).trim()) return; // they were selecting text to copy

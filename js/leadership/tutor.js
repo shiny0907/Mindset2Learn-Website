@@ -1,8 +1,8 @@
 // Tutor profile: everything about one tutor on one page.
 // /leadership/tutor?id=ID shows: their numbers (clients, subs, sessions and
 // hours a week), their week (Sunday to Saturday, every session with their
-// clients), their clients and the ones they sub for, how to reach them, what
-// they teach, and their application on the site (matched by email, then name).
+// clients), their clients and the ones they sub for, how to reach them, and
+// what they teach.
 // Opened by clicking a tutor on the Tutors page (no ?id= goes back there).
 // Edit details opens the form on the Tutors page and comes back here; Move to
 // Past tutors asks first. Redraws on its own (onActivity).
@@ -14,7 +14,7 @@
 
   const { client } = await window.M2L_APP.start('tutors'); // Tutors stays lit in the sidebar
   const L = window.M2L_LISTS;
-  const { el, edited, SHORT } = L;
+  const { el, edited } = L;
 
   const $ = (sel) => document.querySelector(sel);
   const nameEl = $('[data-name]');
@@ -40,7 +40,6 @@
   let tutors = [];
   let clients = [];
   let team = null;
-  let application; // undefined = not looked up yet, null = none found
 
   async function load() {
     const [t, c, tm] = await Promise.all([loadTutors(), loadClients(), team ? team : window.M2L_APP.team().catch(() => null)]);
@@ -226,41 +225,6 @@
     $('[data-edited]').textContent = edited(t, team);
   }
 
-  // ---------- Their application: by email first, then by name ----------
-  async function findApplication(t) {
-    const COLS = 'id, created_at, first_name, last_name, email, role, status';
-    if (t.email) {
-      const { data } = await client.from('applications').select(COLS).ilike('email', t.email).order('created_at', { ascending: false }).limit(1);
-      if (data && data.length) return data[0];
-    }
-    const parts = t.name.trim().split(/\s+/);
-    if (parts.length >= 2) {
-      const { data } = await client.from('applications').select(COLS)
-        .ilike('first_name', parts[0]).ilike('last_name', parts[parts.length - 1])
-        .order('created_at', { ascending: false }).limit(1);
-      if (data && data.length) return data[0];
-    }
-    return null;
-  }
-  function renderApplication() {
-    const host = $('[data-application]');
-    if (application === undefined) { host.replaceChildren(el('p', 'lead-app-muted', 'Looking…')); return; }
-    if (!application) {
-      host.replaceChildren(el('p', 'lead-app-muted', 'No application on the site. They may have joined before the Apply page.'));
-      return;
-    }
-    const a = application;
-    host.replaceChildren(
-      facts([
-        ['Applied', SHORT.format(new Date(a.created_at))],
-        ['For', a.role],
-        ['Status', a.status],
-      ]),
-      link('Open their application', `/leadership/applications?open=${a.id}`),
-    );
-    host.lastChild.classList.add('lead-prof-app-link');
-  }
-
   // ---------- The whole profile ----------
   function render() {
     const t = tutors.find((x) => x.id === id);
@@ -272,10 +236,7 @@
     }
     document.title = `${t.name} | Tutor profile | Mindset2Learn Leadership`;
     nameEl.textContent = t.name;
-    subEl.textContent = [
-      t.nickname && t.nickname !== t.name.split(' ')[0] ? `Goes by ${t.nickname}` : null,
-      t.status === 'past' ? 'Past tutor' : 'Current tutor',
-    ].filter(Boolean).join(' · ');
+    subEl.textContent = t.status === 'past' ? 'Past tutor' : 'Current tutor';
     renderPicker(t);
 
     const actions = $('[data-actions]');
@@ -311,16 +272,10 @@
     renderWeek(t);
     renderClients(t);
     renderSide(t);
-    renderApplication();
     profileEl.hidden = false;
   }
 
   render();
-  const current = tutors.find((x) => x.id === id);
-  if (current) {
-    application = await findApplication(current).catch(() => null);
-    renderApplication();
-  }
 
   // ---------- Live updates (no refreshing needed) ----------
   const ask = $('[data-ask-dialog]');

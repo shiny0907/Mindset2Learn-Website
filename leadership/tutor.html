@@ -13,15 +13,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- ?v= on our CSS/JS: raise it on every page when any of them change, so browsers never mix old and new copies -->
-  <link rel="stylesheet" href="/css/styles.css?v=35">
-  <link rel="stylesheet" href="/css/leadership.css?v=35">
+  <link rel="stylesheet" href="/css/styles.css?v=36">
+  <link rel="stylesheet" href="/css/leadership.css?v=36">
 </head>
 <body class="lead-app">
   <p class="lead-loading" data-loading role="status"><span class="lead-spinner" aria-hidden="true"></span><span class="sr-only">Loading…</span></p>
 
   <main class="lead-main" data-app hidden>
     <!-- One tutor: who they are, their week, their clients, how to reach them,
-         and their application. Opened from a row on Tutors (?id=ID). -->
+         Opened from a row on Tutors (?id=ID). -->
     <a class="lead-prof-back" href="/leadership/tutors" data-back>
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
       All tutors
@@ -88,10 +88,6 @@
             <h2 class="lead-panel-title" id="teach-title">What they teach</h2>
             <div data-teach></div>
           </section>
-          <section class="card lead-panel lead-prof-panel" aria-labelledby="app-title">
-            <h2 class="lead-panel-title" id="app-title">Their application</h2>
-            <div data-application></div>
-          </section>
           <section class="card lead-panel lead-prof-panel" aria-labelledby="notes-title" data-notes-panel hidden>
             <h2 class="lead-panel-title" id="notes-title">Notes</h2>
             <p class="lead-inq-message-text" data-notes></p>
@@ -117,11 +113,11 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
-  <script src="/js/leadership/config.js?v=35"></script>
-  <script src="/js/leadership/auth.js?v=35"></script>
-  <script src="/js/leadership/app.js?v=35"></script>
-  <script src="/js/dropdown.js?v=35"></script>
-  <script src="/js/leadership/lists.js?v=35"></script>
-  <script src="/js/leadership/tutor.js?v=35"></script>
+  <script src="/js/leadership/config.js?v=36"></script>
+  <script src="/js/leadership/auth.js?v=36"></script>
+  <script src="/js/leadership/app.js?v=36"></script>
+  <script src="/js/dropdown.js?v=36"></script>
+  <script src="/js/leadership/lists.js?v=36"></script>
+  <script src="/js/leadership/tutor.js?v=36"></script>
 </body>
 </html>

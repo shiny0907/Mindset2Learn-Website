@@ -1894,4 +1894,3 @@ a.lead-app-name { text-decoration: none; transition: color var(--dur); }
 .lead-prof-client-facts { color: var(--muted); font-size: 0.8125rem; line-height: 1.4; }
 .lead-prof-subs-title { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .lead-prof-subs-title + .lead-prof-clients { margin-top: 0.6rem; }
-.lead-prof-app-link { display: inline-block; margin-top: 0.85rem; }
