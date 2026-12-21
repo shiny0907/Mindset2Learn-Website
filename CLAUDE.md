@@ -54,7 +54,7 @@ All four are "leaders" with /leadership accounts. Leaders other than Shining are
 - Calendar script connected for **all 4 leaders** (2026-12-20). Steps for anyone new are in `supabase/README.md`.
 - "New tutor application" emails to the leaders: sent by the company script (`interview-emails.gs`, `sendAlerts_`) from `claim_application_alerts` (migration 019; addresses from `leaders`, test accounts left out). Needs the 2026-12-19 version of the company script pasted and redeployed. The 5 applications before that were marked as already announced (`notified_at`), so nobody got old emails.
 - The booking system was tested end to end on 2026-12-20 (booking, calendars, Meet, confirmation and leader emails); not used with real applicants yet.
-- Inquiries: the company script needs the 2026-12-20 version pasted and redeployed for the "New family inquiry" email. The old Google Form's real responses (3) still need importing: waiting on Shining's CSV export.
+- Inquiries: the company script needs the 2026-12-20 version pasted and redeployed for the "New family inquiry" email. The old Google Form's 3 real responses were copied in on 2026-12-20 (status New, note "From the old Google Form."; tests left out). Close that Google Form (Accepting responses off).
 - Company Gmail emails sometimes land in Spam. The real fix is sending from info@mindset2learn.com, which needs Jerome in person (Workspace admin).
 
 ### Next, in order
