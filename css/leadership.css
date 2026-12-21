@@ -1867,6 +1867,8 @@ a.lead-app-name { text-decoration: none; transition: color var(--dur); }
 .lead-prof-side { display: grid; gap: 1rem; }
 .lead-prof-panel .lead-app-facts,
 .lead-prof-panel .lead-prof-clients { margin-top: 1rem; }
+.lead-prof-sheet { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.lead-prof-panel [data-sheet-error]:empty { display: none; }
 .lead-prof-edited { margin-top: 1rem; font-size: 0.8125rem; }
 @media (max-width: 1000px) { .lead-prof-grid { grid-template-columns: minmax(0, 1fr); } }
 

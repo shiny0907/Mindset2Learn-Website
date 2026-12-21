@@ -2,7 +2,8 @@
 // /leadership/tutor?id=ID shows: their numbers (clients, subs, sessions and
 // hours a week), their week (Sunday to Saturday, every session with their
 // clients), their clients and the ones they sub for, how to reach them, and
-// what they teach.
+// what they teach, and their "Meet your tutor" sheet (a PDF: View, Download,
+// Replace, Remove; private bucket "tutor-sheets", migration 029).
 // Opened by clicking a tutor on the Tutors page (no ?id= goes back there).
 // Edit details opens the form on the Tutors page and comes back here; Move to
 // Past tutors asks first. Redraws on its own (onActivity).
@@ -27,7 +28,7 @@
   const PLACES = { virtual: 'Virtual', home: 'Student’s home', library: 'Library', office: 'Our office', other: 'Somewhere else' };
 
   // ---------- Load ----------
-  const TUTOR_COLS = 'id, created_at, updated_at, updated_by, name, nickname, status, phone, email, address, subjects, grades, taking_clients, notes';
+  const TUTOR_COLS = 'id, created_at, updated_at, updated_by, name, nickname, status, phone, email, address, subjects, grades, taking_clients, notes, sheet_path';
   const loadTutors = () => client.from('tutors').select(TUTOR_COLS).order('name');
   const loadClients = () => client.from('clients')
     .select('id, name, grade, subjects, sessions, schedule_note, place, location, tutor_ids, sub_tutor_ids')
@@ -83,6 +84,10 @@
     back: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
     phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
+    download: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>',
+    upload: '<path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/>',
+    trash: '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/>',
   };
   // An outlined pill: a link (href) or a button (a function)
   const pill = (text, icon, go) => {
@@ -225,6 +230,98 @@
     $('[data-edited]').textContent = edited(t, team);
   }
 
+  // ---------- Meet your tutor sheet: one PDF per tutor ----------
+  const SHEETS = client.storage.from('tutor-sheets');
+  const sheetEl = $('[data-sheet]');
+  const sheetSub = $('[data-sheet-sub]');
+  const sheetFile = $('[data-sheet-file]');
+  const sheetError = $('[data-sheet-error]');
+  let sheetBusy = false; // no redraws while a file is uploading
+
+  async function openSheet(t, download) {
+    sheetError.textContent = '';
+    // Open the tab right away (so it isn't blocked), then point it at the file
+    const tab = download ? null : window.open('', '_blank');
+    const { data: link, error } = await SHEETS.createSignedUrl(
+      t.sheet_path, 60 * 5, download ? { download: `${t.name} - Meet your tutor.pdf` } : undefined,
+    );
+    if (error || !link) {
+      if (tab) tab.close();
+      sheetError.textContent = 'Couldn’t open the sheet. Please try again.';
+      return;
+    }
+    if (tab) { tab.opener = null; tab.location = link.signedUrl; } else location.href = link.signedUrl;
+  }
+
+  function askRemoveSheet(t) {
+    confirmFirst({
+      title: `Remove ${short(t)}’s sheet?`,
+      text: 'The PDF is deleted for good. You can add a new one anytime.',
+      yes: 'Remove',
+      busyText: 'Removing…',
+      danger: true,
+      run: async () => {
+        const old = t.sheet_path;
+        const { data: saved, error } = await client.from('tutors').update({ sheet_path: null }).eq('id', t.id).select(TUTOR_COLS).single();
+        if (error) return 'Couldn’t remove it. Please try again.';
+        SHEETS.remove([old]);
+        Object.assign(t, saved);
+        render();
+        return null;
+      },
+    });
+  }
+
+  // Add PDF / Replace: pick a file, upload it, then point the tutor at it
+  sheetFile.addEventListener('change', async () => {
+    const file = sheetFile.files[0];
+    sheetFile.value = '';
+    const t = tutors.find((x) => x.id === id);
+    if (!file || !t) return;
+    sheetError.textContent = '';
+    if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) { sheetError.textContent = 'Please pick a PDF file.'; return; }
+    if (file.size > 10 * 1024 * 1024) { sheetError.textContent = 'That file is over 10 MB. Please pick a smaller PDF.'; return; }
+    const button = sheetEl.querySelector('[data-sheet-pick]');
+    sheetBusy = true;
+    window.M2L.setBusy(button, 'Uploading…');
+    const safe = file.name.replace(/\.pdf$/i, '').replace(/[^\w-]+/g, '_').slice(0, 60) || 'sheet';
+    const path = `${t.id}/${Date.now()}-${safe}.pdf`;
+    const old = t.sheet_path;
+    let problem = null;
+    const { error: upError } = await SHEETS.upload(path, file, { contentType: 'application/pdf' });
+    if (upError) problem = 'Couldn’t upload it. Check your connection and try again.';
+    else {
+      const { data: saved, error } = await client.from('tutors').update({ sheet_path: path }).eq('id', t.id).select(TUTOR_COLS).single();
+      if (error) { problem = 'Couldn’t save it. Please try again.'; SHEETS.remove([path]); }
+      else { Object.assign(t, saved); if (old) SHEETS.remove([old]); }
+    }
+    sheetBusy = false;
+    window.M2L.setBusy(button, null);
+    render();
+    sheetError.textContent = problem || '';
+  });
+
+  function renderSheet(t) {
+    if (sheetBusy) return;
+    const pickPill = (label) => {
+      const b = pill(label, 'upload', () => sheetFile.click());
+      b.dataset.sheetPick = '';
+      return b;
+    };
+    if (t.sheet_path) {
+      sheetSub.textContent = 'The one-page PDF about them for families.';
+      sheetEl.replaceChildren(
+        pill('View', 'file', () => openSheet(t, false)),
+        pill('Download', 'download', () => openSheet(t, true)),
+        pickPill('Replace'),
+        pill('Remove', 'trash', () => askRemoveSheet(t)),
+      );
+    } else {
+      sheetSub.textContent = 'None yet. Add the one-page PDF about them for families.';
+      sheetEl.replaceChildren(pickPill('Add PDF'));
+    }
+  }
+
   // ---------- The whole profile ----------
   function render() {
     const t = tutors.find((x) => x.id === id);
@@ -272,6 +369,7 @@
     renderWeek(t);
     renderClients(t);
     renderSide(t);
+    renderSheet(t);
     profileEl.hidden = false;
   }
 

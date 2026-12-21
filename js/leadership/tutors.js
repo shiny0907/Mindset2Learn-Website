@@ -34,7 +34,7 @@
   window.M2L_APP.skeleton(rowsEl, { rows: 6, cols: tableEl.querySelectorAll('thead th').length });
 
   // ---------- Load ----------
-  const COLS = 'id, created_at, updated_at, updated_by, name, nickname, status, phone, email, address, lat, lng, subjects, grades, taking_clients, notes';
+  const COLS = 'id, created_at, updated_at, updated_by, name, nickname, status, phone, email, address, lat, lng, subjects, grades, taking_clients, notes, sheet_path';
   const loadTutors = () => client.from('tutors').select(COLS).order('name');
   const loadClients = () => client.from('clients').select('id, name, grade, sessions, schedule_note, tutor_ids, sub_tutor_ids').eq('status', 'current').order('name');
 
@@ -316,6 +316,7 @@
       run: async () => {
         const { data: gone, error: delError } = await client.from('tutors').delete().eq('id', t.id).select('id');
         if (delError || !gone || !gone.length) return 'Couldn’t delete it. Please try again.';
+        if (t.sheet_path) client.storage.from('tutor-sheets').remove([t.sheet_path]); // their Meet your tutor PDF (029)
         list.splice(list.indexOf(t), 1);
         clients.forEach((c) => {
           c.tutor_ids = c.tutor_ids.filter((id) => id !== t.id);

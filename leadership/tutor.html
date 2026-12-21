@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- ?v= on our CSS/JS: raise it on every page when any of them change, so browsers never mix old and new copies -->
-  <link rel="stylesheet" href="/css/styles.css?v=37">
-  <link rel="stylesheet" href="/css/leadership.css?v=37">
+  <link rel="stylesheet" href="/css/styles.css?v=38">
+  <link rel="stylesheet" href="/css/leadership.css?v=38">
 </head>
 <body class="lead-app">
   <p class="lead-loading" data-loading role="status"><span class="lead-spinner" aria-hidden="true"></span><span class="sr-only">Loading…</span></p>
@@ -80,6 +80,14 @@
         </section>
 
         <div class="lead-prof-side">
+          <!-- Their one-page PDF for families (private: leaders only, migration 029) -->
+          <section class="card lead-panel lead-prof-panel" aria-labelledby="sheet-title">
+            <h2 class="lead-panel-title" id="sheet-title">Meet your tutor sheet</h2>
+            <p class="lead-panel-sub" data-sheet-sub></p>
+            <div class="lead-prof-sheet" data-sheet></div>
+            <input type="file" accept="application/pdf,.pdf" hidden data-sheet-file>
+            <p class="lead-dialog-error" role="alert" data-sheet-error></p>
+          </section>
           <section class="card lead-panel lead-prof-panel" aria-labelledby="contact-title">
             <h2 class="lead-panel-title" id="contact-title">Contact</h2>
             <div data-contact></div>
@@ -100,7 +108,7 @@
 
     <p class="lead-no-match" data-error hidden></p>
 
-    <!-- Move to Past tutors: asks first -->
+    <!-- Move to Past tutors / Remove the sheet: asks first -->
     <dialog class="lead-dialog" aria-labelledby="ask-title" aria-describedby="ask-text" data-ask-dialog>
       <h2 class="lead-panel-title" id="ask-title" data-ask-title></h2>
       <p class="lead-dialog-text" id="ask-text" data-ask-text></p>
@@ -113,11 +121,11 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
-  <script src="/js/leadership/config.js?v=37"></script>
-  <script src="/js/leadership/auth.js?v=37"></script>
-  <script src="/js/leadership/app.js?v=37"></script>
-  <script src="/js/dropdown.js?v=37"></script>
-  <script src="/js/leadership/lists.js?v=37"></script>
-  <script src="/js/leadership/tutor.js?v=37"></script>
+  <script src="/js/leadership/config.js?v=38"></script>
+  <script src="/js/leadership/auth.js?v=38"></script>
+  <script src="/js/leadership/app.js?v=38"></script>
+  <script src="/js/dropdown.js?v=38"></script>
+  <script src="/js/leadership/lists.js?v=38"></script>
+  <script src="/js/leadership/tutor.js?v=38"></script>
 </body>
 </html>
