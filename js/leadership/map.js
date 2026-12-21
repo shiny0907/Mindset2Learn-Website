@@ -78,6 +78,7 @@
   const { data: tutors, error } = await client
     .from('tutors')
     .select('name, address, phone, email, zone, lat, lng')
+    .eq('status', 'current') // past tutors (Tutors page) are left off the map
     .order('name');
 
   if (error) {

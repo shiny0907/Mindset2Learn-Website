@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clients | Mindset2Learn Leadership</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFFEF9">
+  <script>try{if(localStorage.getItem('m2l-sidebar')==='collapsed'||matchMedia('(min-width: 901px) and (max-width: 1200px)').matches)document.documentElement.classList.add('side-collapsed')}catch(e){}</script>
+  <link rel="icon" href="/assets/images/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" href="/assets/images/favicon-192.png" sizes="192x192">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- ?v= on our CSS/JS: raise it on every page when any of them change, so browsers never mix old and new copies -->
+  <link rel="stylesheet" href="/css/styles.css?v=32">
+  <link rel="stylesheet" href="/css/leadership.css?v=32">
+</head>
+<body class="lead-app">
+  <p class="lead-loading" data-loading role="status"><span class="lead-spinner" aria-hidden="true"></span><span class="sr-only">Loading…</span></p>
+
+  <main class="lead-main" data-app hidden>
+    <header class="lead-page-head lead-page-head--tight">
+      <h1 class="page-title">Clients</h1>
+    </header>
+
+    <!-- Totals -->
+    <ul class="lead-stats" aria-label="Client totals">
+      <li class="lead-stat">
+        <span class="lead-stat-label">Current clients</span>
+        <span class="lead-stat-value" data-stat="current"><i class="lead-skel lead-skel--num"></i></span>
+        <span class="lead-stat-sub">Getting tutored now</span>
+      </li>
+      <li class="lead-stat">
+        <span class="lead-stat-label">Tutors teaching</span>
+        <span class="lead-stat-value" data-stat="tutors"><i class="lead-skel lead-skel--num"></i></span>
+        <span class="lead-stat-sub">With at least one client</span>
+      </li>
+      <li class="lead-stat">
+        <span class="lead-stat-label">Missing info</span>
+        <span class="lead-stat-value" data-stat="missing"><i class="lead-skel lead-skel--num"></i></span>
+        <span class="lead-stat-sub">Current clients with blanks</span>
+      </li>
+      <li class="lead-stat">
+        <span class="lead-stat-label">Old clients</span>
+        <span class="lead-stat-value" data-stat="old"><i class="lead-skel lead-skel--num"></i></span>
+        <span class="lead-stat-sub">Not getting tutored now</span>
+      </li>
+    </ul>
+
+    <section class="lead-apps" aria-label="Clients">
+      <!-- Current / Old, like the sheet's two tabs -->
+      <div class="lead-tutors-head lead-list-head">
+        <div class="lead-range lead-tabs" role="group" aria-label="Which clients" data-tabs>
+          <button type="button" data-view="current" aria-pressed="true">Current clients <span class="lead-tab-n" data-view-count></span></button>
+          <button type="button" data-view="old" aria-pressed="false">Old clients <span class="lead-tab-n" data-view-count></span></button>
+        </div>
+        <span class="lead-count" data-count></span>
+      </div>
+
+      <div class="lead-toolbar lead-toolbar--list">
+        <label class="lead-search">
+          <span class="sr-only">Search clients</span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" placeholder="Search name, parent, tutor, subject…" autocomplete="off" data-search>
+        </label>
+        <div class="lead-filter" data-filter>
+          <button type="button" class="lead-filter-btn" aria-expanded="false" aria-controls="client-filter" data-filter-btn>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg>
+            <span>Filter</span>
+            <span class="lead-filter-badge" data-filter-badge hidden></span>
+          </button>
+          <div class="lead-filter-menu" id="client-filter" role="group" aria-labelledby="client-filter-title" data-filter-menu hidden>
+            <div class="lead-filter-top">
+              <span class="lead-filter-title" id="client-filter-title">Tutor</span>
+              <button type="button" class="lead-filter-clear" data-filter-clear>Clear</button>
+            </div>
+            <div class="lead-filter-opts" data-filter-opts></div>
+          </div>
+        </div>
+        <button type="button" class="lead-filter-btn" data-add-btn>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Add client</span>
+        </button>
+        <button type="button" class="lead-filter-btn" data-download-btn>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          <span>Download</span>
+        </button>
+        <!-- Edit: shows a delete button on each row (for clients added by mistake) -->
+        <button type="button" class="lead-filter-btn lead-edit-btn" aria-pressed="false" data-edit-btn>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg>
+          <span data-edit-label>Edit</span>
+        </button>
+      </div>
+
+      <div class="lead-table-wrap">
+        <table class="lead-table lead-table--clients">
+          <thead>
+            <tr>
+              <th scope="col" data-sort="name">Client</th>
+              <th scope="col" data-sort="grade">Grade</th>
+              <th scope="col">Subjects</th>
+              <th scope="col" data-sort="tutor">Tutor</th>
+              <th scope="col">Days &amp; times</th>
+              <th scope="col">Location</th>
+              <th scope="col"><span class="sr-only">Delete</span></th>
+            </tr>
+          </thead>
+          <tbody data-rows></tbody>
+        </table>
+      </div>
+      <p class="lead-no-match" data-empty hidden></p>
+    </section>
+
+    <!-- Add or edit a client -->
+    <dialog class="lead-dialog lead-dialog--form" aria-labelledby="client-form-title" data-form-dialog>
+      <!-- Title and × stay at the top, Cancel / Save at the bottom; only the middle scrolls -->
+      <form class="lead-list-form" data-form novalidate>
+        <div class="lead-form-head">
+          <h2 class="lead-panel-title" id="client-form-title" data-form-title>Add a client</h2>
+          <button type="button" class="lead-row-btn lead-dialog-x" aria-label="Close" data-form-x>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="lead-form-body" data-form-body>
+        <p class="lead-dialog-text" data-form-sub hidden></p>
+        <!-- Student -->
+        <h3 class="lead-app-sec-title lead-list-group">Student</h3>
+        <div class="lead-list-fields">
+          <div class="field">
+            <label for="c-name">Client name<span class="req" aria-hidden="true">*</span></label>
+            <input id="c-name" name="name" maxlength="200" autocomplete="off" placeholder="First name, or “Jayden & Liam”" required>
+          </div>
+          <div class="field">
+            <label for="c-grade">Grade</label>
+            <select id="c-grade" name="grade" class="select-full" data-grade-pick></select>
+          </div>
+          <fieldset class="field lead-list-wide lead-list-pick">
+            <legend>Subjects</legend>
+            <div class="chips lead-list-chips" data-subjects>
+              <button class="chip-add" type="button" aria-label="Add another subject" data-chip-add><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+              <input class="chip-input" type="text" maxlength="60" placeholder="Add a subject" aria-label="Another subject" hidden data-chip-input>
+            </div>
+          </fieldset>
+        </div>
+
+        <!-- Parents: one block each, "Add another parent" for more -->
+        <h3 class="lead-app-sec-title lead-list-group">Parents</h3>
+        <div class="lead-list-parents" data-parents></div>
+        <button type="button" class="lead-resume lead-list-more" data-parent-add>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Add another parent
+        </button>
+
+        <!-- Days & times, and where -->
+        <h3 class="lead-app-sec-title lead-list-group">Sessions</h3>
+        <div class="lead-list-fields">
+          <fieldset class="field lead-list-wide lead-list-pick">
+            <legend>Days</legend>
+            <div class="chips lead-list-chips" data-days></div>
+            <div class="lead-list-times" data-times></div>
+          </fieldset>
+          <div class="field lead-list-wide">
+            <label for="c-note">Anything else about the days <span class="legend-note">(optional)</span></label>
+            <input id="c-note" name="schedule_note" maxlength="300" autocomplete="off" placeholder="Every other week, starting Jan 5…">
+          </div>
+          <div class="field">
+            <label for="c-place">Where</label>
+            <select id="c-place" name="place" class="select-full" data-place-pick>
+              <option value="">Pick a place</option>
+              <option value="virtual">Virtual</option>
+              <option value="home">Student’s home</option>
+              <option value="library">Library</option>
+              <option value="office">Our office</option>
+              <option value="other">Somewhere else</option>
+            </select>
+          </div>
+          <div class="field" data-where-field hidden>
+            <label for="c-location" data-where-label>Address</label>
+            <input id="c-location" name="location" maxlength="500" autocomplete="off" data-where-input>
+          </div>
+          <p class="lead-app-muted lead-list-office" data-office-note hidden>9701 Main Street, Office 17, Fairfax</p>
+        </div>
+
+        <!-- Who teaches -->
+        <h3 class="lead-app-sec-title lead-list-group">Tutors</h3>
+        <div class="lead-list-fields">
+          <fieldset class="field lead-list-wide lead-list-pick">
+            <legend>Tutor</legend>
+            <div class="lead-list-chips" data-pick="tutor_ids"></div>
+          </fieldset>
+          <fieldset class="field lead-list-wide lead-list-pick">
+            <legend>Sub tutor <span class="legend-note">(optional)</span></legend>
+            <div class="lead-list-chips" data-pick="sub_tutor_ids"></div>
+          </fieldset>
+        </div>
+        </div>
+        <div class="lead-form-foot">
+          <p class="lead-dialog-error" role="alert" data-form-error></p>
+          <div class="lead-dialog-actions">
+            <button type="button" class="btn btn-secondary" data-form-cancel>Cancel</button>
+            <button type="submit" class="btn btn-primary" data-form-save>Save</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Move to Old clients / Delete: asks first -->
+    <dialog class="lead-dialog" aria-labelledby="ask-title" aria-describedby="ask-text" data-ask-dialog>
+      <h2 class="lead-panel-title" id="ask-title" data-ask-title></h2>
+      <p class="lead-dialog-text" id="ask-text" data-ask-text></p>
+      <p class="lead-dialog-error" role="alert" data-ask-error></p>
+      <div class="lead-dialog-actions">
+        <button type="button" class="btn btn-secondary" data-ask-cancel>Cancel</button>
+        <button type="button" class="btn btn-primary" data-ask-confirm></button>
+      </div>
+    </dialog>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+  <script src="/js/leadership/config.js?v=32"></script>
+  <script src="/js/leadership/auth.js?v=32"></script>
+  <script src="/js/leadership/app.js?v=32"></script>
+  <script src="/js/dropdown.js?v=32"></script>
+  <script src="/js/leadership/lists.js?v=32"></script>
+  <script src="/js/leadership/clients.js?v=32"></script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tutors | Mindset2Learn Leadership</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFFEF9">
+  <script>try{if(localStorage.getItem('m2l-sidebar')==='collapsed'||matchMedia('(min-width: 901px) and (max-width: 1200px)').matches)document.documentElement.classList.add('side-collapsed')}catch(e){}</script>
+  <link rel="icon" href="/assets/images/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" href="/assets/images/favicon-192.png" sizes="192x192">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- ?v= on our CSS/JS: raise it on every page when any of them change, so browsers never mix old and new copies -->
+  <link rel="stylesheet" href="/css/styles.css?v=32">
+  <link rel="stylesheet" href="/css/leadership.css?v=32">
+</head>
+<body class="lead-app">
+  <p class="lead-loading" data-loading role="status"><span class="lead-spinner" aria-hidden="true"></span><span class="sr-only">Loading…</span></p>
+
+  <main class="lead-main" data-app hidden>
+    <header class="lead-page-head lead-page-head--tight">
+      <h1 class="page-title">Tutors</h1>
+    </header>
+
+    <!-- Totals -->
+    <ul class="lead-stats" aria-label="Tutor totals">
+      <li class="lead-stat">
+        <span class="lead-stat-label">Current tutors</span>
+        <span class="lead-stat-value" data-stat="current"><i class="lead-skel lead-skel--num"></i></span>
+        <span class="lead-stat-sub">On the team now</span>
+      </li>
+      <li class="lead-stat">
+        <span class="lead-stat-label">Teaching now</span>
+        <span class="lead-stat-value" data-stat="teaching"><i class="lead-skel lead-skel--num"></i></span>
+        <span class="lead-stat-sub">With at least one client</span>
+      </li>
+      <li class="lead-stat">
+        <span class="lead-stat-label">Can take more</span>
+        <span class="lead-stat-value" data-stat="open"><i class="lead-skel lead-skel--num"></i></span>
+        <span class="lead-stat-sub">Open to new clients</span>
+      </li>
+      <li class="lead-stat">
+        <span class="lead-stat-label">Past tutors</span>
+        <span class="lead-stat-value" data-stat="past"><i class="lead-skel lead-skel--num"></i></span>
+        <span class="lead-stat-sub">Not tutoring with us now</span>
+      </li>
+    </ul>
+
+    <section class="lead-apps lead-roster" aria-label="Tutors">
+      <div class="lead-tutors-head lead-list-head">
+        <div class="lead-range lead-tabs" role="group" aria-label="Which tutors" data-tabs>
+          <button type="button" data-view="current" aria-pressed="true">Current tutors <span class="lead-tab-n" data-view-count></span></button>
+          <button type="button" data-view="past" aria-pressed="false">Past tutors <span class="lead-tab-n" data-view-count></span></button>
+        </div>
+        <span class="lead-count" data-count></span>
+      </div>
+
+      <div class="lead-toolbar lead-toolbar--list">
+        <label class="lead-search">
+          <span class="sr-only">Search tutors</span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" placeholder="Search name, subject, client, town…" autocomplete="off" data-search>
+        </label>
+        <div class="lead-filter" data-filter>
+          <button type="button" class="lead-filter-btn" aria-expanded="false" aria-controls="tutor-filter" data-filter-btn>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg>
+            <span>Filter</span>
+            <span class="lead-filter-badge" data-filter-badge hidden></span>
+          </button>
+          <div class="lead-filter-menu" id="tutor-filter" role="group" aria-labelledby="tutor-filter-title" data-filter-menu hidden>
+            <div class="lead-filter-top">
+              <span class="lead-filter-title" id="tutor-filter-title">Show</span>
+              <button type="button" class="lead-filter-clear" data-filter-clear>Clear</button>
+            </div>
+            <div class="lead-filter-opts" data-filter-opts></div>
+          </div>
+        </div>
+        <button type="button" class="lead-filter-btn" data-add-btn>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Add tutor</span>
+        </button>
+        <button type="button" class="lead-filter-btn" data-download-btn>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          <span>Download</span>
+        </button>
+        <!-- Edit: shows a delete button on each card (for tutors added by mistake) -->
+        <button type="button" class="lead-filter-btn lead-edit-btn" aria-pressed="false" data-edit-btn>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg>
+          <span data-edit-label>Edit</span>
+        </button>
+      </div>
+
+      <ul class="lead-tutor-list lead-roster-list" data-cards></ul>
+      <p class="lead-no-match" data-empty hidden></p>
+    </section>
+
+    <!-- Add or edit a tutor -->
+    <dialog class="lead-dialog lead-dialog--form" aria-labelledby="tutor-form-title" data-form-dialog>
+      <!-- Title and × stay at the top, Cancel / Save at the bottom; only the middle scrolls -->
+      <form class="lead-list-form" data-form novalidate>
+        <div class="lead-form-head">
+          <h2 class="lead-panel-title" id="tutor-form-title" data-form-title>Add a tutor</h2>
+          <button type="button" class="lead-row-btn lead-dialog-x" aria-label="Close" data-form-x>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="lead-form-body" data-form-body>
+          <h3 class="lead-app-sec-title lead-list-group">Tutor</h3>
+          <div class="lead-list-fields">
+            <div class="field">
+              <label for="t-name">Full name<span class="req" aria-hidden="true">*</span></label>
+              <input id="t-name" name="name" maxlength="200" autocomplete="off" placeholder="Jane Doe" required>
+            </div>
+            <div class="field">
+              <label for="t-nick">Goes by <span class="legend-note">(optional)</span></label>
+              <input id="t-nick" name="nickname" maxlength="60" autocomplete="off" placeholder="Joe">
+            </div>
+            <div class="field">
+              <label for="t-phone">Phone</label>
+              <input id="t-phone" name="phone" type="tel" inputmode="tel" maxlength="40" autocomplete="off" placeholder="571-555-0100">
+            </div>
+            <div class="field">
+              <label for="t-email">Email</label>
+              <input id="t-email" name="email" type="email" maxlength="254" autocomplete="off" placeholder="name@example.com">
+            </div>
+            <div class="field lead-list-wide">
+              <label for="t-address">Home address <span class="legend-note">(puts them on the Tutor Map)</span></label>
+              <input id="t-address" name="address" maxlength="300" autocomplete="off" placeholder="Street, city, state">
+            </div>
+          </div>
+
+          <h3 class="lead-app-sec-title lead-list-group">What they teach</h3>
+          <div class="lead-list-fields">
+            <fieldset class="field lead-list-wide lead-list-pick">
+              <legend>Subjects</legend>
+              <div class="chips lead-list-chips" data-subjects>
+                <button class="chip-add" type="button" aria-label="Add another subject" data-chip-add><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+                <input class="chip-input" type="text" maxlength="60" placeholder="Add a subject" aria-label="Another subject" hidden data-chip-input>
+              </div>
+            </fieldset>
+            <fieldset class="field lead-list-wide lead-list-pick">
+              <legend>Grades</legend>
+              <div class="chips lead-list-chips" data-grades></div>
+            </fieldset>
+            <fieldset class="field lead-list-wide lead-list-pick">
+              <legend>New clients</legend>
+              <div class="chips lead-list-chips">
+                <label class="chip"><input type="radio" name="taking" value="yes"><span>Can take more</span></label>
+                <label class="chip"><input type="radio" name="taking" value="no"><span>Full right now</span></label>
+              </div>
+            </fieldset>
+          </div>
+
+          <h3 class="lead-app-sec-title lead-list-group">Notes</h3>
+          <div class="lead-list-fields">
+            <div class="field lead-list-wide">
+              <label for="t-notes" class="sr-only">Notes</label>
+              <textarea id="t-notes" name="notes" rows="3" maxlength="4000" placeholder="For the whole team: availability, anything to remember…"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="lead-form-foot">
+          <p class="lead-dialog-error" role="alert" data-form-error></p>
+          <div class="lead-dialog-actions">
+            <button type="button" class="btn btn-secondary" data-form-cancel>Cancel</button>
+            <button type="submit" class="btn btn-primary" data-form-save>Save</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Move to Past tutors / Delete / Discard changes: asks first -->
+    <dialog class="lead-dialog" aria-labelledby="ask-title" aria-describedby="ask-text" data-ask-dialog>
+      <h2 class="lead-panel-title" id="ask-title" data-ask-title></h2>
+      <p class="lead-dialog-text" id="ask-text" data-ask-text></p>
+      <p class="lead-dialog-error" role="alert" data-ask-error></p>
+      <div class="lead-dialog-actions">
+        <button type="button" class="btn btn-secondary" data-ask-cancel>Cancel</button>
+        <button type="button" class="btn btn-primary" data-ask-confirm></button>
+      </div>
+    </dialog>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+  <script src="/js/leadership/config.js?v=32"></script>
+  <script src="/js/leadership/auth.js?v=32"></script>
+  <script src="/js/leadership/app.js?v=32"></script>
+  <script src="/js/leadership/lists.js?v=32"></script>
+  <script src="/js/leadership/tutors.js?v=32"></script>
+</body>
+</html>

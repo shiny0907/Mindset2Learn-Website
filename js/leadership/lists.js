@@ -1,0 +1,329 @@
+// Shared by the Clients and Tutors pages (migration 026): text with links in
+// it, "Download as spreadsheet", the Current / Old tab switch, phone boxes
+// that add their own dashes, days and times in words, the subject and grade
+// chips, the "asks first" popup, and form popups that ask "Discard your
+// changes?" before closing.
+(() => {
+  'use strict';
+
+  const el = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  };
+
+  // Text as written in the sheet can have several lines and names in it
+  // ("Jane (Mom) 703-555-0100"). Emails, phone numbers and street addresses
+  // become links; everything else stays plain text (never HTML).
+  const EMAIL = /[^\s()<>,;]+@[^\s()<>,;]+\.[a-z]{2,}/gi;
+  const PHONE = /\(?\b\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b/g;
+
+  function linked(text, kind) {
+    const frag = document.createDocumentFragment();
+    String(text || '').split('\n').forEach((line, i) => {
+      if (i) frag.append(el('br'));
+      if (kind === 'place') {
+        // A line with a house number is an address: open it in Google Maps
+        if (/\d/.test(line) && !/^virtual$/i.test(line.trim())) {
+          const a = el('a', null, line);
+          a.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(line.replace(/^[^:]*:\s*/, ''))}`;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          frag.append(a);
+        } else frag.append(line);
+        return;
+      }
+      const re = kind === 'email' ? EMAIL : PHONE;
+      let last = 0;
+      line.replace(re, (match, at) => {
+        frag.append(line.slice(last, at));
+        const a = el('a', null, match);
+        a.href = kind === 'email' ? `mailto:${match}` : `tel:${match.replace(/[^\d+]/g, '')}`;
+        frag.append(a);
+        last = at + match.length;
+        return match;
+      });
+      frag.append(line.slice(last));
+    });
+    return frag;
+  }
+
+  // "Download as spreadsheet": a CSV that opens in Excel or Google Sheets
+  function downloadCsv(fileName, header, rows) {
+    const cell = (v) => {
+      const s = v == null ? '' : String(v);
+      return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const text = [header, ...rows].map((r) => r.map(cell).join(',')).join('\r\n');
+    const blob = new Blob(['\uFEFF', text], { type: 'text/csv;charset=utf-8' }); // BOM: Excel reads the accents right
+    const a = el('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // Today in Eastern Time, for file names: 2026-12-21
+  const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+
+  // The tab switch: buttons with data-view; calls onPick(view) when one is clicked
+  function tabs(host, onPick) {
+    const buttons = [...host.querySelectorAll('[data-view]')];
+    const set = (view) => buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+    buttons.forEach((b) => b.addEventListener('click', () => {
+      if (b.getAttribute('aria-pressed') === 'true') return;
+      set(b.dataset.view);
+      onPick(b.dataset.view);
+    }));
+    return { set, count: (view, n) => { const c = host.querySelector(`[data-view="${view}"] [data-view-count]`); if (c) c.textContent = String(n); } };
+  }
+
+  // "Last edited by Neena, Dec 21" (or "Added Dec 21" when nobody has edited it on the site)
+  const SHORT = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' });
+  function edited(row, team) {
+    const when = SHORT.format(new Date(row.updated_at));
+    if (!row.updated_by || !team) return `Last changed ${when}`;
+    return `Last edited by ${team.firstName(row.updated_by)}, ${when}`;
+  }
+
+  // ---------- Phone boxes: 571-899-2687 while typing (same as the Apply page) ----------
+  const phoneText = (raw) => {
+    let d = String(raw || '').replace(/\D/g, '');
+    if (d.length > 10 && d[0] === '1') d = d.slice(1);
+    d = d.slice(0, 10);
+    return [d.slice(0, 3), d.slice(3, 6), d.slice(6)].filter(Boolean).join('-');
+  };
+  function phoneBox(input) {
+    input.addEventListener('input', () => {
+      const caret = input.selectionStart == null ? input.value.length : input.selectionStart;
+      let digits = input.value.replace(/\D/g, '');
+      let before = input.value.slice(0, caret).replace(/\D/g, '').length; // digits left of the caret
+      if (digits.length > 10 && digits[0] === '1') {
+        digits = digits.slice(1);
+        before = Math.max(0, before - 1);
+      }
+      digits = digits.slice(0, 10);
+      before = Math.min(before, digits.length);
+      input.value = phoneText(digits);
+      // Put the caret back after the same digit, so editing the middle works
+      let pos = 0;
+      for (let seen = 0; pos < input.value.length && seen < before; pos++) {
+        if (/\d/.test(input.value[pos])) seen++;
+      }
+      if (document.activeElement === input) input.setSelectionRange(pos, pos);
+    });
+  }
+
+  // ---------- Days and times ----------
+  // Sunday first, like the availability grids
+  const DAYS = [['Sun', 'Sunday'], ['Mon', 'Monday'], ['Tue', 'Tuesday'], ['Wed', 'Wednesday'], ['Thu', 'Thursday'], ['Fri', 'Friday'], ['Sat', 'Saturday']];
+  const dayIndex = (d) => DAYS.findIndex(([s]) => s === d);
+  // Session times: 7 AM to 10 PM, every 15 minutes ("17:30")
+  const TIMES = [];
+  for (let m = 7 * 60; m <= 22 * 60; m += 15) TIMES.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+  const minutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  const half = (t) => (minutes(t) < 12 * 60 ? 'AM' : 'PM');
+  const clock = (t) => { // "17:30" → "5:30", "17:00" → "5"
+    const m = minutes(t);
+    const h = Math.floor(m / 60) % 12 || 12;
+    return m % 60 ? `${h}:${String(m % 60).padStart(2, '0')}` : String(h);
+  };
+  const timeText = (t) => `${clock(t)} ${half(t)}`; // "5:30 PM", "5 PM"
+  const timeLabel = (t) => { const m = minutes(t); return `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')} ${half(t)}`; }; // dropdowns: "5:00 PM"
+  // "5–6 PM", "9:30–10:30 AM", "11:30 AM–12 PM", "3 PM"
+  function rangeText(start, end) {
+    if (!start) return '';
+    if (!end) return timeText(start);
+    return half(start) === half(end) ? `${clock(start)}–${clock(end)} ${half(end)}` : `${timeText(start)}–${timeText(end)}`;
+  }
+  const listText = (items) => (items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} & ${items[items.length - 1]}`);
+
+  // One line for the table: days with the same times go together
+  // ("Mon & Fri 5:30–6:30 PM · Tue · Every other week")
+  function scheduleText(sessions, note) {
+    const groups = [];
+    [...(sessions || [])].sort((a, b) => dayIndex(a.day) - dayIndex(b.day)).forEach((s) => {
+      const time = rangeText(s.start, s.end);
+      const g = groups.find((x) => x.time === time);
+      if (g) g.days.push(s.day); else groups.push({ time, days: [s.day] });
+    });
+    const parts = groups.map((g) => [listText(g.days), g.time].filter(Boolean).join(' '));
+    if (note) parts.push(note);
+    return parts.join(' · ');
+  }
+  // One line per day for the open row ("Saturday 9:30–10:30 AM")
+  const scheduleLines = (sessions) => [...(sessions || [])]
+    .sort((a, b) => dayIndex(a.day) - dayIndex(b.day))
+    .map((s) => [DAYS[dayIndex(s.day)]?.[1] || s.day, rangeText(s.start, s.end)].filter(Boolean).join(' '));
+
+  // ---------- Choices used by both forms ----------
+  const GRADES = ['Pre-K', 'K', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th', 'College', 'Adult'];
+  const SUBJECTS = ['Math', 'Reading', 'Writing', 'Phonics', 'Spelling', 'Science', 'Chemistry', 'Biology', 'Physics', 'History', 'Spanish', 'SAT / ACT prep', 'SOL prep', 'Study skills'];
+  const split = (text) => String(text || '').split(',').map((s) => s.trim()).filter(Boolean);
+
+  // Grades in a row become a range: "K, 1st, 2nd, 3rd, 9th" → "K–3rd, 9th"
+  function gradesText(text) {
+    const picked = split(text);
+    const known = GRADES.filter((g) => picked.includes(g));
+    const out = [];
+    let run = [];
+    const flush = () => { if (run.length) out.push(run.length > 2 ? `${run[0]}–${run[run.length - 1]}` : run.join(', ')); run = []; };
+    GRADES.forEach((g) => {
+      if (known.includes(g)) run.push(g); else flush();
+    });
+    flush();
+    return [...out, ...picked.filter((g) => !GRADES.includes(g))].join(', ');
+  }
+
+  // Chips you tick (subjects, grades): host holds the chips; an optional
+  // [data-chip-add] + button and [data-chip-input] box add one that isn't listed.
+  // set("Math, Art") ticks them (Art becomes its own chip); get() → "Math, Art".
+  function chipPicker(host, choices) {
+    const addBtn = host.querySelector('[data-chip-add]');
+    const input = host.querySelector('[data-chip-input]');
+    const chip = (value, checked, custom) => {
+      const label = el('label', 'chip');
+      if (custom) label.dataset.custom = '';
+      const box = el('input');
+      box.type = 'checkbox';
+      box.value = value;
+      box.checked = checked;
+      label.append(box, el('span', null, value));
+      host.insertBefore(label, addBtn || null);
+      return box;
+    };
+    const boxes = () => [...host.querySelectorAll('label.chip input')];
+    function closeInput(keep) {
+      if (!input) return;
+      const value = input.value.trim();
+      if (keep && value) {
+        const same = boxes().find((b) => b.value.toLowerCase() === value.toLowerCase());
+        if (same) same.checked = true; else chip(value, true, true);
+      }
+      input.value = '';
+      input.hidden = true;
+      addBtn.hidden = false;
+    }
+    if (addBtn && input) {
+      addBtn.addEventListener('click', () => { addBtn.hidden = true; input.hidden = false; input.focus(); });
+      input.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== 'Escape') return;
+        e.preventDefault(); // Enter would save the form; Escape would close it
+        closeInput(e.key === 'Enter');
+        addBtn.focus();
+      });
+      input.addEventListener('blur', () => { if (!input.hidden) closeInput(true); });
+    }
+    return {
+      set(text) {
+        host.querySelectorAll('label.chip').forEach((n) => n.remove());
+        const chosen = split(text);
+        const lower = chosen.map((s) => s.toLowerCase());
+        choices.forEach((s) => chip(s, lower.includes(s.toLowerCase())));
+        chosen.filter((s) => !choices.some((k) => k.toLowerCase() === s.toLowerCase())).forEach((s) => chip(s, true, true));
+        closeInput(false);
+      },
+      get: () => boxes().filter((b) => b.checked).map((b) => b.value).join(', '),
+      finish: () => { if (input && !input.hidden) closeInput(true); }, // something typed but not added yet
+      typed: () => (input ? input.value.trim() : ''),
+    };
+  }
+
+  // ---------- Popups ----------
+  // True when a click landed outside the popup's box (on the dimmed page)
+  const outside = (dialog, e) => {
+    if (e.target !== dialog) return false;
+    const r = dialog.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+
+  // The "asks first" popup (Move to Old, Delete, Discard changes). The safe
+  // choice is the default; the busy text shows in the button while it runs;
+  // run() returns null when done, or a message to show.
+  function asker(dialog) {
+    const q = (s) => dialog.querySelector(s);
+    const title = q('[data-ask-title]');
+    const text = q('[data-ask-text]');
+    const error = q('[data-ask-error]');
+    const yesBtn = q('[data-ask-confirm]');
+    const noBtn = q('[data-ask-cancel]');
+    let job = null;
+    let busy = false;
+    const close = () => { if (!busy) dialog.close(); };
+    noBtn.addEventListener('click', close);
+    dialog.addEventListener('cancel', (e) => { if (busy) e.preventDefault(); });
+    dialog.addEventListener('click', (e) => { if (outside(dialog, e)) close(); });
+    yesBtn.addEventListener('click', async () => {
+      if (!job || busy) return;
+      busy = true;
+      noBtn.disabled = true;
+      window.M2L.setBusy(yesBtn, job.busyText);
+      error.textContent = '';
+      const problem = await job.run();
+      busy = false;
+      noBtn.disabled = false;
+      window.M2L.setBusy(yesBtn, null);
+      if (problem) { error.textContent = problem; return; }
+      dialog.close();
+    });
+    return function ask({ title: t, text: x, yes, no = 'Cancel', busyText, danger, run }) {
+      title.textContent = t;
+      text.textContent = x;
+      error.textContent = '';
+      yesBtn.textContent = yes;
+      noBtn.textContent = no;
+      delete yesBtn.dataset.label;
+      yesBtn.classList.toggle('btn-danger', !!danger);
+      yesBtn.classList.toggle('btn-primary', !danger);
+      job = { run, busyText };
+      dialog.showModal();
+      noBtn.focus();
+    };
+  }
+
+  // A form popup: Cancel, ×, Esc or a click outside the box closes it right
+  // away if nothing changed; otherwise asks "Discard your changes?" first.
+  // state() returns everything in the boxes; call opened() after filling them.
+  function formPopup({ dialog, state, ask, busy }) {
+    let start = null;
+    const close = () => {
+      if (busy()) return;
+      if (state() === start) { dialog.close(); return; }
+      ask({
+        title: 'Discard your changes?',
+        text: 'What you changed in this form won’t be saved.',
+        yes: 'Discard changes',
+        no: 'Keep editing',
+        busyText: 'Closing…',
+        danger: true,
+        run: () => { dialog.close(); return null; },
+      });
+    };
+    dialog.querySelectorAll('[data-form-cancel], [data-form-x]').forEach((b) => b.addEventListener('click', close));
+    // Esc is handled here: a second quick Esc would otherwise close it without asking
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return; // (an Esc a box inside already used)
+      e.preventDefault();
+      close();
+    });
+    dialog.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+    dialog.addEventListener('click', (e) => { if (outside(dialog, e)) close(); });
+    return {
+      close,
+      opened() {
+        const body = dialog.querySelector('[data-form-body]');
+        if (body) body.scrollTop = 0;
+        start = state();
+      },
+    };
+  }
+
+  window.M2L_LISTS = {
+    el, linked, downloadCsv, today, tabs, edited, SHORT, outside, asker, formPopup,
+    GRADES, SUBJECTS, gradesText, chipPicker,
+    phoneText, phoneBox, DAYS, dayIndex, TIMES, minutes, timeText, timeLabel, rangeText, listText, scheduleText, scheduleLines,
+  };
+})();

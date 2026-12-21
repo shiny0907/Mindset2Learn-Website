@@ -171,6 +171,7 @@ function sendConfirmations() {
     sendBookingEmails_(secret);
     sendChangeEmails_(secret);
     sendCalendarWarnings_(secret);
+    findMapPins_(secret);
   } finally {
     lock.releaseLock();
   }
@@ -591,6 +592,47 @@ function sendChangeEmails_(secret) {
     }
   });
   console.log('Sent ' + sent + ' email(s) about ' + list.length + ' change(s).');
+}
+
+// ---------- Tutor Map pins (migration 026) ----------
+
+/**
+ * A tutor added or given a new address on the Tutors page has no map pin
+ * yet. This looks up where each one is (Google's free lookup, the same one
+ * the old Sheet used) and saves the spot. Runs inside sendConfirmations.
+ */
+function findMapPins_(secret) {
+  const call = (fn, args) => UrlFetchApp.fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
+    payload: JSON.stringify(Object.assign({ p_secret: secret }, args)),
+    muteHttpExceptions: true,
+  });
+  const res = call('claim_geocodes', {});
+  if (res.getResponseCode() === 404) return; // migration 026 not run yet
+  if (res.getResponseCode() >= 300) {
+    console.error('Map pins: Supabase said ' + res.getResponseCode() + ': ' + res.getContentText());
+    return;
+  }
+  const list = JSON.parse(res.getContentText() || '[]') || [];
+  if (!list.length) return;
+  const geocoder = Maps.newGeocoder().setRegion('us');
+  const rows = list.map((t) => {
+    let lat = null;
+    let lng = null;
+    try {
+      const found = geocoder.geocode(t.address);
+      const spot = found.status === 'OK' && found.results[0] && found.results[0].geometry.location;
+      if (spot) { lat = spot.lat; lng = spot.lng; }
+    } catch (err) {
+      console.error('Map pins: lookup failed for one address: ' + err);
+    }
+    return { id: t.id, address: t.address, lat: lat, lng: lng };
+  });
+  const saved = call('save_geocodes', { p_rows: rows });
+  if (saved.getResponseCode() >= 300) console.error('Map pins: saving said ' + saved.getResponseCode() + ': ' + saved.getContentText());
+  else console.log('Map pins: looked up ' + rows.length + ', found ' + rows.filter((r) => r.lat != null).length + '.');
 }
 
 // ---------- "Your Google Calendar stopped working" (migration 025) ----------

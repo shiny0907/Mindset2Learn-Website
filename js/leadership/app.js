@@ -26,9 +26,9 @@
   const NAV = [
     { id: 'home', label: 'Dashboard', href: '/leadership/' },
     { id: 'notifications', label: 'Notifications', href: '/leadership/notifications', badge: true },
-    // Coming once tutors and clients move off the Google Sheet onto the site
-    { id: 'clients', label: 'Clients', soon: true },
-    { id: 'tutors', label: 'Tutors', soon: true },
+    // The website's own lists (migration 026; the Google Sheet before that)
+    { id: 'clients', label: 'Clients', href: '/leadership/clients' },
+    { id: 'tutors', label: 'Tutors', href: '/leadership/tutors' },
     { id: 'map', label: 'Tutor Map', href: '/leadership/map' },
     // Families from the "Get Started" form (migration 023)
     { id: 'inquiries', label: 'Inquiries', href: '/leadership/inquiries' },

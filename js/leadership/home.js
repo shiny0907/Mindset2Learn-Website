@@ -93,12 +93,19 @@
   async function growth() {
     const host = document.querySelector('[data-chart]');
     const note = document.querySelector('[data-chart-note]');
-    const { data, error } = await client
-      .from('headcounts')
-      .select('day, tutors, clients')
-      .order('day');
+    const [{ data, error }, live] = await Promise.all([
+      client.from('headcounts').select('day, tutors, clients').order('day'),
+      client.from('clients').select('tutor_ids').eq('status', 'current'),
+    ]);
 
     let rows = error ? [] : data;
+    // Today's numbers straight from the Clients list (the saved count runs hourly):
+    // clients = current clients, tutors = tutors with at least one current client
+    if (!live.error) {
+      const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+      const now = { day, clients: live.data.length, tutors: new Set(live.data.flatMap((c) => c.tutor_ids)).size };
+      rows = rows.filter((r) => r.day !== day).concat(now);
+    }
     glanceCounts(rows);
     // Until there are 2 real days to connect, show made-up example numbers (and say so)
     if (rows.length < 2) {
@@ -210,7 +217,7 @@
     ['clients', 'tutors'].forEach((key) => {
       const diff = last[key] - base[key];
       const sub = diff > 0 ? `+${diff} this month` : diff < 0 ? `−${Math.abs(diff)} this month` : 'No change this month';
-      setGlance(key, last[key], sub);
+      setGlance(key, last[key], `${sub} →`);
     });
   }
 })();

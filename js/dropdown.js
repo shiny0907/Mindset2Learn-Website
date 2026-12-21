@@ -6,6 +6,8 @@
 
    - Runs on every <select> on the page when it loads.
    - For dropdowns made later:  M2L_DROPDOWN.enhance(selectElement)
+     (returns its handle; calling it again gives the same one, so after
+     changing the options: M2L_DROPDOWN.enhance(select).refresh())
    - <select data-dropdown-dots>: each choice gets a colored dot
      (color from [data-status="…"] in the CSS).
    - <select data-native>: left alone.
@@ -17,7 +19,8 @@
   let openOne = null; // the dropdown that's open right now, if any
 
   function enhance(select) {
-    if (select.dataset.native != null || select.dataset.enhanced) return null;
+    if (select.dataset.native != null) return null;
+    if (select.dataset.enhanced) return select.m2lDropdown || null; // already done: the same handle
     select.dataset.enhanced = 'true';
     const id = `dd-${++uid}`;
     const dots = select.dataset.dropdownDots != null;
@@ -253,6 +256,7 @@
     new MutationObserver(sync).observe(select, { attributes: true, attributeFilter: ['disabled', 'aria-invalid', 'aria-describedby'] });
 
     const api = { select, wrap, button: btn, close, follow, sync, refresh: build };
+    select.m2lDropdown = api;
     build();
     return api;
   }

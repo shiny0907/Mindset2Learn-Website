@@ -967,6 +967,7 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
 .lead-app-row { scroll-margin-top: 5rem; } /* Close scrolls back to the row, clear of the top bar */
 /* Close button at the end of the open panel */
 .lead-app-foot { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+.lead-inq-client:not(:empty) { margin-right: 0.5rem; } /* Inquiries: Add as client, before Close */
 /* Seen (you opened it before): greys a little, like read mail.
    Pointing at a row (mouse only) tints it peach, like the invite button.
    Tables color the cells; phone cards (below) color the whole card. */
@@ -1659,4 +1660,177 @@ html.side-collapsed .lead-nav-badge {
 @keyframes lead-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .lead-skel { animation: lead-skel-show 0.01ms 0.15s both !important; } /* no pulse */
+}
+
+/* ---------- Clients and Tutors (migration 026): same table and cards as the rest ---------- */
+/* Current / Old: the Dashboard's range switch, a little bigger */
+.lead-list-head { justify-content: space-between; }
+.lead-tabs button { padding: 0.45rem 0.95rem; font-size: 0.9rem; }
+.lead-tab-n { margin-left: 0.2rem; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+/* More buttons than Inquiries: wrap on small screens; on phones the icons alone */
+.lead-toolbar--list { flex-wrap: wrap; }
+.lead-toolbar--list .lead-search { flex-basis: 14rem; }
+@media (max-width: 640px) {
+  .lead-toolbar--list .lead-search { flex-basis: 100%; max-width: none; }
+  .lead-toolbar--list .lead-edit-btn { margin-left: auto; }
+}
+.lead-list-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+/* "2 missing": a small tag, the same look as subject tags */
+.lead-missing {
+  padding: 0 0.5rem;
+  border: 1px solid var(--tag-line);
+  border-radius: 999px;
+  background: var(--tag-bg);
+  color: var(--tag-ink);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+/* Long text in the table: two lines, the rest in the open row */
+.lead-list-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.4;
+}
+.lead-table--clients td[data-label="Subjects"],
+.lead-table--clients td[data-label="Days & times"],
+.lead-table--clients td[data-label="Location"] { white-space: normal; }
+.lead-table--clients td[data-label="Subjects"] { min-width: 7rem; max-width: 11rem; }
+.lead-table--clients td[data-label="Days & times"] { min-width: 8rem; max-width: 12rem; }
+.lead-table--clients td[data-label="Location"] { min-width: 9rem; max-width: 14rem; }
+.lead-table--clients td[data-label="Tutor"] { white-space: nowrap; }
+/* Row buttons: a pencil (Edit details), then Delete while Edit is on.
+   With a mouse the pencil shows when you point at the row; on phones it's always there. */
+.lead-row-actions { gap: 0.15rem; }
+.lead-row-edit:hover { background: var(--bg-gray-dark); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .lead-row-edit { opacity: 0; transition: opacity var(--dur), background-color var(--dur), color var(--dur), transform 0.2s var(--ease); }
+  .lead-app-row:hover .lead-row-edit,
+  .lead-app-row.is-open .lead-row-edit,
+  .lead-roster-card:hover .lead-row-edit,
+  .lead-apps.is-editing .lead-row-edit,
+  .lead-row-edit:focus-visible { opacity: 1; }
+}
+/* The parent's email under the name: one line, cut with … (all of it in the open row) */
+.lead-table--clients .lead-list-email { display: block; max-width: 13rem; overflow: hidden; overflow-wrap: normal; text-overflow: ellipsis; white-space: nowrap; }
+/* Open row: several lines in one fact (place + address), and each parent */
+.lead-list-stack { display: grid; justify-items: start; gap: 0.15rem; }
+.lead-list-parent { display: grid; justify-items: start; gap: 0.15rem; overflow-wrap: anywhere; }
+.lead-list-parent + .lead-list-parent { margin-top: 0.6rem; }
+.lead-list-parent-name { font-weight: 500; }
+.lead-list-parent a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; transition: color var(--dur), text-decoration-color var(--dur); }
+.lead-list-parent a:hover { color: var(--orange); text-decoration-color: currentColor; }
+.lead-list-gaps { color: var(--tag-ink); font-size: 0.875rem; }
+.lead-list-link { justify-self: start; color: var(--ink); font-size: 0.875rem; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; transition: color var(--dur), text-decoration-color var(--dur); }
+.lead-list-link:hover { color: var(--orange); text-decoration-color: currentColor; }
+/* Open row: "Last edited by …" on the left, the buttons on the right */
+.lead-list-foot { flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.lead-list-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-left: auto; }
+@media (max-width: 760px) {
+  /* Phone cards: name (+ delete), then grade / tutor, subjects, days & times, location */
+  .lead-table--clients td[data-label="Client"] { grid-column: 1 / 3; grid-row: 1; }
+  .lead-table--clients td[data-label="Grade"] { grid-column: 1; grid-row: 2; }
+  .lead-table--clients td[data-label="Tutor"] { grid-column: 2 / -1; grid-row: 2; white-space: normal; }
+  .lead-table--clients td[data-label="Subjects"] { grid-column: 1 / -1; grid-row: 3; max-width: none; }
+  .lead-table--clients td[data-label="Days & times"] { grid-column: 1 / -1; grid-row: 4; max-width: none; }
+  .lead-table--clients td[data-label="Location"] { grid-column: 1 / -1; grid-row: 5; max-width: none; }
+  .lead-table--clients .lead-list-email { max-width: 100%; }
+  .lead-list-buttons { margin-left: 0; justify-content: flex-start; }
+}
+
+/* ---------- Tutors page: one card per tutor (the Tutor Map's card, with more in it) ---------- */
+/* Pinterest-style: 1px rows, each card spans its own height (tutors.js sets
+   the span), so there are no gaps under short cards. --roster-gap is the space
+   between cards, kept the same across and down. */
+.lead-roster-list { --roster-gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); grid-auto-rows: 1px; row-gap: 0; column-gap: var(--roster-gap); align-items: start; }
+.lead-roster-list > .lead-skel-item { grid-row-end: span 96; }
+.lead-roster-card { padding-bottom: 0; }
+.lead-roster-head { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.95rem 0.75rem 0 1rem; }
+.lead-roster-who { display: grid; gap: 0.1rem; min-width: 0; flex: 1; }
+.lead-roster-who .lead-tutor-name { white-space: normal; }
+.lead-roster-count { margin: 0.15rem 0 0; }
+.lead-roster-head .lead-row-actions { margin: -0.2rem 0 0; }
+/* Can take more (green dot) / Full (gray dot) */
+.lead-roster-taking { display: flex; align-items: center; gap: 0.45rem; margin: 0.45rem 1rem 0; font-size: 0.8125rem; color: var(--muted); }
+.lead-roster-taking::before { content: ""; width: 0.5rem; height: 0.5rem; flex: none; border-radius: 50%; background: var(--placeholder); }
+.lead-roster-taking[data-taking="yes"] { color: var(--success); }
+.lead-roster-taking[data-taking="yes"]::before { background: var(--success); }
+.lead-roster-teach { margin: 0.25rem 1rem 0; font-size: 0.875rem; }
+.lead-roster-teach.is-empty { color: var(--placeholder); }
+/* Their clients: name, then grade and days & times */
+.lead-roster-clients { margin: 0.75rem 1rem 0; padding-top: 0.7rem; border-top: 1px solid var(--line); }
+.lead-roster-client-list { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.lead-roster-client { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.45rem; font-size: 0.9rem; line-height: 1.35; }
+.lead-roster-client .lead-list-link { font-size: inherit; font-weight: 500; }
+/* Clients / Subs: a small version of the page's tab switch */
+.lead-roster-tabs { display: inline-flex; margin-bottom: 0.6rem; }
+.lead-roster-tabs button { padding: 0.25rem 0.75rem; font-size: 0.8125rem; }
+.lead-roster-client-list[hidden] { display: none; }
+.lead-roster-facts { flex-basis: 100%; color: var(--muted); font-size: 0.8125rem; }
+.lead-roster-card .lead-tutor-contact { margin-top: 0.75rem; }
+.lead-roster-notes { margin: 0 1rem; padding: 0.6rem 0 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.8125rem; }
+.lead-roster-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.6rem; padding: 0.65rem 1rem 0.8rem; border-top: 1px solid var(--line); font-size: 0.8125rem; }
+/* One-of-two chips (Can take more / Full): no × on the picked one, since tapping it again doesn't unpick it */
+.lead-dialog .chip input[type="radio"]:checked + span::after { content: none; }
+.lead-roster-card.is-active { border-color: var(--orange); box-shadow: 0 0 0 1px var(--orange); }
+
+/* Add / edit popup: two columns of fields (one on phones) */
+/* Only the middle scrolls, so the scrollbar sits inside the box (between the
+   title and the buttons), never over its rounded corners */
+.lead-dialog--form { width: min(40rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; overflow: hidden; }
+.lead-list-form { display: flex; flex-direction: column; max-height: calc(100dvh - 2rem - 2px); }
+.lead-form-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.25rem 1rem 1.75rem; border-bottom: 1px solid var(--line); }
+.lead-form-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 1.75rem 1.75rem; }
+.lead-form-body > .lead-dialog-text { margin-top: 1rem; }
+.lead-form-foot { padding: 1rem 1.75rem 1.25rem; border-top: 1px solid var(--line); }
+.lead-form-foot .lead-dialog-error { margin: 0 0 0.75rem; }
+.lead-form-foot .lead-dialog-actions { margin-top: 0; }
+/* × at the top right of a popup */
+.lead-dialog-x { flex: none; margin-left: 0; }
+.lead-dialog-x:hover { background: var(--bg-gray); color: var(--ink); }
+.lead-list-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.1rem 1.5rem; margin-top: 1.25rem; }
+.lead-list-wide { grid-column: 1 / -1; }
+.lead-list-pick { min-width: 0; margin: 0; padding: 0; border: 0; }
+.lead-list-pick legend { margin-bottom: 0.5rem; padding: 0; font-size: 0.875rem; font-weight: 600; }
+.lead-list-chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.lead-list-chip-n { font-size: 0.75rem; opacity: 0.75; }
+.lead-list-fields > [hidden] { display: none; }
+/* The form's parts: Student, Parents, Sessions, Tutors, with a line between */
+.lead-list-group { margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.lead-form-body > .lead-list-group:first-of-type { margin-top: 1.25rem; padding-top: 0; border-top: 0; }
+.lead-list-group + .lead-list-fields,
+.lead-list-group + .lead-list-parents { margin-top: 0.9rem; }
+/* Parents: Name + Relation, Phone + Email; "Parent 2" and Remove once there are two */
+.lead-list-parent-box + .lead-list-parent-box { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.lead-list-parent-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.lead-list-parent-box.is-only .lead-list-parent-head { display: none; }
+.lead-list-parent-title { font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+.lead-list-remove { padding: 0; border: 0; background: none; color: var(--muted); font-size: 0.8125rem; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; transition: color var(--dur), text-decoration-color var(--dur); }
+.lead-list-remove:hover { color: var(--orange); text-decoration-color: currentColor; }
+.lead-list-fields--tight { margin-top: 0.6rem; gap: 0.9rem 1.5rem; }
+.lead-list-parent-box.is-only .lead-list-fields--tight { margin-top: 0; }
+.lead-list-more { margin-top: 1rem; }
+.lead-list-more[hidden] { display: none; }
+/* Days: under the day chips, one line per picked day with its times */
+.lead-list-times { display: grid; gap: 0.55rem; margin-top: 1rem; }
+.lead-list-times[hidden] { display: none; }
+.lead-list-time { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; }
+.lead-list-time-day { width: 6.25rem; font-size: 0.9375rem; }
+.lead-list-time-to { color: var(--muted); font-size: 0.875rem; }
+.lead-list-time-to[hidden],
+.lead-list-time .dd[hidden] { display: none; }
+.field .dd-btn.lead-list-time-pick { width: 8.25rem; }
+/* "Our office": its address where the address box would be */
+.lead-list-office { align-self: end; padding-bottom: 0.55rem; }
+.lead-list-office[hidden] { display: none; }
+@media (max-width: 560px) {
+  .lead-list-fields { grid-template-columns: minmax(0, 1fr); }
+  .lead-list-time-day { width: 100%; }
+  .lead-list-office { padding-bottom: 0; }
+  .lead-form-head { padding: 1rem 0.75rem 0.85rem 1.25rem; }
+  .lead-form-body { padding: 0 1.25rem 1.5rem; }
+  .lead-form-foot { padding: 0.85rem 1.25rem 1rem; }
 }

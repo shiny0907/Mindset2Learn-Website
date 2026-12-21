@@ -40,7 +40,15 @@
     .order('created_at', { ascending: false });
   const loadSeen = () => client.from('inquiry_views').select('inquiry_id');
 
-  const [{ data, error }, { data: seenRows, error: seenError }] = await Promise.all([loadAll(), loadSeen()]);
+  // Which inquiries already became a client on the Clients page (inquiry id → client id)
+  const asClient = new Map();
+  const loadClientLinks = async () => {
+    const { data: rows, error: e } = await client.from('clients').select('id, inquiry_id').not('inquiry_id', 'is', null);
+    if (e) return;
+    asClient.clear();
+    rows.forEach((r) => asClient.set(r.inquiry_id, r.id));
+  };
+  const [{ data, error }, { data: seenRows, error: seenError }] = await Promise.all([loadAll(), loadSeen(), loadClientLinks()]);
   if (error) {
     document.querySelectorAll('[data-stat]').forEach((n) => { n.textContent = '–'; });
     rowsEl.replaceChildren();
@@ -177,6 +185,7 @@
       }
       renderStats();
       renderFilters();
+      clientLink(q); // "Became client" shows Add as client in the open row
     });
     return dd.wrap;
   }
@@ -388,13 +397,32 @@
       if (rowEl.getBoundingClientRect().top < 0) rowEl.scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
       rowEl.querySelector('.lead-app-name').focus({ preventScroll: true });
     });
-    foot.append(close);
+    const holder = el('span', 'lead-inq-client');
+    holder.dataset.clientLink = q.id;
+    foot.append(holder, close);
     more.append(foot);
+    clientLink(q, holder);
 
     slide.append(more);
     td.append(slide);
     tr.append(td);
     return tr;
+  }
+
+  // "Became client": Add as client (the Clients form, filled in from this
+  // inquiry), or Open client once they've been added
+  function clientLink(q, holder = rowsEl.querySelector(`[data-client-link="${CSS.escape(q.id)}"]`)) {
+    if (!holder) return;
+    holder.replaceChildren();
+    if (q.status !== 'Became client') return;
+    const done = asClient.get(q.id);
+    const a = el('a', 'lead-resume');
+    a.href = done ? `/leadership/clients?open=${done}` : `/leadership/clients?add=${q.id}`;
+    a.innerHTML = done
+      ? '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+      : '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+    a.append(done ? 'Open client' : 'Add as client');
+    holder.append(a);
   }
 
   // ---------- Row buttons: call, delete ----------
@@ -577,7 +605,7 @@
   // the list. Open rows stay open and notes being typed are kept. While you're
   // typing in a row or have its status menu open, the redraw waits.
   async function refresh() {
-    const [fresh, views] = await Promise.all([loadAll(), canMarkSeen ? loadSeen() : Promise.resolve({ data: [] })]);
+    const [fresh, views] = await Promise.all([loadAll(), canMarkSeen ? loadSeen() : Promise.resolve({ data: [] }), loadClientLinks()]);
     if (fresh.error) return; // try again next time
     const old = new Map(list.map((q) => [q.id, q]));
     list.splice(0, list.length, ...fresh.data.map((r) => {

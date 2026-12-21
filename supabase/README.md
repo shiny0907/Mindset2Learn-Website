@@ -36,8 +36,10 @@ The pages themselves are public files, so they never contain secrets.
 | `migrations/023_inquiries.sql` | Inquiries: the "Get Started" form saves here (`submit_inquiry`), the Inquiries tab and a notification for each new one |
 | `migrations/024_cancel_reschedule.sql` | Cancel, reschedule and change who's on an interview (leaders), change or cancel from the confirmation email (applicants, until 12 hours before), the emails about it, and in person only in office hours (Mon, Thu, Fri 5–7 PM and weekends). Safe to run again; needs the company script's 2026-12-20 version |
 | `migrations/025_working_calendars.sql` | Only a leader whose calendar script checked in within the last hour can be the interviewer; the Account page shows "Working · last checked …"; a calendar silent for a day makes a notification and emails that leader how to fix it. Safe to run again; re-run it after re-running 013, 020 or 024. The warning email needs the company script's 2026-12-21 version |
-| `apps-script/tutor-sync.gs` | Sheet → Supabase tutor sync (Apps Script) |
-| `apps-script/headcount.gs` | Counts tutors + clients once a day for the Dashboard graph (Apps Script, same project) |
+| `migrations/026_clients_tutors.sql` | Clients and Tutors pages: the clients list (parents, days & times, place, tutor and sub tutor), tutor details (short name, what they teach, can take more clients, current/past), who edited last, map pins for new addresses (found by the company script), and a backup of both lists every night (kept 60 days). Safe to run again |
+| `migrations/027_sheet_off.sql` | The Google Sheet is switched off: its two scripts can still call in but change nothing; the Dashboard counts come from the Clients list every hour. Safe to run again |
+| `apps-script/tutor-sync.gs` | Old: Sheet → Supabase tutor sync. Turned off by 027 (the Tutors page is the list now) |
+| `apps-script/headcount.gs` | Old: the Sheet's daily count. Turned off by 027 (counted from the Clients list now) |
 | `apps-script/interview-emails.gs` | Sends interview invites and booking confirmations from the company Gmail (its own Apps Script project, deployed as a Web app) |
 | `apps-script/leader-calendar.gs` | Each leader runs their own copy: puts their booked interviews on their Google Calendar (Meet links they host) |
 | `setup/backfill-headcounts.sql` | One-time: past counts (Sep–Dec 2026) for the Dashboard graph |
@@ -118,7 +120,14 @@ Once a custom SMTP sender is set up, **Add user** → **Send invitation** also
 works (needs `migrations/002_auto_add_invited_leaders.sql` run once): invited
 people type their name, choose a password, and are added automatically.
 
-## Tutor Map: Google Sheet sync (one-time)
+## Tutor Map: Google Sheet sync (old, turned off by 027)
+
+Since 027 the website is the master copy: tutors are added and edited on the
+**Tutors** page, clients on the **Clients** page, and a new address gets its map
+pin from the company script (`interview-emails.gs`, `findMapPins_`) within 5
+minutes. The steps below are kept only as a record. To tidy up, open the
+Sheet → **Extensions** → **Apps Script** → **Triggers** (alarm clock, left) →
+on each trigger **⋮** → **Delete trigger**.
 
 The map reads the `tutors` table. The **Tutor Contacts** tab of the
 "Mindset2Learn-Tutor-Assignments" Google Sheet fills it through an Apps Script.
