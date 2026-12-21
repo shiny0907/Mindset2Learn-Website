@@ -1,19 +1,26 @@
-// Tutors (migration 026): one card per tutor, the website's copy of the
-// sheet's "Tutor Contacts" tab (now the master copy). Each card shows, without
-// opening anything: how many clients they have and who (grade, days & times),
-// what they teach, whether they can take more clients, and how to reach them.
-// Pencil (point at a card) = Edit details; the Edit button at the top shows
-// Delete. Move to Past tutors asks first; past tutors leave the Tutor Map and
-// the tutor picker on Clients. /leadership/tutors?open=ID jumps to one.
+// Tutors (migration 026): the website's copy of the sheet's "Tutor Contacts"
+// tab (now the master copy). One short row per tutor: name, how many clients,
+// can take more or full, what they teach, grades, phone. Click a row for the
+// tutor's profile page (tutor.js): their week, clients, contact, application,
+// and Move to Past tutors.
+// Pencil (point at a row) = Edit details; the Edit button at the top shows
+// Delete. Past tutors leave the Tutor Map and the tutor picker on Clients.
+// /leadership/tutors?open=ID goes to that tutor's profile, ?edit=ID opens its Edit details form
+// (&from=profile: the Tutor profile page's Edit button, which goes back there after).
 (async () => {
   'use strict';
+
+  // Old links to one tutor (?open=ID) go to their profile now
+  const openId = new URLSearchParams(location.search).get('open');
+  if (openId) { location.replace(`/leadership/tutor?id=${encodeURIComponent(openId)}`); return; }
 
   const { client } = await window.M2L_APP.start('tutors');
   const L = window.M2L_LISTS;
   const { el, downloadCsv, today, tabs, edited } = L;
   const { setBusy } = window.M2L;
 
-  const cardsEl = document.querySelector('[data-cards]');
+  const rowsEl = document.querySelector('[data-rows]');
+  const tableEl = document.querySelector('.lead-table-wrap');
   const filterWrap = document.querySelector('[data-filter]');
   const filterBtn = document.querySelector('[data-filter-btn]');
   const filterMenu = document.querySelector('[data-filter-menu]');
@@ -24,7 +31,7 @@
   const emptyEl = document.querySelector('[data-empty]');
   const sectionEl = document.querySelector('.lead-roster');
 
-  window.M2L_APP.skeleton(cardsEl, { rows: 6, cls: 'lead-tutor' });
+  window.M2L_APP.skeleton(rowsEl, { rows: 6, cols: tableEl.querySelectorAll('thead th').length });
 
   // ---------- Load ----------
   const COLS = 'id, created_at, updated_at, updated_by, name, nickname, status, phone, email, address, lat, lng, subjects, grades, taking_clients, notes';
@@ -36,7 +43,8 @@
   ]);
   if (error) {
     document.querySelectorAll('[data-stat]').forEach((n) => { n.textContent = '–'; });
-    cardsEl.replaceChildren();
+    rowsEl.replaceChildren();
+    tableEl.hidden = true;
     emptyEl.textContent = error.code === '42703'
       ? 'Run migration 026 in Supabase to turn this on.'
       : 'Couldn’t load tutors. Refresh the page to try again.';
@@ -50,7 +58,6 @@
   const picked = new Set(); // Filter menu: 'open', 'full', 'none', or 'subject:Math'
 
   // ---------- Little bits of text ----------
-  const short = (t) => t.nickname || t.name.split(' ')[0];
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const teaches = (t) => clients.filter((c) => c.tutor_ids.includes(t.id));
   const subsFor = (t) => clients.filter((c) => c.sub_tutor_ids.includes(t.id) && !c.tutor_ids.includes(t.id));
@@ -76,7 +83,7 @@
     picked.clear();
     history.replaceState(null, '', next === 'past' ? '?view=past' : location.pathname);
     renderFilters();
-    renderCards();
+    renderRows();
   });
   tabSwitch.set(view);
 
@@ -104,7 +111,7 @@
       input.addEventListener('change', () => {
         if (input.checked) picked.add(key); else picked.delete(key);
         updateFilterButton();
-        renderCards();
+        renderRows();
       });
       label.append(input, el('span', 'lead-filter-name', text), el('span', 'lead-filter-n', String(n)));
       filterOpts.append(label);
@@ -128,22 +135,17 @@
   document.querySelector('[data-filter-clear]').addEventListener('click', () => {
     picked.clear();
     renderFilters();
-    renderCards();
+    renderRows();
   });
   document.addEventListener('click', (e) => { if (!filterWrap.contains(e.target)) setMenu(false); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !filterMenu.hidden) { setMenu(false); filterBtn.focus(); }
   });
 
-  // ---------- Cards ----------
+  // ---------- Rows: one short line per tutor; click one for their profile ----------
   const ICON = {
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/>',
     del: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
-    phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
-    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
-    pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
-    move: '<path d="M4 7h16v13H4z"/><path d="M9 3h6v4M9 13h6"/>',
-    back: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
   };
   const svg = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
   const iconBtn = (cls, label, tip, icon, onClick) => {
@@ -155,175 +157,126 @@
     b.addEventListener('click', onClick);
     return b;
   };
-  const pill = (text, icon, onClick) => {
-    const b = el('button', 'lead-resume');
-    b.type = 'button';
-    b.innerHTML = svg(icon);
-    b.append(text);
-    b.addEventListener('click', onClick);
-    return b;
-  };
-  const contact = (icon, text, href, external) => {
-    const a = el('a', 'lead-tutor-link');
+  const link = (text, href) => {
+    const a = el('a', null, text);
     a.href = href;
-    if (external) { a.target = '_blank'; a.rel = 'noopener'; }
-    a.innerHTML = svg(icon);
-    a.append(el('span', null, text));
     return a;
   };
-
-  // Which tab each card shows (Clients or Subs), kept when the page redraws
-  const subTab = new Map();
-  const openLists = new Set(); // tutors whose client list is open
-
-  // One client under the tutor's name: Arya · 4th · Wed 5–6 PM
-  function clientLine(c) {
-    const li = el('li', 'lead-roster-client');
-    const a = el('a', 'lead-list-link', c.name);
-    a.href = `/leadership/clients?open=${c.id}`;
-    li.append(a);
-    const facts = [c.grade, L.scheduleText(c.sessions, c.schedule_note)].filter(Boolean).join(' · ');
-    if (facts) li.append(el('span', 'lead-roster-facts', facts));
-    return li;
+  const profileUrl = (t) => `/leadership/tutor?id=${t.id}`;
+  function cell(label, ...children) {
+    const td = el('td');
+    td.dataset.label = label;
+    td.append(...children);
+    return td;
+  }
+  // "Math, Reading, Science +8 more" (all of them when you point at it, and on the profile)
+  function teachText(t) {
+    const all = subjectsOf(t);
+    if (!all.length) return el('span', 'lead-app-muted', '—');
+    const span = el('span', null, all.length > 3 ? `${all.slice(0, 3).join(', ')} +${all.length - 3} more` : all.join(', '));
+    if (all.length > 3) span.title = all.join(', ');
+    return span;
+  }
+  function takingTag(t) {
+    const p = el('span', 'lead-roster-taking', t.taking_clients ? 'Can take more' : 'Full');
+    p.dataset.taking = t.taking_clients ? 'yes' : 'no';
+    return p;
   }
 
-  function card(t) {
-    const li = el('li', 'lead-tutor lead-roster-card');
-    li.dataset.id = t.id;
+  function row(t) {
+    const tr = el('tr', 'lead-app-row lead-tutor-row');
+    tr.dataset.id = t.id;
     const mine = teaches(t);
     const subs = subsFor(t);
 
-    // Name, short name, how many clients, and the buttons
-    const head = el('div', 'lead-roster-head');
-    const who = el('div', 'lead-roster-who');
-    who.append(el('span', 'lead-tutor-name', t.name));
+    // The name links to their profile; clicking anywhere else on the row
+    // (not a button or the phone number) goes there too
+    const who = el('div', 'lead-app-who');
+    const nameEl = el('a', 'lead-app-name', t.name);
+    nameEl.href = profileUrl(t);
+    who.append(nameEl);
     if (t.nickname && t.nickname !== t.name.split(' ')[0]) who.append(el('span', 'lead-app-muted', `Goes by ${t.nickname}`));
-    const count = el('span', 'lead-tutor-zone lead-roster-count', plural(mine.length, 'client'));
+    tr.addEventListener('click', (e) => {
+      if (e.target.closest('button, a, input, select')) return;
+      if (String(window.getSelection()).trim()) return; // they were selecting text to copy
+      location.href = profileUrl(t);
+    });
+
+    const count = el('span', 'lead-list-stack');
+    count.append(el('span', null, String(mine.length)));
+    if (subs.length) count.append(el('span', 'lead-app-muted', `+${subs.length} sub`));
+
     const actions = el('div', 'lead-row-actions');
     actions.append(
       iconBtn('lead-row-edit', `Edit ${t.name}’s details`, 'Edit details', 'edit', () => openForm(t)),
       iconBtn('lead-row-delete', `Delete ${t.name}`, 'Delete', 'del', () => askDelete(t)),
     );
-    head.append(who, count, actions);
-    li.append(head);
 
-    // Can take more clients / Full; what they teach
-    if (t.status === 'current') {
-      const taking = el('p', 'lead-roster-taking', t.taking_clients ? 'Can take more clients' : 'Full right now');
-      taking.dataset.taking = t.taking_clients ? 'yes' : 'no';
-      li.append(taking);
-    }
-    const teach = [t.subjects, L.gradesText(t.grades)].filter(Boolean).join(' · ');
-    li.append(el('p', 'lead-roster-teach', teach || 'Subjects and grades not added yet'));
-    if (!teach) li.lastChild.classList.add('is-empty');
-
-    // Their clients, folded away so 30 cards stay short: one "Show clients"
-    // row opens the list in place (it stays open across redraws, and a search
-    // for a client's name opens it). Clients they sub for are on a second
-    // tab, "Subs", so the two never mix.
-    const box = el('div', 'lead-roster-clients');
-    const inner = el('div', 'lead-roster-client-box');
-    const listOf = (items, empty) => {
-      if (!items.length) return el('p', 'lead-app-muted', empty);
-      const ul = el('ul', 'lead-roster-client-list');
-      items.forEach((c) => ul.append(clientLine(c)));
-      return ul;
-    };
-    const mineList = listOf(mine, 'No clients right now.');
-    if (subs.length) {
-      const subList = listOf(subs, '');
-      const switcher = el('div', 'lead-range lead-roster-tabs');
-      switcher.setAttribute('role', 'group');
-      switcher.setAttribute('aria-label', `${short(t)}’s clients`);
-      const tab = (key, text, n) => {
-        const b = el('button', null, text);
-        b.type = 'button';
-        b.append(el('span', 'lead-tab-n', String(n)));
-        b.addEventListener('click', () => { subTab.set(t.id, key); show(); });
-        b.dataset.key = key;
-        return b;
-      };
-      switcher.append(tab('mine', 'Clients', mine.length), tab('subs', 'Subs', subs.length));
-      const show = () => {
-        const key = subTab.get(t.id) || 'mine';
-        switcher.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.key === key)));
-        mineList.hidden = key !== 'mine';
-        subList.hidden = key !== 'subs';
-      };
-      inner.append(switcher, mineList, subList);
-      show();
-    } else inner.append(mineList);
-    if (mine.length || subs.length) {
-      const fold = el('button', 'lead-roster-fold');
-      fold.type = 'button';
-      const label = el('span');
-      fold.append(label);
-      fold.insertAdjacentHTML('beforeend', '<svg class="icon lead-app-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
-      const what = [mine.length && plural(mine.length, 'client'), subs.length && `${subs.length} ${subs.length === 1 ? 'sub' : 'subs'}`].filter(Boolean).join(' · ');
-      const set = (open) => {
-        inner.hidden = !open;
-        box.classList.toggle('is-open', open);
-        fold.setAttribute('aria-expanded', String(open));
-        label.textContent = open ? 'Hide clients' : `Show ${what}`;
-      };
-      fold.addEventListener('click', () => {
-        const open = inner.hidden;
-        if (open) openLists.add(t.id); else openLists.delete(t.id);
-        set(open);
-      });
-      const text = searchEl.value.trim().toLowerCase();
-      const found = text && [...mine, ...subs].some((c) => (c.name || '').toLowerCase().includes(text));
-      set(openLists.has(t.id) || Boolean(found));
-      box.append(fold, inner);
-    } else box.append(inner);
-    li.append(box);
-
-    // How to reach them
-    const reach = el('div', 'lead-tutor-contact');
-    if (t.phone) reach.append(contact('phone', t.phone, `tel:${t.phone.replace(/\D/g, '')}`));
-    if (t.email) reach.append(contact('mail', t.email, `mailto:${t.email}`));
-    if (t.address) reach.append(contact('pin', t.address, `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(t.address)}`, true));
-    if (!reach.children.length) reach.append(el('p', 'lead-app-muted', 'No phone, email or address yet.'));
-    li.append(reach);
-
-    if (t.notes) {
-      const notes = el('p', 'lead-roster-notes lead-list-clamp', t.notes);
-      notes.title = t.notes;
-      li.append(notes);
-    }
-
-    // Who changed it last, and Move to Past / back
-    const foot = el('div', 'lead-roster-foot');
-    foot.append(el('span', 'lead-app-muted', edited(t, team)));
-    foot.append(t.status === 'current'
-      ? pill('Move to Past tutors', 'move', () => askMove(t))
-      : pill('Move back to Current', 'back', () => moveBack(t)));
-    li.append(foot);
-
-    li.dataset.search = [t.name, t.nickname, t.phone, (t.phone || '').replace(/\D/g, ''), t.email, t.address,
+    tr.append(
+      cell('Name', who),
+      cell('Clients', count),
+      cell('New clients', t.status === 'current' ? takingTag(t) : el('span', 'lead-app-muted', '—')),
+      cell('Teaches', teachText(t)),
+      cell('Grades', L.gradesText(t.grades) || '—'),
+      cell('Phone', t.phone ? link(t.phone, `tel:${t.phone.replace(/\D/g, '')}`) : '—'),
+      cell('Actions', actions),
+    );
+    tr.dataset.search = [t.name, t.nickname, t.phone, (t.phone || '').replace(/\D/g, ''), t.email, t.address,
       t.subjects, t.grades, L.gradesText(t.grades), t.notes, ...mine.map((c) => c.name), ...subs.map((c) => c.name)]
       .filter(Boolean).join(' ').toLowerCase();
-    return li;
+    return tr;
   }
 
-  // Pinterest-style: each card spans as many 1px grid rows as it is tall, so
-  // short cards don't leave gaps under them. Order still runs left to right.
-  // (Refit whenever a card's height changes: Clients/Subs tab, window width.)
-  const fit = new ResizeObserver((entries) => {
-    entries.forEach(({ target }) => {
-      if (!target.isConnected) { fit.unobserve(target); return; }
-      const gap = parseFloat(getComputedStyle(cardsEl).getPropertyValue('--roster-gap')) || 12;
-      target.style.gridRowEnd = `span ${Math.ceil(target.getBoundingClientRect().height + gap)}`;
+  // ---------- Sorting: click a column heading; click again to flip ----------
+  const SORTS = {
+    name: { first: 'asc', value: (t) => t.name.toLowerCase() },
+    clients: { first: 'desc', value: (t) => teaches(t).length },
+    taking: { first: 'asc', value: (t) => (t.taking_clients ? 0 : 1) },
+  };
+  let sortKey = 'name';
+  let sortDir = 'asc';
+  function sorted(items) {
+    const { value } = SORTS[sortKey];
+    const dir = sortDir === 'asc' ? 1 : -1;
+    return [...items].sort((a, b) => {
+      const va = value(a);
+      const vb = value(b);
+      if (va < vb) return -dir;
+      if (va > vb) return dir;
+      return a.name.localeCompare(b.name);
+    });
+  }
+  const sortHeads = [...document.querySelectorAll('th[data-sort]')];
+  sortHeads.forEach((th) => {
+    const btn = el('button', 'lead-sort');
+    btn.type = 'button';
+    btn.append(th.textContent);
+    btn.insertAdjacentHTML('beforeend', '<svg class="icon lead-sort-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="lead-sort-up" d="m8 10 4-4 4 4"/><path class="lead-sort-down" d="m8 14 4 4 4-4"/></svg>');
+    th.replaceChildren(btn);
+    btn.addEventListener('click', () => {
+      const key = th.dataset.sort;
+      if (key === sortKey) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      else { sortKey = key; sortDir = SORTS[key].first; }
+      renderRows();
     });
   });
+  function updateSortHeads() {
+    sortHeads.forEach((th) => {
+      if (th.dataset.sort === sortKey) th.setAttribute('aria-sort', sortDir === 'asc' ? 'ascending' : 'descending');
+      else th.removeAttribute('aria-sort');
+    });
+  }
 
-  function renderCards() {
+  function renderRows() {
     const text = searchEl.value.trim().toLowerCase();
+    rowsEl.replaceChildren();
+    updateSortHeads();
     const here = inView();
-    const shown = here.filter(matches).map(card).filter((li) => !text || li.dataset.search.includes(text));
-    cardsEl.replaceChildren(...shown);
-    shown.forEach((li) => fit.observe(li));
-    cardsEl.hidden = !shown.length;
+    const shown = sorted(here.filter(matches))
+      .map((t) => [t, row(t)])
+      .filter(([, tr]) => !text || tr.dataset.search.includes(text));
+    shown.forEach(([, tr]) => rowsEl.append(tr));
+    tableEl.hidden = shown.length === 0;
     emptyEl.hidden = shown.length > 0;
     emptyEl.textContent = here.length === 0
       ? (view === 'past' ? 'No past tutors. Moving a tutor to Past tutors puts them here.' : 'No tutors yet. Add one with Add tutor.')
@@ -333,10 +286,10 @@
   function renderAll() {
     renderStats();
     renderFilters();
-    renderCards();
+    renderRows();
   }
 
-  // ---------- Edit mode: a delete button on each card ----------
+  // ---------- Edit mode: a delete button on each row ----------
   const editBtn = document.querySelector('[data-edit-btn]');
   editBtn.addEventListener('click', () => {
     const on = !sectionEl.classList.contains('is-editing');
@@ -345,33 +298,9 @@
     document.querySelector('[data-edit-label]').textContent = on ? 'Done' : 'Edit';
   });
 
-  // ---------- Asks first: Move to Past tutors, Delete ----------
+  // ---------- Asks first: Delete (Move to Past tutors is on the profile) ----------
   const ask = document.querySelector('[data-ask-dialog]');
   const confirmFirst = L.asker(ask);
-
-  function askMove(t) {
-    const n = teaches(t).length;
-    confirmFirst({
-      title: `Move ${t.name} to Past tutors?`,
-      text: n
-        ? `${short(t)} still has ${plural(n, 'current client')}. They stay ${short(t)}’s until you pick a new tutor on the Clients page. ${short(t)} comes off the Tutor Map and the tutor picker.`
-        : `${short(t)} comes off the Tutor Map and the tutor picker. Their details stay, and you can move them back anytime.`,
-      yes: 'Move to Past tutors',
-      busyText: 'Moving…',
-      run: () => setStatus(t, 'past'),
-    });
-  }
-  async function moveBack(t) {
-    const problem = await setStatus(t, 'current');
-    if (problem) window.alert(problem);
-  }
-  async function setStatus(t, status) {
-    const { data: saved, error: saveError } = await client.from('tutors').update({ status }).eq('id', t.id).select(COLS).single();
-    if (saveError) return 'Couldn’t move them. Please try again.';
-    Object.assign(t, saved);
-    renderAll();
-    return null;
-  }
 
   function askDelete(t) {
     const n = teaches(t).length + subsFor(t).length;
@@ -499,28 +428,31 @@
       rows);
   });
 
-  // Scroll to a card and outline it for a moment
+  // Scroll to a row and outline it for a moment (after adding or editing a tutor)
   function jumpTo(id) {
-    const li = cardsEl.querySelector(`[data-id="${CSS.escape(id)}"]`);
-    if (!li) return;
-    li.scrollIntoView({ block: 'center', behavior: 'instant' });
-    li.classList.add('is-active');
-    setTimeout(() => li.classList.remove('is-active'), 2000);
+    const tr = rowsEl.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+    if (!tr) return;
+    tr.scrollIntoView({ block: 'center', behavior: 'instant' });
+    tr.classList.add('is-active');
+    setTimeout(() => tr.classList.remove('is-active'), 2000);
   }
 
-  searchEl.addEventListener('input', renderCards);
+  searchEl.addEventListener('input', renderRows);
   renderAll();
 
-  // ?open=ID: jump to that tutor
-  const openId = new URLSearchParams(location.search).get('open');
-  if (openId) {
-    history.replaceState(null, '', location.pathname);
-    const t = list.find((x) => x.id === openId);
+  // ?edit=ID opens their Edit details form (&from=profile: back to the profile after)
+  const params = new URLSearchParams(location.search);
+  const linkId = params.get('edit');
+  if (linkId) {
+    history.replaceState(null, '', view === 'past' ? '?view=past' : location.pathname);
+    const t = list.find((x) => x.id === linkId);
     if (t) {
-      openLists.add(t.id);
-      if (t.status !== view) { view = t.status; tabSwitch.set(view); }
+      if (t.status !== view) { view = t.status; tabSwitch.set(view); history.replaceState(null, '', view === 'past' ? '?view=past' : location.pathname); }
       renderAll();
       jumpTo(t.id);
+      openForm(t);
+      // Came from their Tutor profile: back to it when the form closes (saved or not)
+      if (params.get('from') === 'profile') formDialog.addEventListener('close', () => { location.href = `/leadership/tutor?id=${t.id}`; }, { once: true });
     }
   }
 

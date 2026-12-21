@@ -28,8 +28,10 @@
     { id: 'notifications', label: 'Notifications', href: '/leadership/notifications', badge: true },
     // The website's own lists (migration 026; the Google Sheet before that)
     { id: 'clients', label: 'Clients', href: '/leadership/clients' },
-    { id: 'tutors', label: 'Tutors', href: '/leadership/tutors' },
-    { id: 'map', label: 'Tutor Map', href: '/leadership/map' },
+    // Tutors, with the Tutor Map right under it (each tutor's profile opens from the list)
+    { id: 'tutors', label: 'Tutors', href: '/leadership/tutors', children: [
+      { id: 'map', label: 'Tutor Map', href: '/leadership/map' },
+    ] },
     // Families from the "Get Started" form (migration 023)
     { id: 'inquiries', label: 'Inquiries', href: '/leadership/inquiries' },
     { id: 'applications', label: 'Applications', href: '/leadership/applications' },
@@ -168,6 +170,11 @@
   const saved = () => { try { return localStorage.getItem(STORE); } catch { return null; } };
 
   function buildSidebar(page, leader) {
+    // One sidebar link (the page under Tutors gets the smaller, indented look)
+    const navLink = (item, extra = '') => {
+      const here = item.id === page;
+      return `<a class="lead-nav-item${extra ? ` ${extra}` : ''}${here ? ' is-active' : ''}" href="${item.href}" data-tip="${item.label}" data-tip-side="right"${here ? ' aria-current="page"' : ''}>${icon(item.id)}<span class="lead-nav-label">${item.label}</span>${item.badge ? '<span class="lead-nav-badge" data-nav-badge hidden></span>' : ''}</a>`;
+    };
     const side = document.createElement('aside');
     side.className = 'lead-side';
     side.id = 'lead-side';
@@ -181,10 +188,7 @@
       </div>
       <nav class="lead-nav" aria-label="Leadership">
         <ul>
-          ${NAV.map((item) => item.soon
-            ? `<li><span class="lead-nav-item is-soon" data-tip="${item.label} (coming soon)" data-tip-side="right">${icon(item.id)}<span class="lead-nav-label">${item.label}</span></span></li>`
-            : `<li><a class="lead-nav-item${item.id === page ? ' is-active' : ''}" href="${item.href}" data-tip="${item.label}" data-tip-side="right"${item.id === page ? ' aria-current="page"' : ''}>${icon(item.id)}<span class="lead-nav-label">${item.label}</span>${item.badge ? '<span class="lead-nav-badge" data-nav-badge hidden></span>' : ''}</a></li>`
-          ).join('')}
+          ${NAV.map((item) => `<li>${navLink(item)}${item.children ? `<ul class="lead-nav-sub">${item.children.map((sub) => `<li>${navLink(sub, 'lead-nav-subitem')}</li>`).join('')}</ul>` : ''}</li>`).join('')}
         </ul>
       </nav>
       <div class="lead-side-user">

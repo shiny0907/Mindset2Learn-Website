@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- ?v= on our CSS/JS: raise it on every page when any of them change, so browsers never mix old and new copies -->
-  <link rel="stylesheet" href="/css/styles.css?v=33">
-  <link rel="stylesheet" href="/css/leadership.css?v=33">
+  <link rel="stylesheet" href="/css/styles.css?v=35">
+  <link rel="stylesheet" href="/css/leadership.css?v=35">
 </head>
 <body class="lead-app">
   <p class="lead-loading" data-loading role="status"><span class="lead-spinner" aria-hidden="true"></span><span class="sr-only">Loading…</span></p>
@@ -85,14 +85,30 @@
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
           <span>Download</span>
         </button>
-        <!-- Edit: shows a delete button on each card (for tutors added by mistake) -->
+        <!-- Edit: shows a delete button on each row (for tutors added by mistake) -->
         <button type="button" class="lead-filter-btn lead-edit-btn" aria-pressed="false" data-edit-btn>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg>
           <span data-edit-label>Edit</span>
         </button>
       </div>
 
-      <ul class="lead-tutor-list lead-roster-list" data-cards></ul>
+      <!-- One short row per tutor; click a row for their profile (leadership/tutor.html) -->
+      <div class="lead-table-wrap">
+        <table class="lead-table lead-table--tutors">
+          <thead>
+            <tr>
+              <th scope="col" data-sort="name">Tutor</th>
+              <th scope="col" data-sort="clients">Clients</th>
+              <th scope="col" data-sort="taking">New clients</th>
+              <th scope="col">Teaches</th>
+              <th scope="col">Grades</th>
+              <th scope="col">Phone</th>
+              <th scope="col"><span class="sr-only">Edit or delete</span></th>
+            </tr>
+          </thead>
+          <tbody data-rows></tbody>
+        </table>
+      </div>
       <p class="lead-no-match" data-empty hidden></p>
     </section>
 
@@ -184,10 +200,10 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
-  <script src="/js/leadership/config.js?v=33"></script>
-  <script src="/js/leadership/auth.js?v=33"></script>
-  <script src="/js/leadership/app.js?v=33"></script>
-  <script src="/js/leadership/lists.js?v=33"></script>
-  <script src="/js/leadership/tutors.js?v=33"></script>
+  <script src="/js/leadership/config.js?v=35"></script>
+  <script src="/js/leadership/auth.js?v=35"></script>
+  <script src="/js/leadership/app.js?v=35"></script>
+  <script src="/js/leadership/lists.js?v=35"></script>
+  <script src="/js/leadership/tutors.js?v=35"></script>
 </body>
 </html>
