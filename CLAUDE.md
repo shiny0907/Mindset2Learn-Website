@@ -37,7 +37,7 @@ All four are "leaders" with /leadership accounts. Leaders other than Shining are
   - **Inquiries** (023): families from the "Get Started" form. Same table as Applications: stats, search, status filter (New, Called, Became client, Not a fit; just the families' responses, nothing on calendars; it's a free consultation, never "assessment"), rows that open with the message and shared notes, seen/unseen per leader, a Call button, Delete under Edit. Each new one makes a notification, like an application (no email, no number on the tab).
   - **Applications**: stats, filters, search. Includes the 42 applicants from the old Google Form (copied in once on 2026-12-20; no resumes, so their View is greyed out).
     - Rows open in place with all the details, availability, shared notes and the interview info.
-    - Seen/unseen is per leader. Statuses are set by hand. Delete is available; deleting an application also cancels that person's upcoming interview (off the calendars within 5 minutes) and turns off their unused invite link (016).
+    - Seen/unseen is per leader. Statuses are set by hand. Delete is available; deleting an application also removes all of that person's notifications, cancels their upcoming interview (off the calendars within 5 minutes; one "deleted …, so the interview is cancelled" notification stays and those leaders are emailed) and turns off their unused invite link (016, 024).
     - The Invite button shows Invite / Invited / Booked.
     - Resumes delete themselves 3 months after the application (017).
   - **Interviews** (URL `/leadership/appointments`): a week grid where each leader paints their free time, an "Invite an applicant" form, and Upcoming interviews.
@@ -62,7 +62,7 @@ All four are "leaders" with /leadership accounts. Leaders other than Shining are
 - The booking system was tested end to end on 2026-12-20 (booking, calendars, Meet, confirmation and leader emails); not used with real applicants yet.
 - Cancel and reschedule (024) is live in the database and on the site, tested with rollback tests and fake data in the browser. The company script's 2026-12-20 version (change emails, change/cancel links) must be pasted and redeployed; until then those emails don't go out.
 - Inquiries: The old Google Form's 3 real responses were copied in on 2026-12-20 (status New, note "From the old Google Form."; tests left out). Close that Google Form (Accepting responses off).
-- Company Gmail emails sometimes land in Spam. The real fix is sending from info@mindset2learn.com, which needs Jerome in person (Workspace admin).
+- Company Gmail emails sometimes land in Spam (Outlook/Hotmail especially). **Decided 2026-12-20:** Jerome is buying a separate Workspace seat, **info@mindset2learn.com** (a real account, not an alias, so the script doesn't live in Jerome's account). Setup planned 2026-12-21 with Jerome: make the user (one shared login; 2-Step with Google Authenticator on both phones from the same QR code, backup codes saved, Shining as recovery), turn on DKIM, add a DMARC record (DNS has Google MX + SPF only today), then move `interview-emails.gs` into info@ (same INTERVIEW_SECRET, new web app URL → `M2L_EMAIL_URL` in `js/leadership/config.js`, old project's trigger deleted). Test with an Outlook address first.
 
 ### Next, in order
 1. **Only connected calendars**: applicants only see times from leaders whose calendar script is connected, so nobody is booked without a calendar event. The Account page shows "Connected · last checked X min ago".
@@ -107,4 +107,4 @@ The company script (`interview-emails.gs`) runs in the company Gmail, which Shin
 
 ## Cache busting
 
-Browsers keep copies of CSS/JS files for a while. Every `leadership/*.html` page loads its CSS/JS with `?v=N` (one shared number, now 27). **When any leadership CSS or JS changes (including `css/styles.css`), raise `?v=` on ALL leadership pages in the same commit**, so nobody gets an old file mixed with a new page. `interview.html` has its own `?v=` on `interview.js`.
+Browsers keep copies of CSS/JS files for a while. Every `leadership/*.html` page loads its CSS/JS with `?v=N` (one shared number, now 28). **When any leadership CSS or JS changes (including `css/styles.css`), raise `?v=` on ALL leadership pages in the same commit**, so nobody gets an old file mixed with a new page. `interview.html` has its own `?v=` on `interview.js`.

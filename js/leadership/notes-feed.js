@@ -63,7 +63,7 @@ window.M2L_NOTES = (() => {
       client.from('leaders').select('notifications_seen_at').eq('user_id', me).maybeSingle(),
       client
         .from('activity')
-        .select('id, created_at, kind, actor_id, interviewer_id, note_taker_id, applicant_name, starts_at, mode, application_id, old_starts_at')
+        .select('id, created_at, kind, actor_id, interviewer_id, note_taker_id, applicant_name, starts_at, mode, application_id, old_starts_at, email_applicant')
         .order('created_at', { ascending: false })
         .limit(limit),
     ]);
@@ -134,6 +134,8 @@ window.M2L_NOTES = (() => {
         case 'interview_cancelled':
           // No leader = the applicant did it (their confirmation email's link, migration 024)
           if (!a.actor_id) p.append(b(applicant), ' cancelled their interview');
+          // Deleting an application cancels its interview (and removes their other notifications)
+          else if (a.email_applicant === false) p.append(b(who(a.actor_id)), ' deleted ', b(applicant), '’s application, so the interview is cancelled');
           else p.append(b(who(a.actor_id)), ' cancelled ', b(applicant), '’s interview');
           if (a.interviewer_id && a.interviewer_id !== a.actor_id) p.append(' with ', b(a.interviewer_id === me ? 'you' : who(a.interviewer_id)));
           break;

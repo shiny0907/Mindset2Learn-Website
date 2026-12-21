@@ -7,6 +7,10 @@
 -- comes off within 5 minutes; added 2026-12-20) and turns off any invite
 -- link they haven't used. Past interviews stay.
 --
+-- Migration 024 replaces cancel_for_deleted_application() below (it also
+-- removes all of that person's notifications). If you ever re-run this
+-- file, re-run 024 after it.
+--
 -- Safe to run more than once.
 -- =========================================================
 

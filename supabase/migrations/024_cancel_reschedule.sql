@@ -666,16 +666,25 @@ revoke execute on function public.move_my_interview(text, timestamptz, text) fro
 grant execute on function public.move_my_interview(text, timestamptz, text) to anon, authenticated;
 
 -- ---------------------------------------------------------
--- Deleting an application (016): same as before, and the leaders on that
--- interview are emailed (the applicant isn't)
+-- Deleting an application (016): all of that person's notifications go
+-- with it (invites, bookings, changes; added 2026-12-20), their upcoming
+-- interview is cancelled and their unused link turned off. If there was an
+-- upcoming interview, one notification stays ("X deleted Jane's
+-- application, so the interview is cancelled") and the leaders on it are
+-- emailed (the applicant isn't).
 -- ---------------------------------------------------------
 create or replace function public.cancel_for_deleted_application()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $
 begin
+  delete from public.activity a
+  where a.invite_id in (select i.id from public.interview_invites i
+                        where i.applicant_id = old.id or lower(i.applicant_email) = lower(old.email))
+     or a.interview_id in (select v.id from public.interviews v where lower(v.applicant_email) = lower(old.email));
+
   with cancelled as (
     update public.interviews
     set cancelled_at = now()
