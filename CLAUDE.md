@@ -28,7 +28,7 @@ All four are "leaders" with /leadership accounts. Leaders other than Shining are
 
 ### Built and live
 - **Public site**: tutoring pages, About, Careers, the "Get Started" form for families (on Home, Book and How It Works; `js/main.js` saves it to Supabase with `submit_inquiry`, migration 023; the old Google Form is no longer used).
-- **Apply page** (`apply-tutor.html`, `js/main.js`): submits straight to Supabase, with a required resume upload, an availability grid (Sunday first), a phone field that formats as you type, a required "What city or town do you live in?" (shown as "Lives in" on Applications), and a "How did you hear about us" box that appears for "Other". Every applicant gets a "Thanks for applying" email within seconds (migration 019 + the company script).
+- **Apply page** (`apply-tutor.html`, `js/main.js`): submits straight to Supabase, with a required resume upload, an availability grid (Sunday first, with a note that most sessions are weekdays 4–8 PM and weekends), a phone field that formats as you type, a required "What city or town do you live in?" (shown as "Lives in" on Applications), and a "How did you hear about us" box that appears for "Other". Every applicant gets a "Thanks for applying" email within seconds (migration 019 + the company script).
 - **/leadership** (`leadership/*.html`, `js/leadership/*.js`, `css/leadership.css`), invite-only login. Sidebar, top to bottom:
   - **Dashboard**: a tutors & clients graph (counted from the Clients list every hour, migration 027; today live) and the team. The Clients and Tutors boxes link to those pages.
   - **Notifications**: a feed of applications, inquiries, invites and bookings, with an unread badge. Clicking one opens that person's row on Applications or Inquiries (`?open=ID`), or Interviews if they never applied on the site; same on the Dashboard.
@@ -114,4 +114,4 @@ The company script (`interview-emails.gs`) runs in the company Gmail, which Shin
 
 ## Cache busting
 
-Browsers keep copies of CSS/JS files for a while. Every `leadership/*.html` page loads its CSS/JS with `?v=N` (one shared number, now 38). **When any leadership CSS or JS changes (including `css/styles.css`), raise `?v=` on ALL leadership pages in the same commit**, so nobody gets an old file mixed with a new page. `interview.html` has its own `?v=` on `interview.js`.
+Browsers keep copies of CSS/JS files for a while. Every `leadership/*.html` page loads its CSS/JS with `?v=N` (one shared number, now 39). **When any leadership CSS or JS changes (including `css/styles.css`), raise `?v=` on ALL leadership pages in the same commit**, so nobody gets an old file mixed with a new page. `interview.html` has its own `?v=` on `interview.js`.
