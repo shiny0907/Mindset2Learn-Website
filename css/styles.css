@@ -2269,6 +2269,14 @@ fieldset.field legend { margin-bottom: 0.6rem; padding: 0; font-size: 0.875rem; 
   background: var(--bg-gray);
 }
 .iv-done-note { max-width: 34rem; margin-top: 1.25rem; color: var(--muted); }
+/* Pick a different time / Cancel interview (and the "are you sure?" under them) */
+.iv-done-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+.iv-done-actions .btn:disabled { opacity: 0.6; cursor: default; }
+.iv-confirm { margin-top: 1.5rem; padding: 1.5rem 1.75rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.iv-confirm-text { font-weight: 600; }
+.iv-confirm .iv-done-actions { margin-top: 1rem; }
+.iv-done-status { margin-top: 1rem; text-align: left; }
+.iv-done-status:empty { display: none; }
 
 @media (max-width: 960px) {
   .iv-grid { grid-template-columns: 1fr; }

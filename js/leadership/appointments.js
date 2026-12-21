@@ -308,6 +308,7 @@
 
   // ---------- Upcoming interviews ----------
   // Booked on the applicant's /interview page (migration 012). Soonest first.
+  // Each one can be rescheduled, cancelled or given other leaders (024).
   const bookedList = document.querySelector('[data-booked-list]');
   const bookedEmpty = document.querySelector('[data-booked-empty]');
   const ivDow = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short' });
@@ -342,7 +343,7 @@
   async function loadInterviews() {
     const { data, error } = await client
       .from('interviews')
-      .select('id, leader_id, note_taker_id, applicant_name, mode, starts_at, ends_at')
+      .select('id, leader_id, note_taker_id, applicant_name, applicant_email, mode, starts_at, ends_at')
       .is('cancelled_at', null)
       .gte('ends_at', new Date().toISOString())
       .order('starts_at')
@@ -376,6 +377,13 @@
       if (iv.leader_id) tint(dot, iv.leader_id);
       who.append(dot, el('span', null, roleText(iv)));
       row.append(date, body, who);
+      // Reschedule / Change who / Cancel (interview-actions.js, migration 024), until it starts
+      if (s > new Date()) {
+        row.append(window.M2L_IVACT.buttons(client, iv, {
+          team,
+          done: () => { loadInterviews(); window.M2L_APP.refreshNotifications(); },
+        }));
+      }
       bookedList.append(row);
     });
     fitInterviews();

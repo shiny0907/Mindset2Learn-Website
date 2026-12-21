@@ -25,6 +25,12 @@
  * a booking, it emails the interviewer and the note taker their part
  * ("You're the interviewer" / "You're the note taker", migration 022).
  *
+ * Cancel and reschedule (migration 024): each confirmation email has the
+ * applicant's own "Pick a different time" and "Cancel interview" links.
+ * When a leader reschedules, the invite email asks for a new time (with
+ * the leader's note). Every cancel, move or change of interviewer or note
+ * taker emails the leaders it affects, and a cancel emails the applicant.
+ *
  * Setup for confirmations (once): Project Settings (gear) → Script
  * properties → INTERVIEW_SECRET = the value 013 showed. Then pick
  * "setupConfirmations" in the function menu → Run.
@@ -78,7 +84,8 @@ function sendInvite_(body) {
   const link = BOOKING_PAGE + '?t=' + encodeURIComponent(token);
   const mail = {
     to: inv.applicant_email,
-    subject: 'Pick a time for your Mindset2Learn interview',
+    // A reschedule (migration 024) says which interview it replaces
+    subject: inv.moved_from ? 'Please pick a new time for your Mindset2Learn interview' : 'Pick a time for your Mindset2Learn interview',
     name: FROM_NAME,
     htmlBody: inviteHtml_(inv, link),
     body: inviteText_(inv, link),
@@ -139,9 +146,14 @@ function sendConfirmations() {
     const list = JSON.parse(res.getContentText() || '[]') || [];
     list.forEach((iv) => {
       const start = new Date(iv.starts_at);
+      const on = Utilities.formatDate(start, TZ, 'EEEE, MMMM d') + ' at ' + Utilities.formatDate(start, TZ, 'h:mm a');
+      const what = changeKind_(iv);
       const mail = {
         to: iv.applicant_email,
-        subject: 'You’re booked: Mindset2Learn interview on ' + Utilities.formatDate(start, TZ, 'EEEE, MMMM d') + ' at ' + Utilities.formatDate(start, TZ, 'h:mm a'),
+        subject: what === 'moved' ? 'Your Mindset2Learn interview is now ' + on
+          : what === 'mode' ? 'Your Mindset2Learn interview on ' + on + ' is now ' + (iv.mode === 'virtual' ? 'on Google Meet' : 'in person')
+            : what === 'meet' ? 'New Google Meet link for your Mindset2Learn interview on ' + on
+              : 'You’re booked: Mindset2Learn interview on ' + on,
         name: FROM_NAME,
         htmlBody: confirmHtml_(iv),
         body: confirmText_(iv),
@@ -153,6 +165,7 @@ function sendConfirmations() {
     sendThanks_(secret);
     sendAlerts_(secret);
     sendBookingEmails_(secret);
+    sendChangeEmails_(secret);
   } finally {
     lock.releaseLock();
   }
@@ -430,16 +443,53 @@ function calendarLink_(iv) {
     '&location=' + encodeURIComponent(virtual ? iv.meet_url : OFFICE);
 }
 
+/**
+ * What a confirmation is about (migration 024): '' = a new booking,
+ * 'moved' = a new time, 'mode' = same time, now in person / on Meet,
+ * 'meet' = same time, a new Meet link (a new interviewer).
+ */
+function changeKind_(iv) {
+  if (!iv.changed) return '';
+  if (iv.old_starts_at && new Date(iv.old_starts_at).getTime() !== new Date(iv.starts_at).getTime()) return 'moved';
+  if (iv.old_mode && iv.old_mode !== iv.mode) return 'mode';
+  return 'meet';
+}
+
+/** The opening line of a confirmation. */
+function confirmIntro_(iv) {
+  const what = changeKind_(iv);
+  if (what === 'moved') {
+    return 'Your tutor interview with Mindset2Learn has a new time (it was ' + shortWhen_(iv.old_starts_at) + '). Here are the new details.';
+  }
+  if (what === 'mode') return 'Your tutor interview with Mindset2Learn is now ' + (iv.mode === 'virtual' ? 'on Google Meet' : 'in person at our office') + '. Same time as before.';
+  if (what === 'meet') return 'Your tutor interview with Mindset2Learn has a new Google Meet link. Please use this one; the old link won’t work. Same time as before.';
+  return 'You’re all set for your tutor interview with Mindset2Learn. It takes about 45 minutes.';
+}
+
+/** "Mon, Dec 21 at 12:45 PM" (Eastern Time) */
+function shortWhen_(iso) {
+  const d = new Date(iso);
+  return Utilities.formatDate(d, TZ, 'EEE, MMM d') + ' at ' + Utilities.formatDate(d, TZ, 'h:mm a');
+}
+
+/** The applicant's own links to change or cancel (until 12 hours before). */
+function manageLinks_(iv) {
+  if (!iv.manage_token) return null;
+  const base = BOOKING_PAGE + '?t=' + encodeURIComponent(iv.manage_token);
+  return { change: base + '&do=change', cancel: base + '&do=cancel', until: shortWhen_(iv.change_until) };
+}
+
 function confirmHtml_(iv) {
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const p = (html) => '<p style="margin:0 0 16px">' + html + '</p>';
+  const links = manageLinks_(iv);
   const row = (k, v) => '<tr><td style="padding:6px 16px 6px 0;color:#5F5D56;vertical-align:top;white-space:nowrap">' + k +
     '</td><td style="padding:6px 0;color:#1C1B18">' + v + '</td></tr>';
   const virtual = iv.mode === 'virtual';
   const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(OFFICE);
   return '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#1C1B18;max-width:560px">' +
     p('Hi ' + esc(iv.applicant_name) + ',') +
-    p('You’re all set for your tutor interview with Mindset2Learn. It takes about 45 minutes.') +
+    p(esc(confirmIntro_(iv))) +
     '<table style="border-collapse:collapse;margin:0 0 16px">' +
     row('When', esc(whenText_(iv)) + ' (Eastern Time)<br><a href="' + esc(calendarLink_(iv)) + '" style="color:#F26A1B">Add to my calendar</a>') +
     (virtual
@@ -452,7 +502,11 @@ function confirmHtml_(iv) {
         '</p>' +
         p('When you open the link, click <b>Ask to join</b> and your interviewer will let you in.')
       : '') +
-    p('Need to change the time? Just reply to this email.') +
+    (links
+      ? p('Need to change it? <a href="' + esc(links.change) + '" style="color:#F26A1B">Pick a different time</a> or ' +
+          '<a href="' + esc(links.cancel) + '" style="color:#F26A1B">cancel the interview</a> until ' + esc(links.until) +
+          '. After that, just reply to this email.')
+      : p('Need to change the time? Just reply to this email.')) +
     '<p style="margin:0">See you soon!<br>' + esc(iv.sender_name ? iv.sender_name : 'The Mindset2Learn team') +
     (iv.sender_name ? '<br>' + FROM_NAME : '') + '</p>' +
     (virtual
@@ -463,15 +517,257 @@ function confirmHtml_(iv) {
 
 function confirmText_(iv) {
   const virtual = iv.mode === 'virtual';
+  const links = manageLinks_(iv);
   return 'Hi ' + iv.applicant_name + ',\n\n' +
-    'You’re all set for your tutor interview with Mindset2Learn. It takes about 45 minutes.\n\n' +
+    confirmIntro_(iv) + '\n\n' +
     'When: ' + whenText_(iv) + ' (Eastern Time)\n' +
     'Add to my calendar: ' + calendarLink_(iv) + '\n' +
     (virtual
       ? 'Where: Google Meet, ' + iv.meet_url + '\nWhen you open the link, click "Ask to join" and your interviewer will let you in.\n\n'
       : 'Where: ' + OFFICE + '\n\n') +
-    'Need to change the time? Just reply to this email.\n\n' +
+    (links
+      ? 'Need to change it? Until ' + links.until + ' you can:\nPick a different time: ' + links.change + '\nCancel the interview: ' + links.cancel + '\nAfter that, just reply to this email.\n\n'
+      : 'Need to change the time? Just reply to this email.\n\n') +
     'See you soon!\n' + (iv.sender_name ? iv.sender_name + '\n' + FROM_NAME : 'The Mindset2Learn team');
+}
+
+// ---------- Cancels, moves and changes (migration 024) ----------
+
+/**
+ * One email per leader each change affects (not the leader who made it;
+ * they saw it on screen), and for a cancel, one to the applicant.
+ * Runs inside sendConfirmations.
+ */
+function sendChangeEmails_(secret) {
+  const res = UrlFetchApp.fetch(SUPABASE_URL + '/rest/v1/rpc/claim_change_emails', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
+    payload: JSON.stringify({ p_secret: secret }),
+    muteHttpExceptions: true,
+  });
+  if (res.getResponseCode() === 404) return; // migration 024 not run yet
+  if (res.getResponseCode() >= 300) {
+    console.error('Change emails: Supabase said ' + res.getResponseCode() + ': ' + res.getContentText());
+    return;
+  }
+  const list = JSON.parse(res.getContentText() || '[]') || [];
+  let sent = 0;
+  list.forEach((c) => {
+    if (c.past) return; // it already happened: nothing useful to say
+    (c.people || []).forEach((person) => {
+      if (!person.email) return;
+      const m = leaderChange_(c, person);
+      MailApp.sendEmail({
+        to: person.email,
+        subject: m.subject,
+        name: 'Mindset2Learn Website',
+        replyTo: c.applicant_email, // Reply writes to the applicant
+        htmlBody: leaderChangeHtml_(c, m),
+        body: leaderChangeText_(c, m),
+      });
+      sent++;
+    });
+    if (c.kind === 'interview_cancelled' && c.email_applicant && c.applicant_email) {
+      const mail = {
+        to: c.applicant_email,
+        subject: c.by_applicant
+          ? 'You cancelled your Mindset2Learn interview'
+          : 'Your Mindset2Learn interview on ' + Utilities.formatDate(new Date(c.starts_at), TZ, 'EEEE, MMMM d') + ' is cancelled',
+        name: FROM_NAME,
+        htmlBody: cancelHtml_(c),
+        body: cancelText_(c),
+      };
+      const replyTo = c.by_applicant ? c.sender_email : c.actor_email;
+      if (replyTo) mail.replyTo = replyTo;
+      MailApp.sendEmail(mail);
+      sent++;
+    }
+  });
+  console.log('Sent ' + sent + ' email(s) about ' + list.length + ' change(s).');
+}
+
+/**
+ * What one leader is told about one change, in plain words.
+ * person.was / person.now: 'host', 'notes' or empty (their part before and after).
+ * Returns { subject, eyebrow, lines, details } (details: show the interview as it is now).
+ */
+function leaderChange_(c, person) {
+  const first = (n) => String(n || '').trim().split(' ')[0];
+  const name = c.applicant_name || 'the applicant';
+  const who = first(c.applicant_name) || 'The applicant';
+  const actor = c.by_applicant ? who : first(c.actor_name) || 'A leader';
+  const virtual = c.mode === 'virtual';
+  const was = c.kind === 'interview_moved' ? shortWhen_(c.old_starts_at) : shortWhen_(c.starts_at);
+  const now = shortWhen_(c.starts_at);
+  const part = (r) => (r === 'host' ? 'the interviewer' : 'the note taker');
+  const offCalendar = 'It comes off your Google Calendar within a few minutes. Nothing else to do.';
+  const iv = { applicant_name: c.applicant_name, mode: c.mode, host_name: c.host_name, notes_name: c.notes_name };
+  const team = (first(c.host_name) || 'Nobody') + (virtual ? ' hosts' : ' interviews') +
+    (c.notes_name ? ', ' + first(c.notes_name) + ' takes notes' : '');
+
+  if (c.kind === 'interview_cancelled') {
+    return {
+      subject: 'Cancelled: ' + name + ', ' + was,
+      eyebrow: 'Interview cancelled',
+      lines: [
+        c.by_applicant ? who + ' cancelled their interview.'
+          : !c.email_applicant ? actor + ' deleted ' + who + '’s application, so the interview is cancelled.'
+            : actor + ' cancelled it, and we emailed ' + who + ' to let them know.',
+        offCalendar,
+      ],
+    };
+  }
+  if (c.kind === 'interview_rescheduled') {
+    return {
+      subject: 'Cancelled: ' + name + ', ' + was,
+      eyebrow: 'Interview cancelled',
+      lines: [
+        actor + ' asked ' + who + ' to pick a new time, so this one is off.',
+        'It comes off your Google Calendar within a few minutes. If you’re on the new time ' + who + ' picks, you’ll get another email.',
+      ],
+    };
+  }
+
+  // Moved by the applicant, or a leader changed who's on it
+  const moved = c.kind === 'interview_moved';
+  if (!person.now) {
+    return {
+      subject: 'You’re off: ' + name + '’s interview, ' + was,
+      eyebrow: 'You’re no longer on this interview',
+      lines: moved
+        ? [who + ' moved their interview to ' + now + ', and you’re not on the new time.', 'The old time comes off your Google Calendar within a few minutes. Nothing else to do.']
+        : [actor + ' changed who’s on it: now ' + team + '.', offCalendar],
+    };
+  }
+  const steps = bookedSteps_(iv, person.now);
+  const mine = (person.now === 'host' ? 'You’re the interviewer: ' : 'You’re the note taker: ') + name + ', ' + now;
+  if (!person.was) {
+    return {
+      subject: mine,
+      eyebrow: person.now === 'host' ? 'You’re the interviewer' : 'You’re the note taker',
+      lines: [moved ? who + ' moved their interview to this time.' : actor + ' added you to this interview.'].concat(steps),
+      details: true,
+    };
+  }
+  if (moved) {
+    return {
+      subject: 'New time: ' + name + ', ' + now,
+      eyebrow: 'New time',
+      lines: [who + ' moved their interview from ' + was + ' to ' + now + '. Your calendar updates within a few minutes.'].concat(steps),
+      details: true,
+    };
+  }
+  if (person.was !== person.now) {
+    return {
+      subject: 'You’re now ' + part(person.now) + ': ' + name + ', ' + now,
+      eyebrow: 'You’re now ' + part(person.now),
+      lines: [actor + ' changed who’s on it. You’re now ' + part(person.now) + '.'].concat(steps),
+      details: true,
+    };
+  }
+  if (person.now === 'host') {
+    return {
+      subject: 'New note taker: ' + name + ', ' + now,
+      eyebrow: 'New note taker',
+      lines: [actor + ' changed the note taker: ' + (c.notes_name ? first(c.notes_name) + ' takes notes now.' : 'nobody is taking notes now.')].concat(steps),
+      details: true,
+    };
+  }
+  return {
+    subject: 'New interviewer: ' + name + ', ' + now,
+    eyebrow: 'New interviewer',
+    lines: [actor + ' changed the interviewer: ' + (first(c.host_name) || 'someone else') + ' interviews now.' +
+      (virtual ? ' That means a new Google Meet: use the new link below, the old one won’t work.' : '')].concat(steps),
+    details: true,
+  };
+}
+
+function leaderChangeHtml_(c, m) {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const row = (k, v) => '<tr><td style="padding:6px 16px 6px 0;color:#5F5D56;vertical-align:top;white-space:nowrap">' + esc(k) +
+    '</td><td style="padding:6px 0;color:#1C1B18">' + v + '</td></tr>';
+  const virtual = c.mode === 'virtual';
+  const meet = m.details && virtual && c.meet_url;
+  return '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1C1B18;max-width:560px">' +
+    '<p style="margin:0 0 4px;color:#F26A1B;font-weight:bold">' + esc(m.eyebrow) + '</p>' +
+    '<h2 style="margin:0 0 16px;font-size:22px">Tutor interview: ' + esc(c.applicant_name) + '</h2>' +
+    m.lines.map((t) => '<p style="margin:0 0 8px">' + esc(t) + '</p>').join('') +
+    (m.details
+      ? '<table style="border-collapse:collapse;margin:16px 0 0">' +
+        row('When', esc(whenText_(c)) + ' (Eastern Time)') +
+        row('Where', virtual ? 'Google Meet' : esc(OFFICE)) +
+        row('Interviewer', esc(c.host_name || '—')) +
+        row('Note taker', esc(c.notes_name || 'Nobody')) +
+        row('Applicant', esc(c.applicant_name) + ' (' + esc(c.applicant_email) + ')') +
+        '</table>'
+      : '') +
+    '<p style="margin:24px 0">' +
+    (meet ? '<a href="' + esc(c.meet_url) + '" style="display:inline-block;padding:12px 28px;border-radius:999px;background:#F26A1B;color:#FFFFFF;font-weight:bold;text-decoration:none;margin:0 8px 8px 0">Open Google Meet</a>' : '') +
+    '<a href="' + APPLICATIONS_PAGE + '" style="display:inline-block;padding:11px 27px;border-radius:999px;border:1px solid #1C1B18;color:#1C1B18;font-weight:bold;text-decoration:none">Their application</a>' +
+    '</p>' +
+    '<p style="margin:0;color:#5F5D56;font-size:13px">Reply to this email to write to the applicant.</p>' +
+    '</div>';
+}
+
+function leaderChangeText_(c, m) {
+  const virtual = c.mode === 'virtual';
+  return m.eyebrow + ': ' + c.applicant_name + '\n\n' +
+    m.lines.join('\n') + '\n\n' +
+    (m.details
+      ? 'When: ' + whenText_(c) + ' (Eastern Time)\n' +
+        'Where: ' + (virtual ? 'Google Meet' + (c.meet_url ? ', ' + c.meet_url : '') : OFFICE) + '\n' +
+        'Interviewer: ' + (c.host_name || '—') + '\n' +
+        'Note taker: ' + (c.notes_name || 'Nobody') + '\n' +
+        'Applicant: ' + c.applicant_name + ' (' + c.applicant_email + ')\n\n'
+      : '') +
+    'Their application: ' + APPLICATIONS_PAGE + '\n' +
+    'Reply to this email to write to the applicant.';
+}
+
+/** A leader's optional note to the applicant, as a quote. */
+function noteHtml_(note, from) {
+  if (!note) return '';
+  const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const first = String(from || '').trim().split(' ')[0];
+  return '<div style="margin:0 0 16px;padding:12px 16px;border-left:3px solid #F26A1B">' +
+    (first ? '<p style="margin:0 0 4px;color:#5F5D56;font-size:13px">A note from ' + esc(first) + '</p>' : '') +
+    '<p style="margin:0;white-space:pre-wrap">' + esc(note) + '</p></div>';
+}
+
+function noteText_(note, from) {
+  if (!note) return '';
+  const first = String(from || '').trim().split(' ')[0];
+  return (first ? 'A note from ' + first + ':\n' : '') + note + '\n\n';
+}
+
+/** The applicant's "cancelled" email: a leader cancelled it, or they did. */
+function cancelHtml_(c) {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const p = (html) => '<p style="margin:0 0 16px">' + html + '</p>';
+  const from = c.by_applicant ? c.sender_name : c.actor_name;
+  return '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#1C1B18;max-width:560px">' +
+    p('Hi ' + esc(c.applicant_name) + ',') +
+    (c.by_applicant
+      ? p('Your tutor interview on ' + esc(whenText_(c)) + ' (Eastern Time) is cancelled, as you asked.') +
+        p('If you change your mind or have any questions, just reply to this email.')
+      : p('We’re sorry, but we had to cancel your tutor interview on ' + esc(whenText_(c)) + ' (Eastern Time).') +
+        noteHtml_(c.note, c.actor_name) +
+        p('If you have any questions, just reply to this email.')) +
+    '<p style="margin:0">Best,<br>' + (from ? esc(from) + '<br>' + FROM_NAME : 'The Mindset2Learn team') + '</p>' +
+    '</div>';
+}
+
+function cancelText_(c) {
+  const from = c.by_applicant ? c.sender_name : c.actor_name;
+  return 'Hi ' + c.applicant_name + ',\n\n' +
+    (c.by_applicant
+      ? 'Your tutor interview on ' + whenText_(c) + ' (Eastern Time) is cancelled, as you asked.\n\n' +
+        'If you change your mind or have any questions, just reply to this email.\n\n'
+      : 'We’re sorry, but we had to cancel your tutor interview on ' + whenText_(c) + ' (Eastern Time).\n\n' +
+        noteText_(c.note, c.actor_name) +
+        'If you have any questions, just reply to this email.\n\n') +
+    'Best,\n' + (from ? from + '\n' + FROM_NAME : 'The Mindset2Learn team');
 }
 
 function reply_(obj) {
@@ -489,10 +785,14 @@ function inviteHtml_(inv, link) {
   const p = (html) => '<p style="margin:0 0 16px">' + html + '</p>';
   return '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#1C1B18;max-width:560px">' +
     p('Hi ' + esc(inv.applicant_name) + ',') +
-    p('Thanks for applying to tutor with Mindset2Learn! We’d love to meet you.') +
-    p('Please pick a time for a 45-minute interview. You can meet us in person at our Fairfax office or virtually on Google Meet.') +
+    (inv.moved_from
+      ? p('We need to move your tutor interview on ' + esc(shortWhen_(inv.moved_from)) + '. Sorry about that!') +
+        noteHtml_(inv.note, inv.sender_name) +
+        p('Please pick a new time for your 45-minute interview. You can meet us in person at our Fairfax office or virtually on Google Meet.')
+      : p('Thanks for applying to tutor with Mindset2Learn! We’d love to meet you.') +
+        p('Please pick a time for a 45-minute interview. You can meet us in person at our Fairfax office or virtually on Google Meet.')) +
     '<p style="margin:24px 0">' +
-    '<a href="' + esc(link) + '" style="display:inline-block;padding:12px 28px;border-radius:999px;background:#F26A1B;color:#FFFFFF;font-weight:bold;text-decoration:none">Pick a time</a>' +
+    '<a href="' + esc(link) + '" style="display:inline-block;padding:12px 28px;border-radius:999px;background:#F26A1B;color:#FFFFFF;font-weight:bold;text-decoration:none">' + (inv.moved_from ? 'Pick a new time' : 'Pick a time') + '</a>' +
     '</p>' +
     p('This link is just for you, so please don’t share it. If none of the times work, reply to this email and we’ll figure something out.') +
     '<p style="margin:0">Best,<br>' + signOff_(inv).map(esc).join('<br>') + '</p>' +
@@ -503,9 +803,14 @@ function inviteHtml_(inv, link) {
 
 function inviteText_(inv, link) {
   return 'Hi ' + inv.applicant_name + ',\n\n' +
-    'Thanks for applying to tutor with Mindset2Learn! We’d love to meet you.\n\n' +
-    'Please pick a time for a 45-minute interview. You can meet us in person at our Fairfax office or virtually on Google Meet.\n\n' +
-    'Pick a time: ' + link + '\n\n' +
+    (inv.moved_from
+      ? 'We need to move your tutor interview on ' + shortWhen_(inv.moved_from) + '. Sorry about that!\n\n' +
+        noteText_(inv.note, inv.sender_name) +
+        'Please pick a new time for your 45-minute interview. You can meet us in person at our Fairfax office or virtually on Google Meet.\n\n' +
+        'Pick a new time: ' + link + '\n\n'
+      : 'Thanks for applying to tutor with Mindset2Learn! We’d love to meet you.\n\n' +
+        'Please pick a time for a 45-minute interview. You can meet us in person at our Fairfax office or virtually on Google Meet.\n\n' +
+        'Pick a time: ' + link + '\n\n') +
     'This link is just for you, so please don’t share it. If none of the times work, reply to this email and we’ll figure something out.\n\n' +
     'Best,\n' + signOff_(inv).join('\n');
 }

@@ -1,5 +1,6 @@
 // Interview invites, shared by Appointments (the "Invite an applicant" form)
-// and Applications (the invite button on each row).
+// and Applications (the invite button on each row). Reschedule
+// (interview-actions.js) uses the same email for its new link.
 // Makes the applicant's private booking link and emails it to them from the
 // company Gmail (interview-emails Apps Script). The link is shown too, so it
 // can be copied if the email isn't set up or doesn't go through.
@@ -49,8 +50,10 @@ window.M2L_INVITES = (() => {
       off: `Invite for ${name} is ready. Email isn’t set up yet, so copy this link and send it to ${email} yourself. Any older link for this email no longer works.`,
     }[emailed];
     window.M2L_APP.refreshNotifications();
-    return { link: `${location.origin}${BOOKING_PAGE}?t=${encodeURIComponent(token)}`, emailed, note };
+    return { link: linkFor(token), emailed, note };
   }
+
+  const linkFor = (token) => `${location.origin}${BOOKING_PAGE}?t=${encodeURIComponent(token)}`;
 
   // "Copy link" button next to a read-only link box
   function copyButton(btn, input) {
@@ -67,5 +70,5 @@ window.M2L_INVITES = (() => {
     input.addEventListener('focus', () => input.select());
   }
 
-  return { send, copyButton };
+  return { send, copyButton, emailToken: emailInvite, linkFor };
 })();

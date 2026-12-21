@@ -1,8 +1,11 @@
 // Interview booking page (/interview?t=…), opened from the invite email.
 // The applicant picks in person or virtual, a day and a time, and books.
-// It only talks to Supabase through two functions, using the private token
-// from the link: interview_slots() and book_interview() (migration 012).
-// Applicants never see who their interviewer is.
+// Once booked, the same page lets them pick a different time or cancel,
+// until 12 hours before (migration 024). The confirmation email links here
+// with &do=change or &do=cancel to start one of those right away.
+// It only talks to Supabase through functions, using the private token
+// from the link: interview_slots(), book_interview(), move_my_interview()
+// and cancel_my_interview(). Applicants never see who their interviewer is.
 (() => {
   'use strict';
 
@@ -11,7 +14,9 @@
 
   const TZ = 'America/New_York';
   const OFFICE = '9701 Main Street, Office 17, Fairfax, VA 22031';
-  const token = new URLSearchParams(location.search).get('t') || '';
+  const params = new URLSearchParams(location.search);
+  const token = params.get('t') || '';
+  let action = params.get('do') || ''; // 'change' or 'cancel', from the confirmation email (used once)
   const $ = (sel) => root.querySelector(sel);
 
   // ---------- Eastern Time formats ----------
@@ -67,6 +72,8 @@
   const bookBtn = $('[data-iv-book]');
   let firstName = '';
   let byDay = new Map(); // 'MM/DD/YYYY' → [Date, …]
+  let current = null;    // their booking, when they have one
+  let changing = false;  // picking a different time for it
 
   function say(text, kind) {
     status.textContent = text || '';
@@ -80,13 +87,48 @@
     if (error || !data) { show('error'); return; }
     if (data.status === 'invalid') { show('invalid'); return; }
     firstName = data.name || '';
-    if (data.status === 'booked') { showDone(data, false); return; }
-    renderPick((data.slots || []).map((s) => new Date(s)));
+    if (data.status === 'cancelled') { showCancelled(data.rebook ? 'rebook' : 'cancelled'); return; }
+    if (data.status === 'booked') {
+      current = data;
+      // Still picking a different time (e.g. the one they chose was just taken): fresh times
+      if (changing && data.can_change) { renderPick(data); return; }
+      changing = false;
+      const ask = action;
+      action = '';
+      if (ask === 'change' && data.can_change) { startChange(); return; }
+      showDone(data, false);
+      if (ask === 'cancel' && data.can_change) askCancel();
+      return;
+    }
+    current = null;
+    changing = false;
+    renderPick(data);
   }
 
   // ---------- Pick ----------
-  function renderPick(slots) {
-    $('[data-iv-title]').textContent = firstName ? `Hi ${firstName}, let’s find a time` : 'Let’s find a time';
+  // In person only during office hours (Mon, Thu, Fri 5–7 PM and weekends,
+  // migration 024): picking "In person" shows just those times.
+  let allSlots = [];
+  let inPerson = new Set(); // ms of the times that can be in person
+  function renderPick(data) {
+    allSlots = (data.slots || []).map((x) => new Date(x));
+    inPerson = new Set((data.in_person_slots || data.slots || []).map((x) => new Date(x).getTime()));
+    drawPick();
+  }
+  const shownSlots = () => (form.elements.mode.value === 'in_person'
+    ? allSlots.filter((d) => inPerson.has(d.getTime()))
+    : allSlots);
+
+  function drawPick() {
+    const slots = shownSlots();
+    // Picking a different time for a booking: say what they have now (it stays until they move it)
+    $('[data-iv-title]').textContent = changing ? 'Pick a different time'
+      : firstName ? `Hi ${firstName}, let’s find a time` : 'Let’s find a time';
+    $('[data-iv-sub]').textContent = changing
+      ? `You’re booked for ${longDayFmt.format(new Date(current.starts_at))} at ${timeFmt.format(new Date(current.starts_at))}. That stays booked until you pick a new time. All times are Eastern Time.`
+      : 'Your interview takes 45 minutes. All times are Eastern Time.';
+    bookBtn.textContent = changing ? 'Move my interview' : 'Book interview';
+    $('[data-iv-keep]').hidden = !changing;
 
     const keepDay = form.elements.day ? form.elements.day.value : '';
     byDay = new Map();
@@ -98,6 +140,9 @@
 
     const none = byDay.size === 0;
     $('[data-iv-none]').hidden = !none;
+    $('[data-iv-none]').textContent = none && allSlots.length
+      ? 'There are no in-person times right now. In person is Monday, Thursday and Friday 5–7 PM, and weekends. Please pick Virtual, or check back soon.'
+      : 'There are no open times right now. Please check back soon, or reply to your invite email and we’ll find a time together.';
     daysBox.closest('fieldset').hidden = none;
     $('[data-iv-time-step]').hidden = none;
     bookBtn.disabled = none;
@@ -135,6 +180,7 @@
 
   function renderTimes() {
     const k = form.elements.day && form.elements.day.value;
+    const keepTime = form.elements.time ? form.elements.time.value : ''; // still there after switching in person / virtual
     timesBox.replaceChildren();
     (byDay.get(k) || []).forEach((d) => {
       const label = el('label', 'iv-time');
@@ -142,6 +188,7 @@
       input.type = 'radio';
       input.name = 'time';
       input.value = d.toISOString();
+      input.checked = input.value === keepTime;
       label.append(input, el('span', null, timeFmt.format(d)));
       timesBox.append(label);
     });
@@ -156,7 +203,7 @@
 
   function whereText(mode) {
     if (mode === 'in_person') return `In person: ${OFFICE}`;
-    if (mode === 'virtual') return 'Virtual: Google Meet (the link comes in your calendar invite)';
+    if (mode === 'virtual') return 'Virtual: Google Meet (the link comes in your confirmation email)';
     return '';
   }
 
@@ -168,6 +215,7 @@
 
   form.addEventListener('change', (e) => {
     if (e.target.name === 'day') renderTimes();
+    else if (e.target.name === 'mode') drawPick(); // in person: office-hours times only
     else updateSummary();
     say('');
   });
@@ -181,22 +229,35 @@
 
     // While working, the button itself says so (nothing appears under it)
     say('');
+    const moving = changing;
+    const label = bookBtn.textContent;
     bookBtn.disabled = true;
-    bookBtn.textContent = 'Booking…';
-    const { data, error } = await client.rpc('book_interview', {
+    bookBtn.textContent = moving ? 'Moving…' : 'Booking…';
+    const { data, error } = await client.rpc(moving ? 'move_my_interview' : 'book_interview', {
       p_token: token, p_start: start.toISOString(), p_mode: mode,
     });
     bookBtn.disabled = false;
-    bookBtn.textContent = 'Book interview';
+    bookBtn.textContent = label;
 
     if (!error && data) {
       pingEmails();
-      showDone({ ...data, name: firstName }, true);
+      changing = false;
+      current = { ...data, can_change: canChange(data.starts_at) };
+      showDone(current, moving ? 'moved' : 'booked');
       return;
     }
     const why = (error && error.message) || '';
     if (why.includes('invalid_link')) { show('invalid'); return; }
-    if (why.includes('already_booked')) { load(); return; }
+    if (why.includes('already_booked') || why.includes('not_booked')) { changing = false; load(); return; }
+    if (why.includes('in_person_closed')) {
+      say('In person isn’t available at that time. Pick another time, or choose Virtual.', 'error');
+      return;
+    }
+    if (why.includes('too_late')) {
+      changing = false;
+      await load();
+      return;
+    }
     if (why.includes('slot_taken') || why.includes('bad_time')) {
       await load();
       say('Sorry, that time was just taken. Please pick another one.', 'error');
@@ -217,20 +278,118 @@
   }
 
   // ---------- Booked ----------
-  function showDone(d, justNow) {
+  // More than 12 hours away: they can still change or cancel it here
+  const canChange = (iso) => new Date(iso).getTime() - Date.now() > 12 * 3600e3;
+
+  // how: 'booked' or 'moved' just now; false = they opened the link again later
+  function showDone(d, how) {
+    const justNow = Boolean(how);
     const start = new Date(d.starts_at);
     const end = d.ends_at ? new Date(d.ends_at) : plus45(start);
-    $('[data-iv-done-eyebrow]').textContent = justNow ? 'You’re booked' : 'You’re already booked';
+    $('[data-iv-done-eyebrow]').textContent = how === 'moved' ? 'Your new time is booked' : justNow ? 'You’re booked' : 'You’re booked';
     $('[data-iv-done-title]').textContent = `See you ${weekdayFmt.format(start)}${firstName ? `, ${firstName}` : ''}!`;
     $('[data-iv-done-when]').textContent = `${longDayFmt.format(start)}\n${range(start, end)} Eastern Time`;
     $('[data-iv-done-where]').textContent = d.mode === 'in_person'
       ? `In person at our office: ${OFFICE}`
-      : 'Virtual, on Google Meet. The link is in your calendar invite.';
-    // The interviewer's calendar script invites them (leader-calendar.gs)
-    $('[data-iv-done-note]').textContent = 'A Google Calendar invite and a confirmation email are on their way to you (they can take a few minutes, and sometimes land in Spam). Need to change the time? Just reply to the confirmation email.';
+      : 'Virtual, on Google Meet. The link is in your confirmation email.';
+    // The confirmation email has the Meet link (or the address) and an "Add to my calendar" link
+    $('[data-iv-done-note]').textContent = justNow
+      ? `A confirmation email is on its way${d.mode === 'virtual' ? ' with your Google Meet link' : ''} (it can take a few minutes, and sometimes lands in Spam).`
+      : `Your confirmation email has ${d.mode === 'virtual' ? 'your Google Meet link' : 'all the details'} and a link to add it to your calendar.`;
+
+    // Change or cancel, until 12 hours before; after that, they reply to the email
+    const open = d.can_change != null ? d.can_change : canChange(d.starts_at);
+    $('[data-iv-manage]').hidden = !open;
+    $('[data-iv-confirm]').hidden = true;
+    $('[data-iv-late]').hidden = open;
+    sayCancel('');
 
     show('done');
     if (justNow) window.scrollTo(0, 0);
+  }
+
+  // ---------- Pick a different time ----------
+  function startChange() {
+    changing = true;
+    form.reset();
+    const modeInput = form.querySelector(`input[name="mode"][value="${current.mode}"]`);
+    if (modeInput) modeInput.checked = true; // same way to meet unless they change it
+    say('');
+    renderPick(current);
+    window.scrollTo(0, 0);
+  }
+  $('[data-iv-change]').addEventListener('click', async () => {
+    // Fresh times (some may have been taken since the page opened)
+    const btn = $('[data-iv-change]');
+    btn.disabled = true;
+    btn.textContent = 'Loading times…';
+    const { data, error } = await client.rpc('interview_slots', { p_token: token });
+    btn.disabled = false;
+    btn.textContent = 'Pick a different time';
+    if (error || !data) { sayCancel('We couldn’t load the times. Check your connection and try again.', 'error'); return; }
+    if (data.status !== 'booked') { load(); return; }
+    current = data;
+    if (!data.can_change) { showDone(data, false); return; }
+    startChange();
+  });
+  $('[data-iv-keep]').addEventListener('click', () => {
+    changing = false;
+    showDone(current, false);
+    window.scrollTo(0, 0);
+  });
+
+  // ---------- Cancel ----------
+  const cancelStatus = $('[data-iv-cancel-status]');
+  function sayCancel(text, kind) {
+    cancelStatus.textContent = text || '';
+    cancelStatus.className = 'form-status' + (kind ? ` is-${kind}` : '');
+  }
+  function askCancel() {
+    const start = new Date(current.starts_at);
+    $('[data-iv-confirm-text]').textContent = `Cancel your interview on ${longDayFmt.format(start)} at ${timeFmt.format(start)}?`;
+    $('[data-iv-manage]').hidden = true;
+    $('[data-iv-confirm]').hidden = false;
+    sayCancel('');
+    $('[data-iv-confirm-keep]').focus();
+  }
+  $('[data-iv-cancel]').addEventListener('click', askCancel);
+  $('[data-iv-confirm-keep]').addEventListener('click', () => {
+    $('[data-iv-confirm]').hidden = true;
+    $('[data-iv-manage]').hidden = false;
+    sayCancel('');
+  });
+  $('[data-iv-confirm-yes]').addEventListener('click', async () => {
+    const yes = $('[data-iv-confirm-yes]');
+    const keep = $('[data-iv-confirm-keep]');
+    yes.disabled = true;
+    keep.disabled = true;
+    yes.textContent = 'Cancelling…';
+    const { error } = await client.rpc('cancel_my_interview', { p_token: token });
+    yes.disabled = false;
+    keep.disabled = false;
+    yes.textContent = 'Yes, cancel it';
+    if (!error) {
+      pingEmails();
+      showCancelled('just');
+      return;
+    }
+    const why = error.message || '';
+    if (why.includes('too_late') || why.includes('not_booked') || why.includes('invalid_link')) { load(); return; }
+    sayCancel('We couldn’t cancel it. Check your connection and try again.', 'error');
+  });
+
+  // ---------- Cancelled ----------
+  // why: 'just' (they cancelled now), 'cancelled' (earlier), 'rebook' (we sent a new link)
+  function showCancelled(why) {
+    current = null;
+    $('[data-iv-off-title]').textContent = why === 'rebook' ? 'This time was cancelled' : 'Your interview is cancelled';
+    $('[data-iv-off-text]').textContent = why === 'rebook'
+      ? 'We emailed you a new link to pick another time. Please use that one (check Spam if you can’t find it).'
+      : why === 'just'
+        ? 'Thanks for letting us know. We’ll email you a confirmation. If you change your mind, just reply to it.'
+        : 'If you’d like to find a new time, just reply to one of our emails.';
+    show('cancelled');
+    window.scrollTo(0, 0);
   }
 
   load();

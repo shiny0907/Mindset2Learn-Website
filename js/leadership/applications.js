@@ -85,7 +85,7 @@
     .is('revoked_at', null)
     .order('created_at', { ascending: false });
   const loadInterviews = () => client.from('interviews')
-    .select('applicant_email, leader_id, note_taker_id, mode, starts_at, ends_at')
+    .select('id, applicant_name, applicant_email, leader_id, note_taker_id, mode, starts_at, ends_at')
     .is('cancelled_at', null)
     .order('starts_at', { ascending: false });
   const [{ data: inviteRows }, { data: interviewRows }, team] = await Promise.all([
@@ -556,6 +556,10 @@
         [iv && isPast(iv) ? 'Interviewed' : 'Interview', iv ? interviewText(iv) : 'Not booked yet'],
       ])
       : el('p', 'lead-app-muted', 'Not invited yet.');
+    // Reschedule / Change who / Cancel, until it starts (interview-actions.js, migration 024)
+    const ivActions = iv && new Date(iv.starts_at) > new Date()
+      ? window.M2L_IVACT.buttons(client, iv, { team, done: () => { refresh(); window.M2L_APP.refreshNotifications(); } })
+      : null;
 
     // "Availability", the weekly total under it, then only the days they're free
     const week = hoursFree
@@ -572,7 +576,7 @@
         ['Applied', FULL.format(new Date(app.created_at))],
         ['Heard about us', app.heard_from],
       ])),
-      section('Interview', interview),
+      ivActions ? section('Interview', interview, ivActions) : section('Interview', interview),
     );
 
     more.append(

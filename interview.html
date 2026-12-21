@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Libre+Baskerville:ital@1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/styles.css?v=2"> <!-- bump with interview.js when the booking styles change -->
+  <link rel="stylesheet" href="/css/styles.css?v=3"> <!-- bump with interview.js when the booking styles change -->
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body id="top" class="page-interview">
@@ -96,7 +96,7 @@
           <header class="iv-head">
             <p class="eyebrow">Tutor interview</p>
             <h1 class="page-title" data-iv-title>Let’s find a time</h1>
-            <p class="section-sub">Your interview takes 45 minutes. All times are Eastern Time.</p>
+            <p class="section-sub" data-iv-sub>Your interview takes 45 minutes. All times are Eastern Time.</p>
           </header>
 
           <form class="iv-grid" data-iv-form novalidate>
@@ -110,7 +110,7 @@
                     <span class="iv-mode-box">
                       <span class="iv-mode-icon"><svg class="icon" aria-hidden="true"><use href="#i-video"/></svg></span>
                       <span class="iv-mode-name">Virtual</span>
-                      <span class="iv-mode-note">On Google Meet. The link comes in your calendar invite.</span>
+                      <span class="iv-mode-note">On Google Meet. The link comes in your confirmation email.</span>
                     </span>
                   </label>
                   <label class="iv-mode">
@@ -118,7 +118,7 @@
                     <span class="iv-mode-box">
                       <span class="iv-mode-icon"><svg class="icon" aria-hidden="true"><use href="#i-building"/></svg></span>
                       <span class="iv-mode-name">In person</span>
-                      <span class="iv-mode-note">9701 Main Street, Office 17, Fairfax, VA 22031</span>
+                      <span class="iv-mode-note">9701 Main Street, Office 17, Fairfax, VA 22031. Mon, Thu &amp; Fri 5–7 PM, and weekends.</span>
                     </span>
                   </label>
                 </div>
@@ -146,6 +146,8 @@
               </dl>
               <button class="btn btn-primary btn-block" type="submit" data-iv-book>Book interview</button>
               <p class="form-status" data-iv-status role="status" aria-live="polite"></p>
+              <!-- Only while picking a different time for a booking -->
+              <button class="btn btn-secondary btn-block" type="button" data-iv-keep hidden>Keep my current time</button>
             </aside>
           </form>
         </div>
@@ -159,6 +161,26 @@
             <div><dt>Where</dt><dd data-iv-done-where></dd></div>
           </dl>
           <p class="iv-done-note" data-iv-done-note></p>
+          <!-- Change or cancel, until 12 hours before (migration 024) -->
+          <div class="iv-done-actions" data-iv-manage hidden>
+            <button class="btn btn-secondary" type="button" data-iv-change>Pick a different time</button>
+            <button class="btn btn-secondary" type="button" data-iv-cancel>Cancel interview</button>
+          </div>
+          <div class="iv-confirm" data-iv-confirm hidden>
+            <p class="iv-confirm-text" data-iv-confirm-text>Cancel your interview?</p>
+            <div class="iv-done-actions">
+              <button class="btn btn-secondary" type="button" data-iv-confirm-keep>Keep interview</button>
+              <button class="btn btn-primary" type="button" data-iv-confirm-yes>Yes, cancel it</button>
+            </div>
+          </div>
+          <p class="form-status iv-done-status" data-iv-cancel-status role="status" aria-live="polite"></p>
+          <p class="iv-done-note" data-iv-late hidden>Your interview is less than 12 hours away. To change or cancel it, please reply to your confirmation email.</p>
+        </div>
+        <!-- Cancelled (just now, or earlier) -->
+        <div class="iv-message" data-iv-state="cancelled" hidden>
+          <p class="eyebrow">Tutor interview</p>
+          <h1 class="page-title" data-iv-off-title>Your interview is cancelled</h1>
+          <p class="section-sub" data-iv-off-text></p>
         </div>
 
         <!-- Bad, old or replaced link -->
@@ -247,7 +269,7 @@
   <script src="/js/main.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous" defer></script>
   <script src="/js/leadership/config.js" defer></script>
-  <script src="/js/interview.js?v=6" defer></script> <!-- bump v= when this script changes, so browsers never mix an old copy with new HTML -->
+  <script src="/js/interview.js?v=7" defer></script> <!-- bump v= when this script changes, so browsers never mix an old copy with new HTML -->
   <!-- Cloudflare Web Analytics (cookie-free visitor stats) -->
   <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "49812268f6d94f899c4c43f275f93ea6"}'></script>
 </body>

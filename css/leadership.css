@@ -1432,6 +1432,42 @@ a.lead-resume { text-decoration: none; } /* the Call button is a phone link */
   .lead-iv-who { grid-column: 2; }
 }
 
+/* ---------- Reschedule / Change who / Cancel (interview-actions.js) ---------- */
+.lead-iv-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.lead-iv > .lead-iv-actions { grid-column: 2 / -1; }
+.lead-app-sec .lead-iv-actions { margin-top: 0.75rem; }
+.lead-dialog--iv { width: min(32rem, calc(100vw - 2rem)); }
+.lead-dialog--iv .lead-invite-link { margin-top: 1rem; }
+.lead-iv-note { margin-top: 1.25rem; }
+.lead-iv-people { display: grid; gap: 1.1rem; margin-top: 1.1rem; }
+.lead-iv-people .lead-dialog-text { margin-top: 0; }
+.lead-pick-set { min-width: 0; margin: 0; padding: 0; border: 0; }
+.lead-pick-set legend { margin-bottom: 0.5rem; padding: 0; font-size: 0.875rem; font-weight: 600; }
+.lead-pick { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.lead-pick-opt { position: relative; cursor: pointer; }
+.lead-pick-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.lead-pick-opt span {
+  display: grid;
+  justify-items: center;
+  padding: 0.4rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  transition: border-color var(--dur), color var(--dur), transform 0.2s var(--ease);
+}
+.lead-pick-opt b { font-weight: 600; }
+.lead-pick-opt small { font-size: 0.72rem; color: var(--muted); }
+.lead-pick-opt:hover input:not(:disabled) + span,
+.lead-pick-opt input:checked + span { border-color: var(--orange); color: var(--orange); }
+.lead-pick-opt:active input:not(:disabled) + span { transform: var(--press); }
+.lead-pick-opt input:focus-visible + span { outline: 2px solid var(--orange); outline-offset: 2px; }
+.lead-pick-opt:has(input:disabled) { cursor: default; }
+.lead-pick-opt input:disabled + span { background: var(--bg-gray); color: var(--placeholder); }
+.lead-pick-opt input:disabled + span small { color: var(--placeholder); }
+.lead-iv-effect { color: var(--muted); }
+
 /* ---------- Sidebar: unread count on Notifications ---------- */
 .lead-nav-badge {
   display: inline-grid;
