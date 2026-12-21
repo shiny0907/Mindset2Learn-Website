@@ -1555,6 +1555,22 @@ html.side-collapsed .lead-nav-badge {
 }
 .lead-note.is-new .lead-note-icon::before { opacity: 1; transform: none; }
 .lead-notes-empty { padding: 1.5rem 0; color: var(--muted); }
+/* A notification you can click (opens that person's row): the whole row is the
+   link, and hovering tints it like the Applications rows */
+.lead-note.is-link { position: relative; isolation: isolate; }
+.lead-note.is-link::after {
+  content: "";
+  position: absolute;
+  inset: 0.25rem -0.6rem;
+  z-index: -1;
+  border-radius: var(--radius-sm);
+  background: var(--peach);
+  opacity: 0;
+  transition: opacity var(--dur);
+}
+.lead-note.is-link:hover::after { opacity: 1; }
+.lead-note-go { position: absolute; inset: 0; z-index: 1; border-radius: var(--radius-sm); }
+.lead-note-go:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 @media (max-width: 560px) {
   /* Phones: the time goes under the text, so every row is taller than one line */
   .lead-note { grid-template-columns: auto minmax(0, 1fr); }

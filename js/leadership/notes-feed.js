@@ -63,7 +63,7 @@ window.M2L_NOTES = (() => {
       client.from('leaders').select('notifications_seen_at').eq('user_id', me).maybeSingle(),
       client
         .from('activity')
-        .select('id, created_at, kind, actor_id, interviewer_id, note_taker_id, applicant_name, starts_at, mode, application_id, old_starts_at, email_applicant')
+        .select('id, created_at, kind, actor_id, interviewer_id, note_taker_id, applicant_name, starts_at, mode, application_id, old_starts_at, email_applicant, invite_id, inquiry_id')
         .order('created_at', { ascending: false })
         .limit(limit),
     ]);
@@ -74,8 +74,16 @@ window.M2L_NOTES = (() => {
     if (!hovered.has(listEl)) hovered.set(listEl, new Set());
     const read = hovered.get(listEl);
 
+    // Invites and interviews link to the applicant's application, if they applied on the site
+    const inviteIds = [...new Set(data.filter((a) => a.invite_id).map((a) => a.invite_id))];
+    const inviteApp = new Map(); // invite id → application id
+    if (inviteIds.length) {
+      const { data: invs } = await client.from('interview_invites').select('id, applicant_id').in('id', inviteIds);
+      (invs || []).forEach((i) => { if (i.applicant_id) inviteApp.set(i.id, i.applicant_id); });
+    }
+
     // What each applicant applied for (role, subjects, grade ranges), for the second line
-    const appIds = [...new Set(data.filter((a) => a.application_id).map((a) => a.application_id))];
+    const appIds = [...new Set([...data.filter((a) => a.application_id).map((a) => a.application_id), ...inviteApp.values()])];
     const apps = new Map();
     if (appIds.length) {
       const load = (cols) => client.from('applications').select(cols).in('id', appIds);
@@ -160,6 +168,15 @@ window.M2L_NOTES = (() => {
       return p;
     }
 
+    // Where clicking a notification goes: that person's row, opened
+    // (Applications or Inquiries), or Interviews if they never applied on the site
+    function linkFor(a) {
+      if (a.kind === 'inquiry_received') return a.inquiry_id ? `/leadership/inquiries?open=${a.inquiry_id}` : '';
+      const appId = a.application_id || inviteApp.get(a.invite_id);
+      if (appId && apps.has(appId)) return `/leadership/applications?open=${appId}`;
+      return a.invite_id || a.interview_id ? '/leadership/appointments' : '';
+    }
+
     listEl.replaceChildren();
     data.forEach((a) => {
       const isNew = new Date(a.created_at).getTime() > seenAt && a.actor_id !== me && !read.has(a.id);
@@ -185,6 +202,15 @@ window.M2L_NOTES = (() => {
       time.dataset.tip = fullFmt.format(new Date(a.created_at));
       if (isNew) li.append(el('span', 'sr-only', 'New: '));
       li.append(icon, body, time);
+      // The whole row is a link (a see-through one on top, so the layout stays as it is)
+      const href = linkFor(a);
+      if (href) {
+        const go = el('a', 'lead-note-go');
+        go.href = href;
+        go.setAttribute('aria-label', body.querySelector('.lead-note-text').textContent);
+        li.classList.add('is-link');
+        li.append(go);
+      }
       listEl.append(li);
     });
     return { error: null, count: data.length, seenAt };

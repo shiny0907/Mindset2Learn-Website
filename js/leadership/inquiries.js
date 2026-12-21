@@ -231,6 +231,7 @@
       cell('Status', statusSelect(q)),
       cell('Actions', rowActions(q)),
     );
+    tr.dataset.id = q.id; // a notification's link opens this row
     tr.dataset.search = [name(q), q.email, q.phone, (q.phone || '').replace(/\D/g, ''), q.address, q.message, q.notes]
       .filter(Boolean).join(' ').toLowerCase();
     return tr;
@@ -545,6 +546,31 @@
   renderStats();
   renderFilters();
   renderRows();
+
+  // ---------- Opened from a notification: /leadership/inquiries?open=ID ----------
+  // That family's row opens (and counts as seen), even if a search or filter would hide it
+  (function openFromLink() {
+    const id = new URLSearchParams(location.search).get('open');
+    if (!id) return;
+    history.replaceState(null, '', location.pathname); // only once, not on every refresh
+    const q = list.find((x) => x.id === id);
+    if (!q) return;
+    searchEl.value = '';
+    if (picked.size && !picked.has(q.status)) { picked.clear(); renderFilters(); }
+    renderRows();
+    const tr = rowsEl.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+    if (!tr) return;
+    if (!tr.classList.contains('is-open')) toggle(q, tr);
+    // Jump there now, and again once the details have slid open (before that
+    // the page may be too short to bring the row to the top)
+    const jump = () => tr.scrollIntoView({ block: 'start', behavior: 'instant' });
+    jump();
+    const panel = tr.nextElementSibling;
+    let done = false;
+    const after = () => { if (!done) { done = true; jump(); } };
+    if (panel) panel.addEventListener('transitionend', after, { once: true });
+    setTimeout(after, 700); // in case the slide never runs
+  })();
 
   // ---------- Live updates (no refreshing needed) ----------
   // A new inquiry makes a notification, and app.js tells this page to reload

@@ -24,14 +24,14 @@ All four are "leaders" with /leadership accounts. Leaders other than Shining are
 - Keep answers short and plain. Recommend one option instead of listing many.
 - Test locally with `node .dev/server.mjs [port]` (clean URLs like /leadership/login, auto-reload, a link for phones on the same Wi-Fi). VS Code Live Server can't open those URLs.
 
-## Where things stand (updated 2026-12-20, evening)
+## Where things stand (updated 2026-12-20, night)
 
 ### Built and live
 - **Public site**: tutoring pages, About, Careers, the "Get Started" form for families (on Home, Book and How It Works; `js/main.js` saves it to Supabase with `submit_inquiry`, migration 023; the old Google Form is no longer used).
 - **Apply page** (`apply-tutor.html`, `js/main.js`): submits straight to Supabase, with a required resume upload, an availability grid (Sunday first), a phone field that formats as you type, a required "What city or town do you live in?" (shown as "Lives in" on Applications), and a "How did you hear about us" box that appears for "Other". Every applicant gets a "Thanks for applying" email within seconds (migration 019 + the company script).
 - **/leadership** (`leadership/*.html`, `js/leadership/*.js`, `css/leadership.css`), invite-only login. Sidebar, top to bottom:
   - **Dashboard**: a tutors & clients graph (daily counts from the Google Sheet, `headcount.gs`) and the team.
-  - **Notifications**: a feed of applications, invites and bookings, with an unread badge.
+  - **Notifications**: a feed of applications, inquiries, invites and bookings, with an unread badge. Clicking one opens that person's row on Applications or Inquiries (`?open=ID`), or Interviews if they never applied on the site; same on the Dashboard.
   - **Clients**, **Tutors**: greyed-out "coming soon".
   - **Tutor Map**: tutors from the Google Sheet (`tutor-sync.gs`).
   - **Inquiries** (023): families from the "Get Started" form. Same table as Applications: stats, search, status filter (New, Called, Became client, Not a fit; just the families' responses, nothing on calendars; it's a free consultation, never "assessment"), rows that open with the message and shared notes, seen/unseen per leader, a Call button, Delete under Edit. Each new one makes a notification, like an application (no email, no number on the tab).
@@ -107,4 +107,4 @@ The company script (`interview-emails.gs`) runs in the company Gmail, which Shin
 
 ## Cache busting
 
-Browsers keep copies of CSS/JS files for a while. Every `leadership/*.html` page loads its CSS/JS with `?v=N` (one shared number, now 28). **When any leadership CSS or JS changes (including `css/styles.css`), raise `?v=` on ALL leadership pages in the same commit**, so nobody gets an old file mixed with a new page. `interview.html` has its own `?v=` on `interview.js`.
+Browsers keep copies of CSS/JS files for a while. Every `leadership/*.html` page loads its CSS/JS with `?v=N` (one shared number, now 29). **When any leadership CSS or JS changes (including `css/styles.css`), raise `?v=` on ALL leadership pages in the same commit**, so nobody gets an old file mixed with a new page. `interview.html` has its own `?v=` on `interview.js`.
