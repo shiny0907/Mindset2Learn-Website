@@ -6,7 +6,9 @@
 // Replace, Remove; private bucket "tutor-sheets", migration 029).
 // Opened by clicking a tutor on the Tutors page (no ?id= goes back there).
 // Edit details opens the form on the Tutors page and comes back here; Move to
-// Past tutors asks first. Redraws on its own (onActivity).
+// Past tutors asks first. Availability (032): their hours a week and the
+// hours they're free, with their sessions dark; Edit changes them.
+// Redraws on its own (onActivity).
 (async () => {
   'use strict';
 
@@ -28,7 +30,7 @@
   const PLACES = { virtual: 'Virtual', home: 'Student’s home', library: 'Library', office: 'Our office', other: 'Somewhere else' };
 
   // ---------- Load ----------
-  const TUTOR_COLS = 'id, created_at, updated_at, updated_by, updated_by_tutor, name, nickname, status, phone, email, address, subjects, grades, taking_clients, notes, sheet_path';
+  const TUTOR_COLS = 'id, created_at, updated_at, updated_by, updated_by_tutor, name, nickname, status, phone, email, address, subjects, grades, taking_clients, notes, sheet_path, free_hours, max_hours, availability_updated_at';
   const loadTutors = () => client.from('tutors').select(TUTOR_COLS).order('name');
   const loadClients = () => client.from('clients')
     .select('id, name, grade, subjects, sessions, schedule_note, place, location, tutor_ids, sub_tutor_ids')
@@ -326,6 +328,24 @@
     }
   }
 
+  // ---------- Availability (032): hours a week, can take more, free hours ----------
+  const avail = window.M2L_AVAIL.setup({
+    root: $('[data-avail]'),
+    ask: confirmFirst,
+    you: false,
+    canEdit: true,
+    save: async (v) => {
+      const t = tutors.find((x) => x.id === id);
+      const { data: saved, error } = await client.from('tutors')
+        .update({ free_hours: v.free_hours, max_hours: v.max_hours, taking_clients: v.taking === 'yes' ? true : v.taking === 'no' ? false : null })
+        .eq('id', id).select(TUTOR_COLS).single();
+      if (error) return 'Couldn’t save. Check your connection and try again.';
+      Object.assign(t, saved);
+      render();
+      return null;
+    },
+  });
+
   // ---------- The whole profile ----------
   function render() {
     const t = tutors.find((x) => x.id === id);
@@ -378,6 +398,7 @@
     renderClients(t);
     renderSide(t);
     renderSheet(t);
+    avail.render(t, mineOf(t));
     profileEl.hidden = false;
   }
 

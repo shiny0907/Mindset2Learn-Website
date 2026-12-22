@@ -3,6 +3,10 @@
 // can take more or full, what they teach, grades, phone. Click a row for the
 // tutor's profile page (tutor.js): their week, clients, contact, application,
 // and Move to Past tutors.
+// New clients (032): the hours they have left ("4 of 10 hrs open") when
+// they've said how many they want, or Can take more / Full / Not set yet.
+// Filter → Free at (a day and hour): only tutors free then, not tutoring or
+// driving, and with room.
 // Pencil (point at a row) = Edit details; the Edit button at the top shows
 // Delete. Past tutors leave the Tutor Map and the tutor picker on Clients.
 // /leadership/tutors?open=ID goes to that tutor's profile, ?edit=ID opens its Edit details form
@@ -34,9 +38,9 @@
   window.M2L_APP.skeleton(rowsEl, { rows: 6, cols: tableEl.querySelectorAll('thead th').length });
 
   // ---------- Load ----------
-  const COLS = 'id, created_at, updated_at, updated_by, updated_by_tutor, name, nickname, status, phone, email, address, lat, lng, subjects, grades, taking_clients, notes, sheet_path';
+  const COLS = 'id, created_at, updated_at, updated_by, updated_by_tutor, name, nickname, status, phone, email, address, lat, lng, subjects, grades, taking_clients, notes, sheet_path, free_hours, max_hours';
   const loadTutors = () => client.from('tutors').select(COLS).order('name');
-  const loadClients = () => client.from('clients').select('id, name, grade, sessions, schedule_note, tutor_ids, sub_tutor_ids').eq('status', 'current').order('name');
+  const loadClients = () => client.from('clients').select('id, name, grade, sessions, schedule_note, place, tutor_ids, sub_tutor_ids').eq('status', 'current').order('name');
 
   const [{ data, error }, { data: clientRows }, team] = await Promise.all([
     loadTutors(), loadClients(), window.M2L_APP.team().catch(() => null),
@@ -64,6 +68,26 @@
   // Can take more clients: true, false, or null = not set yet
   const TAKING = { yes: 'Can take more', no: 'Full', unset: 'Not set yet' };
   const takingKey = (t) => (t.taking_clients === true ? 'yes' : t.taking_clients === false ? 'no' : 'unset');
+  // Room for more (032): their hours a week minus the hours booked
+  const openHours = (t) => (t.max_hours ? t.max_hours - L.bookedHours(teaches(t)) : null);
+  const roomKey = (t) => {
+    if (t.taking_clients === false) return 'no';
+    const open = openHours(t);
+    if (open != null) return open > 0 ? 'yes' : 'no';
+    return takingKey(t);
+  };
+  const roomText = (t) => {
+    const open = openHours(t);
+    if (t.taking_clients === false || open == null) return TAKING[roomKey(t)];
+    return open > 0 ? `${L.hoursText(open)} of ${t.max_hours} hrs open` : `Full (${t.max_hours} hrs)`;
+  };
+  // Free at "Tue 5 PM": ticked as free, not tutoring or driving then, and has room
+  const busyOf = new Map(); // tutor id → their busy hours (worked out once per redraw)
+  const freeAt = (t, key) => {
+    if (!busyOf.has(t.id)) busyOf.set(t.id, L.busyHours(teaches(t)));
+    return (t.free_hours || []).includes(key) && !busyOf.get(t.id).has(key) && roomKey(t) !== 'no';
+  };
+  let freeKey = ''; // the Free at filter, or '' = off
   const subjectsOf = (t) => String(t.subjects || '').split(',').map((s) => s.trim()).filter(Boolean);
   const inView = () => list.filter((t) => t.status === view);
 
@@ -74,7 +98,7 @@
     const set = (key, n) => countUp(document.querySelector(`[data-stat="${key}"]`), n);
     set('current', current.length);
     set('teaching', current.filter((t) => teaches(t).length).length);
-    set('open', current.filter((t) => t.taking_clients === true).length);
+    set('open', current.filter((t) => roomKey(t) === 'yes').length);
     set('past', list.length - current.length);
     tabSwitch.count('current', current.length);
     tabSwitch.count('past', list.length - current.length);
@@ -84,6 +108,7 @@
   const tabSwitch = tabs(document.querySelector('[data-tabs]'), (next) => {
     view = next;
     picked.clear();
+    clearFree(); // (only runs on a click, after it's set up)
     history.replaceState(null, '', next === 'past' ? '?view=past' : location.pathname);
     renderFilters();
     renderRows();
@@ -92,12 +117,13 @@
 
   // ---------- Filter: can take more / full / no clients, then by subject ----------
   const FILTERS = [
-    ['open', 'Can take more clients', (t) => t.taking_clients === true],
-    ['full', 'Full right now', (t) => t.taking_clients === false],
-    ['unset', 'Not set yet', (t) => t.taking_clients == null],
+    ['open', 'Can take more clients', (t) => roomKey(t) === 'yes'],
+    ['full', 'Full right now', (t) => roomKey(t) === 'no'],
+    ['unset', 'Not set yet', (t) => roomKey(t) === 'unset'],
     ['none', 'No clients right now', (t) => !teaches(t).length],
   ];
   function matches(t) {
+    if (freeKey && !freeAt(t, freeKey)) return false;
     if (!picked.size) return true;
     const kinds = FILTERS.filter(([key]) => picked.has(key));
     const subjects = [...picked].filter((k) => k.startsWith('subject:')).map((k) => k.slice(8).toLowerCase());
@@ -126,17 +152,40 @@
     updateFilterButton();
   }
   function updateFilterButton() {
-    filterBadge.textContent = String(picked.size);
-    filterBadge.hidden = picked.size === 0;
-    filterBtn.classList.toggle('is-on', picked.size > 0);
-    filterBtn.setAttribute('aria-label', picked.size ? `Filter: ${picked.size} picked` : 'Filter tutors');
+    const n = picked.size + (freeKey ? 1 : 0);
+    filterBadge.textContent = String(n);
+    filterBadge.hidden = n === 0;
+    filterBtn.classList.toggle('is-on', n > 0);
+    filterBtn.setAttribute('aria-label', n ? `Filter: ${n} picked` : 'Filter tutors');
   }
   const setMenu = (open) => {
     filterMenu.hidden = !open;
     filterBtn.setAttribute('aria-expanded', String(open));
   };
   filterBtn.addEventListener('click', () => setMenu(filterMenu.hidden));
+  // Free at: a day and an hour (both, or it's off)
+  const freeDay = document.querySelector('[data-free-day]');
+  const freeHour = document.querySelector('[data-free-hour]');
+  L.fillSelect(freeDay, 'Any day', L.DAYS.map(([d, long]) => [d, long]), '');
+  const hourChoices = [];
+  for (let h = L.HOUR_FIRST; h <= L.HOUR_LAST; h++) hourChoices.push([L.hourName(h), `${L.hourName(h)} to ${L.hourName(h + 1)}`]);
+  L.fillSelect(freeHour, 'Any time', hourChoices, '');
+  const syncFree = () => {
+    freeKey = freeDay.value && freeHour.value ? `${freeDay.value} ${freeHour.value}` : '';
+    updateFilterButton();
+    renderRows();
+  };
+  freeDay.addEventListener('change', syncFree);
+  freeHour.addEventListener('change', syncFree);
+  const clearFree = () => {
+    freeDay.value = '';
+    freeHour.value = '';
+    window.M2L_DROPDOWN.enhance(freeDay).sync();
+    window.M2L_DROPDOWN.enhance(freeHour).sync();
+    freeKey = '';
+  };
   document.querySelector('[data-filter-clear]').addEventListener('click', () => {
+    clearFree();
     picked.clear();
     renderFilters();
     renderRows();
@@ -182,8 +231,8 @@
     return span;
   }
   function takingTag(t) {
-    const p = el('span', 'lead-roster-taking', TAKING[takingKey(t)]);
-    p.dataset.taking = takingKey(t);
+    const p = el('span', 'lead-roster-taking', roomText(t));
+    p.dataset.taking = roomKey(t);
     return p;
   }
 
@@ -234,7 +283,7 @@
   const SORTS = {
     name: { first: 'asc', value: (t) => t.name.toLowerCase() },
     clients: { first: 'desc', value: (t) => teaches(t).length },
-    taking: { first: 'asc', value: (t) => ['yes', 'no', 'unset'].indexOf(takingKey(t)) },
+    taking: { first: 'asc', value: (t) => ['yes', 'no', 'unset'].indexOf(roomKey(t)) * 100 - (openHours(t) || 0) },
   };
   let sortKey = 'name';
   let sortDir = 'asc';
@@ -271,6 +320,7 @@
   }
 
   function renderRows() {
+    busyOf.clear(); // sessions may have changed (live updates)
     const text = searchEl.value.trim().toLowerCase();
     rowsEl.replaceChildren();
     updateSortHeads();
@@ -425,7 +475,7 @@
   document.querySelector('[data-download-btn]').addEventListener('click', () => {
     const rows = inView().map((t) => [
       t.name, t.nickname, t.phone, t.email, t.address, t.subjects, L.gradesText(t.grades),
-      TAKING[takingKey(t)], teaches(t).length,
+      roomText(t), teaches(t).length,
       teaches(t).map((c) => c.name).join(', '), subsFor(t).map((c) => c.name).join(', '), t.notes,
     ]);
     downloadCsv(`Mindset2Learn ${view} tutors ${today()}.csv`,

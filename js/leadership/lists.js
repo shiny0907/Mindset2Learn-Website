@@ -318,6 +318,137 @@
     };
   }
 
+  // ---------- Free hours: one box per day and hour (032) ----------
+  // The Apply page's grid: "Mon 3 PM" = 3–4 PM, 8 AM to 9 PM.
+  const HOUR_FIRST = 8;
+  const HOUR_LAST = 20; // last box starts at 8 PM
+  const hourName = (h) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
+  const DRIVE = 30; // minutes before and after an in-person session
+  // Hours of a tutor's own sessions in a week (timed ones)
+  const bookedHours = (clients) => clients.flatMap((c) => c.sessions || [])
+    .filter((s) => s.start && s.end)
+    .reduce((sum, s) => sum + (minutes(s.end) - minutes(s.start)) / 60, 0);
+  const hoursText = (h) => { const q = Math.round(h * 4) / 4; return Number.isInteger(q) ? String(q) : q.toFixed(2).replace(/0$/, ''); };
+  // Which boxes their sessions take: 'tutoring' (and with whom), or 'drive'
+  // (the 30 minutes before and after one that isn't virtual).
+  // clients: their own students [{ name, place, sessions }] → Map "Mon 3 PM" → { kind, names, label }
+  function busyHours(clients) {
+    const out = new Map();
+    clients.forEach((c) => (c.sessions || []).forEach((s) => {
+      if (!s.start) return;
+      const a = minutes(s.start);
+      const b = s.end ? minutes(s.end) : a + 60;
+      const away = c.place !== 'virtual';
+      for (let h = HOUR_FIRST; h <= HOUR_LAST; h++) {
+        const key = `${s.day} ${hourName(h)}`;
+        const lo = h * 60;
+        const hi = lo + 60;
+        const now = out.get(key);
+        if (a < hi && b > lo) {
+          const first = a >= lo || h === HOUR_FIRST; // the box the session starts in gets the name
+          if (now && now.kind === 'tutoring') { now.names.push(c.name); if (first && !now.label) now.label = c.name; }
+          else out.set(key, { kind: 'tutoring', names: [c.name], label: first ? c.name : '' });
+        } else if (away && ((a - DRIVE < hi && a > lo) || (b < hi && b + DRIVE > lo)) && !now) {
+          out.set(key, { kind: 'drive', names: [c.name], label: '' });
+        }
+      }
+    }));
+    return out;
+  }
+  // The week grid. free: the boxes ticked; busy: busyHours(). Editable: click
+  // or drag to tick (mouse), tap (touch), Space (keyboard); session boxes can't
+  // be changed. get() → the ticked boxes.
+  function hourGrid(where, { free = [], busy = new Map(), editable = false, onChange } = {}) {
+    const picked = new Set(free);
+    // A new grid each time (so its click and drag handlers are only added once)
+    const host = el('div', `avail-grid lead-hours${editable ? '' : ' is-view'}`);
+    host.setAttribute('role', 'group');
+    where.replaceChildren(host);
+    host.append(el('span', 'avail-head'));
+    DAYS.forEach(([d]) => host.append(el('span', 'avail-head', d)));
+    const boxes = [];
+    for (let h = HOUR_FIRST; h <= HOUR_LAST; h++) {
+      host.append(el('span', 'avail-time', hourName(h)));
+      DAYS.forEach(([d, long]) => {
+        const key = `${d} ${hourName(h)}`;
+        const b = busy.get(key);
+        const face = el('span', null, b && b.kind === 'tutoring' && b.label ? b.label.split(/[\s,&]/)[0] : null);
+        const what = b ? (b.kind === 'tutoring' ? `tutoring ${listText(b.names)}` : `driving time (${listText(b.names)})`) : '';
+        const name = `${long} ${hourName(h)} to ${hourName(h + 1)}`;
+        let cell;
+        if (editable) {
+          cell = el('label', 'avail-cell');
+          const input = el('input');
+          input.type = 'checkbox';
+          input.value = key;
+          input.checked = picked.has(key);
+          input.disabled = !!(b && b.kind === 'tutoring');
+          input.setAttribute('aria-label', what ? `${name}, ${what}` : name);
+          cell.append(input, face);
+          boxes.push(input);
+        } else {
+          cell = el('span', `lead-hour${picked.has(key) ? ' is-free' : ''}`);
+          cell.setAttribute('role', 'img');
+          cell.setAttribute('aria-label', `${name}: ${what || (picked.has(key) ? 'free' : 'not free')}`);
+          cell.append(face);
+        }
+        if (b) cell.classList.add(`is-${b.kind}`);
+        if (what) cell.title = what[0].toUpperCase() + what.slice(1);
+        host.append(cell);
+      });
+    }
+    if (editable) {
+      const changed = () => { if (onChange) onChange(); };
+      let painting = null;
+      let lastPointer = '';
+      const boxAt = (x, y) => {
+        const hit = document.elementFromPoint(x, y);
+        const c = hit && hit.closest('.avail-cell');
+        const box = c && host.contains(c) ? c.querySelector('input') : null;
+        return box && !box.disabled ? box : null;
+      };
+      host.addEventListener('pointerdown', (e) => {
+        lastPointer = e.pointerType;
+        if (e.pointerType === 'touch' || e.button !== 0) return;
+        const box = boxAt(e.clientX, e.clientY);
+        if (!box) return;
+        e.preventDefault();
+        painting = !box.checked;
+        box.checked = painting;
+        box.focus({ preventScroll: true });
+        changed();
+      });
+      host.addEventListener('pointermove', (e) => {
+        if (painting === null) return;
+        const box = boxAt(e.clientX, e.clientY);
+        if (box && box.checked !== painting) { box.checked = painting; changed(); }
+      });
+      const stop = () => { painting = null; };
+      window.addEventListener('pointerup', stop);
+      window.addEventListener('pointercancel', stop);
+      host.addEventListener('click', (e) => {
+        if (e.detail !== 0 && lastPointer && lastPointer !== 'touch' && e.target.closest('.avail-cell')) e.preventDefault();
+      });
+      host.addEventListener('change', changed);
+    }
+    return {
+      get: () => (editable ? boxes.filter((b) => b.checked).map((b) => b.value) : [...picked]),
+      clear() { boxes.forEach((b) => { if (!b.disabled) b.checked = false; }); if (onChange) onChange(); },
+    };
+  }
+  // The key under a grid: Free / Tutoring / Driving time
+  function hourKey(host, busy, freeText = 'Free') {
+    const key = (cls, text) => {
+      const k = el('span', 'lead-avail-key');
+      k.append(el('i', `lead-avail-swatch ${cls}`), text);
+      return k;
+    };
+    const kinds = new Set([...busy.values()].map((b) => b.kind));
+    host.replaceChildren(key('is-free', freeText),
+      ...(kinds.has('tutoring') ? [key('is-tutoring', 'Tutoring')] : []),
+      ...(kinds.has('drive') ? [key('is-drive', 'Driving time (30 min before and after in-person sessions)')] : []));
+  }
+
   // ---------- Popups ----------
   // True when a click landed outside the popup's box (on the dimmed page)
   const outside = (dialog, e) => {
@@ -409,6 +540,7 @@
 
   window.M2L_LISTS = {
     el, linked, downloadCsv, today, tabs, edited, SHORT, outside, asker, formPopup, fillSelect, sessionPicker,
+    HOUR_FIRST, HOUR_LAST, hourName, DRIVE, bookedHours, hoursText, busyHours, hourGrid, hourKey,
     GRADES, SUBJECTS, gradesText, chipPicker,
     phoneText, phoneBox, DAYS, dayIndex, TIMES, minutes, timeText, timeLabel, rangeText, listText, scheduleText, scheduleLines,
   };

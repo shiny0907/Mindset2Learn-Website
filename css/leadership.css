@@ -1957,3 +1957,61 @@ a.lead-app-name { text-decoration: none; transition: color var(--dur); }
 [data-sheet-done]:empty { display: none; }
 .lead-prof-panel [data-sheet-done] { margin-top: 0.75rem; text-align: left; }
 .lead-note-quote { white-space: pre-line; overflow-wrap: anywhere; }
+
+/* ---------- Availability (032): free hours, with sessions dark and driving time gray ---------- */
+.lead-avail-panel { margin-top: 1rem; }
+.lead-avail-view { margin-top: 1.25rem; }
+.lead-avail-view .avail-grid { max-width: 44rem; }
+.lead-hour { display: block; }
+.lead-hour > span {
+  display: block;
+  height: 1.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+/* the student's first name in the box their session starts in */
+.lead-hours .lead-hour > span,
+.lead-hours .avail-cell > span {
+  overflow: hidden;
+  padding: 0 0.25rem;
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: calc(1.6rem - 2px);
+  white-space: nowrap;
+}
+.lead-hour.is-free > span { border-color: var(--orange); background: var(--orange); }
+.lead-hours .lead-hour.is-tutoring > span,
+.lead-hours .avail-cell.is-tutoring input + span,
+.lead-hours .avail-cell.is-tutoring:hover input + span { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.field .lead-hours .avail-cell.is-tutoring { cursor: default; }
+.lead-hours .lead-hour.is-drive > span,
+.lead-hours .avail-cell.is-drive input + span { border-color: var(--bg-gray-dark); background: var(--bg-gray-dark); }
+/* free, but right next to a session: half orange */
+.lead-hours .lead-hour.is-drive.is-free > span,
+.lead-hours .avail-cell.is-drive input:checked + span { border-color: var(--orange); background: color-mix(in srgb, var(--orange) 45%, var(--card)); }
+@media (hover: hover) and (pointer: fine) {
+  .lead-hours .avail-cell.is-drive:hover input:not(:checked) + span { background: var(--yellow-soft); }
+}
+.lead-avail-swatch.is-free { background: var(--orange); }
+.lead-avail-swatch.is-tutoring,
+.lead-avail-swatch.is-busy { background: var(--ink); }
+.lead-avail-swatch.is-drive { background: var(--bg-gray-dark); }
+.lead-avail-dialog .avail-tip { margin: 0.35rem 0 0.75rem; }
+.lead-avail-dialog .lead-avail-foot { margin-top: 0.75rem; }
+
+/* Interviews page: your interviews and tutoring are dark and can't be painted; driving time gray */
+.lead-avail-grid .lead-avail-cell.is-busy { cursor: default; }
+.lead-avail-grid .lead-avail-cell.is-busy input + span,
+.lead-avail-grid .lead-avail-cell.is-busy:hover input + span { justify-content: flex-start; border-color: var(--ink); background: var(--ink); }
+.lead-avail-grid .lead-avail-cell.is-drive input:not(:checked) + span,
+.lead-avail-grid .lead-avail-cell.is-drive:hover input:disabled:not(:checked) + span { border-color: var(--bg-gray-dark); background: var(--bg-gray-dark); }
+.lead-avail-busy { overflow: hidden; color: var(--bg); font-size: 0.5625rem; font-weight: 600; white-space: nowrap; }
+.lead-tl-bar.is-interview { background: var(--ink); color: var(--bg); }
+.lead-tl-legend i.is-interview { background: var(--ink); }
+
+/* Tutors filter: Free at a day and hour */
+.lead-filter-free { display: grid; gap: 0.4rem; margin-bottom: 0.4rem; padding: 0.25rem 0.5rem 0.75rem; border-bottom: 1px solid var(--line); }
+.lead-filter-free-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+.lead-filter-free .dd-btn { font-size: 0.8125rem; }
+.lead-filter-menu:has(.lead-filter-free) { width: 18rem; }

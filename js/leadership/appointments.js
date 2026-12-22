@@ -1,5 +1,10 @@
 // Appointments: each leader paints the times they're free on a week grid
 // (30-minute boxes, click or drag), and sees everyone's times for that week.
+// Times you're busy show dark on your grid and can't be painted: your
+// booked interviews (as interviewer or note taker), and, if you tutor too,
+// your sessions, with the 30 minutes of driving around in-person ones in
+// gray (032). Everyone's times shows the week's interviews too. Applicants
+// never see any of this.
 // Everything is in Eastern Time. Changes save on their own.
 (async () => {
   'use strict';
@@ -35,6 +40,8 @@
 
   let weekStart = thisWeek();
   let rows = [];               // every leader's blocks this week
+  let weekIvs = [];            // the week's booked interviews (not cancelled)
+  let mySessions = [];         // if you tutor too: your students' weekly sessions
   let boxes = [];              // my checkboxes, in grid order
   const dirty = new Set();     // days with unsaved changes
   let saveTimer = 0;
@@ -50,7 +57,7 @@
     await saving;
     if (dirty.size) await save();
     grid.setAttribute('aria-busy', 'true');
-    const { data, error } = await window.M2L_TIMES.loadWeek(client, weekStart);
+    const [{ data, error }] = await Promise.all([window.M2L_TIMES.loadWeek(client, weekStart), loadBusy()]);
     grid.removeAttribute('aria-busy');
     if (error) {
       rows = [];
@@ -63,6 +70,60 @@
     rows = data.sort((a, b) => new Date(a.start_at) - new Date(b.start_at));
     setStatus('');
     build();
+  }
+
+  // ---------- When you're busy ----------
+  const DRIVE = 30;
+  const busyFrom = () => fromEt(weekStart, 0).toISOString();
+  const busyTo = () => fromEt(addDays(weekStart, 7), 0).toISOString();
+  async function loadWeekInterviews() {
+    const { data, error } = await client.from('interviews')
+      .select('id, leader_id, note_taker_id, applicant_name, mode, starts_at, ends_at')
+      .is('cancelled_at', null)
+      .lt('starts_at', busyTo())
+      .gt('ends_at', busyFrom())
+      .order('starts_at');
+    return error ? null : data;
+  }
+  async function loadBusy() {
+    const ivs = await loadWeekInterviews();
+    if (ivs) weekIvs = ivs;
+  }
+  // Your tutoring, if you're on the Tutors list (sessions repeat every week)
+  (async () => {
+    const { data: myTutor } = await client.rpc('my_tutor_id');
+    if (!myTutor) return;
+    const { data } = await client.from('clients').select('name, place, sessions')
+      .eq('status', 'current').contains('tutor_ids', [myTutor]);
+    mySessions = (data || []).flatMap((c) => (c.sessions || []).filter((x) => x.start)
+      .map((x) => ({ ...x, name: c.name, away: c.place !== 'virtual' })));
+    if (mySessions.length && boxes.length && painting === null && !dirty.size) build(); // (the grid is drawn already)
+  })();
+  const hhmm = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  const firstOf = (name) => String(name || '').trim().split(' ')[0] || 'Applicant';
+  // What a 30-minute box on this day is taken by: an interview, tutoring, or driving
+  function busyAt(day, min) {
+    const start = fromEt(day, min).getTime();
+    const end = start + CELL * 60000;
+    const iv = weekIvs.find((x) => (x.leader_id === me || x.note_taker_id === me)
+      && new Date(x.starts_at).getTime() < end && new Date(x.ends_at).getTime() > start);
+    if (iv) {
+      const other = iv.leader_id === me ? iv.note_taker_id : iv.leader_id;
+      const role = iv.leader_id === me ? (iv.mode === 'virtual' ? 'you host' : 'you interview') : 'you take notes';
+      return { kind: 'interview', id: `iv-${iv.id}`, label: 'Interview',
+        tip: `Interview: ${iv.applicant_name} (${role}${other ? `, with ${firstName(other)}` : ''})` };
+    }
+    const dow = dowFmt.format(noon(day));
+    const onDay = mySessions.filter((x) => x.day === dow);
+    const session = onDay.find((x) => { const a = hhmm(x.start); const b = x.end ? hhmm(x.end) : a + 60; return a < min + CELL && b > min; });
+    if (session) return { kind: 'tutoring', id: `s-${session.name}-${session.start}`, label: 'Tutoring', tip: `Tutoring ${session.name}` };
+    const drive = onDay.find((x) => {
+      if (!x.away) return false;
+      const a = hhmm(x.start); const b = x.end ? hhmm(x.end) : a + 60;
+      return (a - DRIVE < min + CELL && a > min) || (b < min + CELL && b + DRIVE > min);
+    });
+    if (drive) return { kind: 'drive', id: '', label: '', tip: `Driving time (${drive.name})` };
+    return null;
   }
 
   // ---------- The grid ----------
@@ -84,6 +145,8 @@
     });
 
     boxes = [];
+    const kinds = new Set();
+    const lastLabel = new Map(); // day → the busy block the box above belonged to
     for (let r = 0; r < ROWS; r++) {
       const min = GRID_START + r * CELL;
       grid.append(el('span', 'lead-avail-time', min % 60 === 0 ? hourLabel(min) : ''));
@@ -95,20 +158,33 @@
         box.dataset.day = day;
         box.dataset.min = String(min);
         box.checked = rows.some((x) => x.leader_id === me && covers(x, start));
-        box.disabled = start <= now;
-        box.setAttribute('aria-label', `${longDayFmt.format(noon(day))}, ${rangeLabel(min, min + CELL)}`);
+        const busy = busyAt(day, min);
+        // An interview or a session: can't be marked free (what's saved stays as it is)
+        box.disabled = start <= now || !!(busy && busy.kind !== 'drive');
+        box.setAttribute('aria-label', `${longDayFmt.format(noon(day))}, ${rangeLabel(min, min + CELL)}${busy ? `, ${busy.tip}` : ''}`);
         const face = el('span');
         const others = [...new Set(rows.filter((x) => x.leader_id !== me && covers(x, start)).map((x) => x.leader_id))];
-        others.forEach((id) => { const i = el('i', null, firstName(id)[0]); tint(i, id); face.append(i); });
-        // Hover: "Tue, Dec 15" / "6:30 – 7:00 PM" / who else is free
-        cell.dataset.tip = [longDayFmt.format(noon(day)), rangeLabel(min, min + CELL), others.length ? `${others.map(firstName).join(', ')} free` : ''].filter(Boolean).join('\n');
+        if (busy) {
+          kinds.add(busy.kind);
+          cell.classList.add(`is-${busy.kind === 'drive' ? 'drive' : 'busy'}`);
+          // The block's first box says what it is
+          if (busy.label && lastLabel.get(day) !== busy.id) face.append(el('b', 'lead-avail-busy', busy.label));
+        } else {
+          others.forEach((id) => { const i = el('i', null, firstName(id)[0]); tint(i, id); face.append(i); });
+        }
+        lastLabel.set(day, busy ? busy.id : '');
+        // Hover: "Tue, Dec 15" / "6:30 – 7:00 PM" / what's on, or who else is free
+        cell.dataset.tip = [longDayFmt.format(noon(day)), rangeLabel(min, min + CELL),
+          busy ? busy.tip : others.length ? `${others.map(firstName).join(', ')} free` : ''].filter(Boolean).join('\n');
         cell.append(box, face);
         grid.append(cell);
         boxes.push(box);
       });
     }
+    busyKinds = kinds;
     renderTimeline();
   }
+  let busyKinds = new Set();
 
   // My boxes for one day → blocks like [{start, end}] (joined when touching)
   function rangesFor(day) {
@@ -263,7 +339,15 @@
       key.append(chip, `${firstName(id)} is free`);
       gridLegend.append(key);
     });
-    view.render(rows, weekStart);
+    // What the dark and gray boxes are (only when this week has them)
+    [['interview', 'is-busy', 'Your interviews'], ['tutoring', 'is-busy', 'Your tutoring'], ['drive', 'is-drive', 'Driving time']]
+      .filter(([kind]) => busyKinds.has(kind))
+      .forEach(([, cls, text]) => {
+        const key = el('span', 'lead-avail-key');
+        key.append(el('i', `lead-avail-swatch ${cls}`), text);
+        gridLegend.append(key);
+      });
+    view.render(rows, weekStart, weekIvs);
   }
 
   // ---------- Invite an applicant ----------
@@ -403,6 +487,12 @@
   loadInterviews();
   // New bookings and cancellations show up on their own (app.js checks every 20 seconds)
   window.M2L_APP.onActivity(loadInterviews);
+  // ... and on the grid, unless you're in the middle of changing it
+  window.M2L_APP.onActivity(async () => {
+    const before = JSON.stringify(weekIvs);
+    await loadBusy();
+    if (JSON.stringify(weekIvs) !== before && painting === null && !dirty.size) build();
+  });
 
   // ---------- Week arrows ----------
   const onAll = (sel, fn) => document.querySelectorAll(sel).forEach((n) => n.addEventListener('click', fn));

@@ -12,8 +12,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- Same ?v= as the leadership pages: raise it everywhere when any of these files change -->
-  <link rel="stylesheet" href="/css/styles.css?v=42">
-  <link rel="stylesheet" href="/css/leadership.css?v=42">
+  <link rel="stylesheet" href="/css/styles.css?v=43">
+  <link rel="stylesheet" href="/css/leadership.css?v=43">
 </head>
 <body class="lead-app lead-tutor-app">
   <!-- The tutor area (migrations 030, 031): one page for each tutor with their
@@ -86,6 +86,21 @@
         <p class="lead-panel-sub">Every session, Sunday to Saturday. Tap one to see the student.</p>
         <ol class="lead-prof-week" data-week></ol>
         <p class="lead-prof-loose" data-loose hidden></p>
+      </section>
+
+      <!-- Availability (032): hours a week, can take more, and the hours they're free -->
+      <section class="card lead-panel lead-prof-panel lead-avail-panel" aria-labelledby="avail-title" data-avail>
+        <div class="lead-prof-head">
+          <h2 class="lead-panel-title" id="avail-title">Your availability</h2>
+          <button type="button" class="lead-resume lead-prof-edit" data-avail-edit>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg>
+            Edit
+          </button>
+        </div>
+        <p class="lead-panel-sub" data-avail-sub></p>
+        <div data-avail-facts></div>
+        <div class="lead-avail-view" data-avail-view></div>
+        <div class="lead-avail-foot" data-avail-legend></div>
       </section>
 
       <div class="lead-prof-grid">
@@ -172,14 +187,6 @@
             <fieldset class="field lead-list-wide lead-list-pick">
               <legend>Grades you teach</legend>
               <div class="chips lead-list-chips" data-grades></div>
-            </fieldset>
-            <fieldset class="field lead-list-wide lead-list-pick">
-              <legend>Can you take more students?</legend>
-              <div class="chips lead-list-chips">
-                <label class="chip"><input type="radio" name="taking" value="yes"><span>Yes, I can take more</span></label>
-                <label class="chip"><input type="radio" name="taking" value="no"><span>No, I’m full</span></label>
-                <label class="chip"><input type="radio" name="taking" value="unset"><span>Not sure yet</span></label>
-              </div>
             </fieldset>
           </div>
         </div>
@@ -284,11 +291,12 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
-  <script src="/js/leadership/config.js?v=42"></script>
-  <script src="/js/leadership/auth.js?v=42"></script>
-  <script src="/js/leadership/app.js?v=42"></script>
-  <script src="/js/dropdown.js?v=42"></script>
-  <script src="/js/leadership/lists.js?v=42"></script>
-  <script src="/js/tutor.js?v=42"></script>
+  <script src="/js/leadership/config.js?v=43"></script>
+  <script src="/js/leadership/auth.js?v=43"></script>
+  <script src="/js/leadership/app.js?v=43"></script>
+  <script src="/js/dropdown.js?v=43"></script>
+  <script src="/js/leadership/lists.js?v=43"></script>
+  <script src="/js/leadership/availability.js?v=43"></script>
+  <script src="/js/tutor.js?v=43"></script>
 </body>
 </html>

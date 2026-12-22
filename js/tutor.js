@@ -242,7 +242,6 @@
       ['Address', t.address],
       ['Subjects', t.subjects],
       ['Grades', L.gradesText(t.grades)],
-      ['New students', t.taking_clients === true ? 'Can take more' : t.taking_clients === false ? 'Full right now' : 'Not set yet'],
     ]));
     $('[data-sheet-sub]').textContent = t.sheet_path
       ? 'The one-page PDF families get about you.'
@@ -313,7 +312,6 @@
     address: dForm.elements.address.value.trim(),
     subjects: dSubjects.get(),
     grades: dGrades.get(),
-    taking: dForm.elements.taking.value === 'unset' ? null : dForm.elements.taking.value,
   });
   const details = formSetup(detailsDialog, () => JSON.stringify([detailsValues(), dSubjects.typed()]), async (form) => {
     dSubjects.finish();
@@ -330,7 +328,6 @@
     dForm.elements.address.value = t.address || '';
     dSubjects.set(t.subjects);
     dGrades.set(t.grades);
-    dForm.elements.taking.value = t.taking_clients === true ? 'yes' : t.taking_clients === false ? 'no' : 'unset';
     details.open();
     dForm.elements.phone.focus();
   }
@@ -417,6 +414,20 @@
     rForm.elements.message.focus();
   }
 
+  // Your availability (032): hours a week, can take more, the hours you're free
+  const avail = window.M2L_AVAIL.setup({
+    root: $('[data-avail]'),
+    ask: confirmFirst,
+    you: true,
+    canEdit,
+    save: async (v) => {
+      const { error } = await client.rpc('tutor_save_availability', { p: v });
+      if (error) return saveProblem(error);
+      await afterSave();
+      return null;
+    },
+  });
+
   // ---------- The whole page ----------
   function render() {
     const { tutor: t, clients } = page.data;
@@ -439,6 +450,7 @@
     renderWeek(clients);
     renderClients(clients);
     renderSide(t);
+    avail.render(t, clients.filter((c) => !c.is_sub));
   }
   render();
 

@@ -93,7 +93,8 @@ alter table public.activity add constraint activity_kind_check check (kind in (
   'calendar_stopped', 'calendar_working',
   'tutor_details',        -- a tutor changed their own details (note = what changed)
   'tutor_client',         -- a tutor changed a student's details (about = the student, note = what changed)
-  'tutor_sheet_request'   -- a tutor asked for a change to their sheet (note = their message)
+  'tutor_sheet_request',  -- a tutor asked for a change to their sheet (note = their message)
+  'tutor_availability'    -- (032)
 ));
 -- applicant_name holds the tutor's short name for these
 alter table public.activity add column if not exists tutor_id  uuid references public.tutors (id) on delete cascade;
@@ -118,6 +119,7 @@ revoke all on function private.log_tutor_change(text, uuid, uuid, text, text) fr
 
 -- ---------------------------------------------------------
 -- The tutor page also says whether they can take more students
+-- (032 replaces this one with the hours too: run 032 again after this file)
 -- ---------------------------------------------------------
 create or replace function public.tutor_page(p_tutor uuid default null)
 returns jsonb
@@ -184,7 +186,7 @@ grant execute on function public.tutor_page(uuid) to authenticated;
 
 -- ---------------------------------------------------------
 -- Your details: phone, address, subjects, grades, can take more
--- p: { phone, address, subjects, grades, taking: 'yes' | 'no' | null }
+-- p: { phone, address, subjects, grades, taking: 'yes' | 'no' | null (optional) }
 -- ---------------------------------------------------------
 create or replace function public.tutor_save_details(p jsonb)
 returns void
@@ -215,11 +217,13 @@ begin
   if v_address is distinct from t.address then v_changed := array_append(v_changed, 'address'); end if;
   if v_subjects is distinct from t.subjects then v_changed := array_append(v_changed, 'subjects'); end if;
   if v_grades is distinct from t.grades then v_changed := array_append(v_changed, 'grades'); end if;
-  if v_taking is distinct from t.taking_clients then v_changed := array_append(v_changed, 'taking new students'); end if;
+  -- (left out = keep it: since 032 it's set in the availability box)
+  if p ? 'taking' and v_taking is distinct from t.taking_clients then v_changed := array_append(v_changed, 'taking new students'); end if;
   if cardinality(v_changed) = 0 then return; end if;
 
   update public.tutors
-  set phone = v_phone, address = v_address, subjects = v_subjects, grades = v_grades, taking_clients = v_taking
+  set phone = v_phone, address = v_address, subjects = v_subjects, grades = v_grades,
+      taking_clients = case when p ? 'taking' then v_taking else taking_clients end
   where id = v_id;
 
   perform private.log_tutor_change('tutor_details', v_id, null, null, array_to_string(v_changed, ', '));

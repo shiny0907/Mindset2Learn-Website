@@ -83,8 +83,9 @@
     let last = null;
     const label = (id) => (id === me ? 'You' : team.firstName(id));
 
-    function render(rows, weekStart) {
-      last = [rows, weekStart];
+    // interviews (optional): the week's booked ones, drawn dark with who's on them
+    function render(rows, weekStart, interviews = []) {
+      last = [rows, weekStart, interviews];
       const span = GRID_END - GRID_START;
       const pct = (min) => `${((Math.min(Math.max(min, GRID_START), GRID_END) - GRID_START) / span) * 100}%`;
       const todayDay = today();
@@ -98,6 +99,12 @@
         li.append(dot, label(id));
         legend.append(li);
       });
+
+      if (interviews.length) {
+        const li = el('li');
+        li.append(el('i', 'is-interview'), 'Interviews');
+        legend.append(li);
+      }
 
       timeline.replaceChildren();
       // Hour marks along the top
@@ -145,6 +152,25 @@
             bar.append(el('b', null, label(x.leader_id)), ` ${rangeLabel(s, e)}`);
             lane.el.append(bar);
           });
+        // Booked interviews: in a lane of their own, under the free times
+        const dayIvs = interviews.filter((x) => { const t = new Date(x.starts_at).getTime(); return t >= from && t < to; });
+        if (dayIvs.length) {
+          const lane = el('div', 'lead-tl-lane');
+          dayIvs.forEach((x) => {
+            const s = et(new Date(x.starts_at)).min;
+            const e = endMinOn(day, new Date(x.ends_at));
+            const people = [x.leader_id, x.note_taker_id].filter(Boolean).map(label);
+            const name = String(x.applicant_name || '').trim().split(' ')[0] || 'Applicant';
+            const bar = el('span', `lead-tl-bar is-interview${new Date(x.ends_at).getTime() <= now ? ' is-past' : ''}`);
+            bar.style.left = pct(s);
+            bar.style.width = `calc(${pct(e)} - ${pct(s)})`;
+            bar.dataset.tip = `Interview: ${x.applicant_name}\n${people.join(' & ')}\n${dowFmt.format(noon(day))}, ${rangeLabel(s, e)}`;
+            bar.dataset.name = name; // too narrow: just the applicant's name, then its first letter
+            bar.append(el('b', null, name), ` · ${people.join(' & ')}`);
+            lane.append(bar);
+          });
+          lanes.push({ el: lane });
+        }
         lanes.forEach((l) => track.append(l.el));
         li.append(track);
         list.append(li);

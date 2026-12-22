@@ -28,6 +28,7 @@ window.M2L_NOTES = (() => {
     // Tutors' changes from their own page (migration 031)
     tutor_details: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h1"/><path d="M14 21h3l5-5-3-3-5 5z"/>',
     tutor_client: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/>',
+    tutor_availability: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M12 14v3l2 1"/>',
     tutor_sheet_request: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
   };
 
@@ -188,6 +189,11 @@ window.M2L_NOTES = (() => {
           // "Hannah updated Jane's details"
           p.append(b(a.actor_id === me ? 'You' : a.applicant_name || 'A tutor'), ' updated ', b(a.about || 'a student'), '’s details');
           break;
+        case 'tutor_availability':
+          // "Hannah updated their availability" (032)
+          if (a.actor_id === me) p.append(b('You'), ' updated your availability');
+          else p.append(b(a.applicant_name || 'A tutor'), ' updated their availability');
+          break;
         case 'tutor_sheet_request':
           // "Hannah asked for a change to their Meet your tutor sheet"
           if (a.actor_id === me) p.append(b('You'), ' asked for a change to your Meet your tutor sheet');
@@ -205,7 +211,7 @@ window.M2L_NOTES = (() => {
       if (a.kind === 'calendar_stopped' && a.interviewer_id === me) return '/leadership/account';
       if (a.kind === 'inquiry_received') return a.inquiry_id ? `/leadership/inquiries?open=${a.inquiry_id}` : '';
       if (a.kind === 'tutor_client') return a.client_id ? `/leadership/clients?open=${a.client_id}` : '';
-      if (a.kind === 'tutor_details' || a.kind === 'tutor_sheet_request') return a.tutor_id ? `/leadership/tutor?id=${a.tutor_id}` : '';
+      if (a.kind === 'tutor_details' || a.kind === 'tutor_availability' || a.kind === 'tutor_sheet_request') return a.tutor_id ? `/leadership/tutor?id=${a.tutor_id}` : '';
       const appId = a.application_id || inviteApp.get(a.invite_id);
       if (appId && apps.has(appId)) return `/leadership/applications?open=${appId}`;
       return a.invite_id || a.interview_id ? '/leadership/appointments' : '';
@@ -228,7 +234,7 @@ window.M2L_NOTES = (() => {
           : 'They can’t be the interviewer until it’s fixed. They were emailed how to fix it.'));
       }
       // What the tutor changed, or what they asked for (in their words)
-      if ((a.kind === 'tutor_details' || a.kind === 'tutor_client') && a.note) {
+      if ((a.kind === 'tutor_details' || a.kind === 'tutor_client' || a.kind === 'tutor_availability') && a.note) {
         body.append(el('p', 'lead-note-detail', `Changed: ${a.note}`));
       }
       if (a.kind === 'tutor_sheet_request' && a.note) {
