@@ -1,6 +1,6 @@
 // Appointments: each leader paints the times they're free on a week grid
 // (30-minute boxes, click or drag), and sees everyone's times for that week.
-// Times you're busy show dark on your grid and can't be painted: your
+// Times you're busy show on your grid (interviews dark, tutoring yellow) and can't be painted: your
 // booked interviews (as interviewer or note taker), and, if you tutor too,
 // your sessions, with the 30 minutes of driving around in-person ones in
 // gray (032). Everyone's times shows the week's interviews too. Applicants
@@ -166,7 +166,7 @@
         const others = [...new Set(rows.filter((x) => x.leader_id !== me && covers(x, start)).map((x) => x.leader_id))];
         if (busy) {
           kinds.add(busy.kind);
-          cell.classList.add(`is-${busy.kind === 'drive' ? 'drive' : 'busy'}`);
+          cell.classList.add(...(busy.kind === 'drive' ? ['is-drive'] : busy.kind === 'tutoring' ? ['is-busy', 'is-tutoring'] : ['is-busy']));
           // The block's first box says what it is
           if (busy.label && lastLabel.get(day) !== busy.id) face.append(el('b', 'lead-avail-busy', busy.label));
         } else {
@@ -339,8 +339,8 @@
       key.append(chip, `${firstName(id)} is free`);
       gridLegend.append(key);
     });
-    // What the dark and gray boxes are (only when this week has them)
-    [['interview', 'is-busy', 'Your interviews'], ['tutoring', 'is-busy', 'Your tutoring'], ['drive', 'is-drive', 'Driving time']]
+    // What the dark, yellow and gray boxes are (only when this week has them)
+    [['interview', 'is-busy', 'Your interviews'], ['tutoring', 'is-tutoring', 'Your tutoring'], ['drive', 'is-drive', 'Driving time']]
       .filter(([kind]) => busyKinds.has(kind))
       .forEach(([, cls, text]) => {
         const key = el('span', 'lead-avail-key');

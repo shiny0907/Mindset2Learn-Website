@@ -1983,7 +1983,7 @@ a.lead-app-name { text-decoration: none; transition: color var(--dur); }
 .lead-hour.is-free > span { border-color: var(--orange); background: var(--orange); }
 .lead-hours .lead-hour.is-tutoring > span,
 .lead-hours .avail-cell.is-tutoring input + span,
-.lead-hours .avail-cell.is-tutoring:hover input + span { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.lead-hours .avail-cell.is-tutoring:hover input + span { border-color: var(--yellow); background: var(--yellow); color: var(--ink); }
 .field .lead-hours .avail-cell.is-tutoring { cursor: default; }
 .lead-hours .lead-hour.is-drive > span,
 .lead-hours .avail-cell.is-drive input + span { border-color: var(--bg-gray-dark); background: var(--bg-gray-dark); }
@@ -1993,7 +1993,7 @@ a.lead-app-name { text-decoration: none; transition: color var(--dur); }
 @media (hover: hover) and (pointer: fine) {
   .lead-hours .avail-cell.is-drive:hover input:not(:checked) + span { background: var(--yellow-soft); }
 }
-/* part of the hour taken: each half hour its own stripe (dark = tutoring, gray = driving) */
+/* part of the hour taken: each half hour its own stripe (yellow = tutoring, gray = driving) */
 .lead-hours .is-split > span { position: relative; }
 .lead-half {
   position: absolute;
@@ -2008,26 +2008,29 @@ a.lead-app-name { text-decoration: none; transition: color var(--dur); }
 }
 .lead-half.is-top { top: 0; }
 .lead-half.is-bottom { bottom: 0; }
-.lead-half.is-tutoring { background: var(--ink); color: var(--bg); }
+.lead-half.is-tutoring { background: var(--yellow); color: var(--ink); }
 .lead-half.is-drive { background: var(--bg-gray-dark); }
 .field .lead-hours .avail-cell.is-part-tutoring { cursor: default; }
 @media (hover: hover) and (pointer: fine) {
   .lead-hours .avail-cell.is-part-tutoring:hover input + span { background: var(--card); }
 }
 .lead-avail-swatch.is-free { background: var(--orange); }
-.lead-avail-swatch.is-tutoring,
 .lead-avail-swatch.is-busy { background: var(--ink); }
+.lead-avail-swatch.is-tutoring { background: var(--yellow); }
 .lead-avail-swatch.is-drive { background: var(--bg-gray-dark); }
 .lead-avail-dialog .avail-tip { margin: 0.35rem 0 0.75rem; }
 .lead-avail-dialog .lead-avail-foot { margin-top: 0.75rem; }
 
-/* Interviews page: your interviews and tutoring are dark and can't be painted; driving time gray */
+/* Interviews page: your interviews (dark) and tutoring (yellow) can't be painted; driving time gray */
 .lead-avail-grid .lead-avail-cell.is-busy { cursor: default; }
 .lead-avail-grid .lead-avail-cell.is-busy input + span,
 .lead-avail-grid .lead-avail-cell.is-busy:hover input + span { justify-content: flex-start; border-color: var(--ink); background: var(--ink); }
 .lead-avail-grid .lead-avail-cell.is-drive input:not(:checked) + span,
 .lead-avail-grid .lead-avail-cell.is-drive:hover input:disabled:not(:checked) + span { border-color: var(--bg-gray-dark); background: var(--bg-gray-dark); }
 .lead-avail-busy { overflow: hidden; color: var(--bg); font-size: 0.5625rem; font-weight: 600; white-space: nowrap; }
+.lead-avail-grid .lead-avail-cell.is-busy.is-tutoring input + span,
+.lead-avail-grid .lead-avail-cell.is-busy.is-tutoring:hover input + span { border-color: var(--yellow); background: var(--yellow); }
+.lead-avail-cell.is-tutoring .lead-avail-busy { color: var(--ink); }
 .lead-tl-bar.is-interview { background: var(--ink); color: var(--bg); }
 .lead-tl-legend i.is-interview { background: var(--ink); }
 

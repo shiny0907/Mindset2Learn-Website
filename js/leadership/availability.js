@@ -1,7 +1,7 @@
 // A tutor's availability (migration 032), shared by the tutor page (/tutor/)
 // and the tutor profile: the most hours a week they can tutor, whether they
 // can take more students, and a week grid of the hours they're free (the
-// Apply page's grid). Their own sessions show dark, with the driving time
+// Apply page's grid). Their own sessions show yellow, with the driving time
 // around in-person ones in gray. Edit opens a popup with the same grid to
 // click or drag.
 //
@@ -44,7 +44,7 @@ window.M2L_AVAIL = (() => {
             </fieldset>
             <fieldset class="field lead-list-wide">
               <legend>When ${you ? 'you’re' : 'they’re'} free to tutor</legend>
-              <p class="avail-tip">Click or drag the hours. Dark boxes are ${you ? 'your' : 'their'} sessions; gray is driving time around in-person ones.</p>
+              <p class="avail-tip">Click or drag the hours. Yellow boxes are ${you ? 'your' : 'their'} sessions; gray is driving time around in-person ones.</p>
               <div data-grid></div>
               <div class="avail-foot">
                 <span class="avail-count" data-count></span>
@@ -160,7 +160,7 @@ window.M2L_AVAIL = (() => {
       q('[data-avail-facts]').replaceChildren(dl);
       const has = (t.free_hours || []).length > 0;
       q('[data-avail-sub]').textContent = has
-        ? `The hours ${you ? 'you’re' : 'they’re'} free to tutor. Dark boxes are ${you ? 'your' : 'their'} sessions.`
+        ? `The hours ${you ? 'you’re' : 'they’re'} free to tutor. Yellow boxes are ${you ? 'your' : 'their'} sessions.`
         : `${you ? 'You haven’t' : 'They haven’t'} picked the hours ${you ? 'you’re' : 'they’re'} free yet.${you && canEdit ? ' Click Edit to add them.' : ''}`;
       const busyMap = L.busyHours(clients);
       L.hourGrid(q('[data-avail-view]'), { free: t.free_hours || [], busy: busyMap });
