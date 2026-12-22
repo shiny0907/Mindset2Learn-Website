@@ -1901,3 +1901,50 @@ a.lead-app-name { text-decoration: none; transition: color var(--dur); }
 .lead-prof-client-facts { color: var(--muted); font-size: 0.8125rem; line-height: 1.4; }
 .lead-prof-subs-title { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .lead-prof-subs-title + .lead-prof-clients { margin-top: 0.6rem; }
+
+/* ---------- Tutor area (/tutor/, migration 030): no sidebar, a slim top bar ---------- */
+.lead-tutor-app { --side-w: 0px; }
+.lead-tutor-app .lead-main { max-width: 76rem; margin-inline: auto; }
+.lead-tutor-bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem clamp(1rem, 3vw, 2.5rem);
+  padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.lead-tutor-logo { gap: 0.4rem; }
+.lead-tutor-logo .logo-mark { height: 1.9rem; }
+.lead-tutor-logo .logo-word { height: 0.9rem; }
+/* Tutor view: a leader seeing a tutor's page */
+.lead-tutor-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.5rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--peach-line);
+  border-radius: var(--radius-sm);
+  background: var(--peach);
+  font-size: 0.9375rem;
+}
+.lead-tutor-banner .lead-resume { text-decoration: none; }
+/* Your students: one block each, the parents right there */
+.lead-tutor-students { display: grid; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.lead-tutor-student { padding: 1rem 0; border-bottom: 1px solid var(--line); scroll-margin-top: 5rem; }
+.lead-tutor-student:last-child { border-bottom: 0; padding-bottom: 0; }
+.lead-tutor-student:target .lead-tutor-student-name { color: var(--orange); }
+.lead-tutor-student-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; }
+.lead-tutor-student-name { font-size: 1.0625rem; font-weight: 600; transition: color var(--dur); }
+.lead-tutor-tag { padding: 0.1rem 0.55rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 0.75rem; font-weight: 600; }
+.lead-tutor-parent { display: grid; justify-items: start; gap: 0.1rem; }
+.lead-tutor-none { margin-top: 1rem; }
+.lead-tutor-fix { margin-top: 1rem; font-size: 0.875rem; }
+.lead-tutor-app [data-password-panel] .lead-form { margin-top: 1rem; }

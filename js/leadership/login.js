@@ -1,8 +1,10 @@
-// Leadership sign-in page: sign in, or ask for a password-reset email.
+// Sign-in page for leaders and tutors: sign in, or ask for a password-reset
+// email. Leaders go to the leadership area, tutors to their page (/tutor/,
+// migration 030). /leadership/login?to=tutor says "Tutors" at the top.
 (async () => {
   'use strict';
 
-  const { client, configured, PATHS, explain, getSession, getLeader, setStatus, setBusy, showNotConfigured } = window.M2L;
+  const { client, configured, PATHS, explain, getSession, getLeader, getTutorId, setStatus, setBusy, showNotConfigured } = window.M2L;
 
   const views = document.querySelectorAll('[data-view]');
   const show = (name) => {
@@ -27,11 +29,22 @@
     return;
   }
 
-  // Already signed in as a leader? Go straight in.
+  const forTutors = new URLSearchParams(location.search).get('to') === 'tutor';
+  if (forTutors) document.querySelectorAll('[data-who]').forEach((e) => { e.textContent = 'Tutors'; });
+
+  // Where this account goes: leaders to the leadership area, tutors to their page
+  async function destination(session) {
+    if (await getLeader(session)) return PATHS.home;
+    if (await getTutorId(session)) return PATHS.tutor;
+    return null;
+  }
+
+  // Already signed in? Go straight in.
   try {
     const session = await getSession();
-    if (session && await getLeader(session)) {
-      location.replace(PATHS.home);
+    const to = session && await destination(session);
+    if (to) {
+      location.replace(to);
       return;
     }
   } catch { /* stay on the sign-in page */ }
@@ -53,14 +66,14 @@
     try {
       const { data, error } = await client.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      const leader = await getLeader(data.session);
-      if (!leader) {
+      const to = await destination(data.session);
+      if (!to) {
         await client.auth.signOut();
-        setStatus(signinStatus, 'This account doesn’t have leadership access.', 'error');
+        setStatus(signinStatus, 'This account doesn’t have access yet. Please contact Mindset2Learn.', 'error');
         return;
       }
       leaving = true; // keep "Signing in…" on the button while the next page loads
-      location.replace(PATHS.home);
+      location.replace(to);
     } catch (err) {
       setStatus(signinStatus, explain(err), 'error');
     } finally {
@@ -84,7 +97,7 @@
       });
       if (error) throw error;
       // Same message either way, so this form can't be used to test which emails have accounts
-      setStatus(forgotStatus, 'If that email has a leadership account, a reset link is on its way. Check your inbox (and spam).');
+      setStatus(forgotStatus, 'If that email has an account, a reset link is on its way. Check your inbox (and spam).');
       forgotForm.reset();
     } catch (err) {
       setStatus(forgotStatus, explain(err), 'error');

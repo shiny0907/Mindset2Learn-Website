@@ -84,6 +84,7 @@
     back: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
     phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
     download: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>',
     upload: '<path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/>',
@@ -338,6 +339,8 @@
 
     const actions = $('[data-actions]');
     const buttons = [pill('Edit details', 'edit', `/leadership/tutors?edit=${t.id}&from=profile`)];
+    // What this tutor sees when they sign in (/tutor/, migration 030)
+    buttons.push(pill('Tutor view', 'eye', `/tutor/?as=${t.id}`));
     if (t.phone) buttons.push(pill('Call', 'phone', `tel:${t.phone.replace(/\D/g, '')}`));
     if (t.email) buttons.push(pill('Email', 'mail', `mailto:${t.email}`));
     if (t.status === 'current') buttons.push(pill('Move to Past tutors', 'move', () => askMove(t)));

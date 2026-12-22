@@ -26,6 +26,7 @@
 
   const PATHS = {
     home: '/leadership/',
+    tutor: '/tutor/', // the tutor area (migration 030)
     login: page('/leadership/login'),
     setPassword: page('/leadership/set-password'),
   };
@@ -79,6 +80,15 @@
     return data;
   }
 
+  // The signed-in person's tutor id (a current tutor with this account's
+  // email, migration 030), or null
+  async function getTutorId(session) {
+    if (!client || !session) return null;
+    const { data, error } = await client.rpc('my_tutor_id');
+    if (error) return null;
+    return data || null;
+  }
+
   async function signOut() {
     if (client) await client.auth.signOut();
     location.replace(PATHS.login);
@@ -116,6 +126,6 @@
 
   window.M2L = {
     client, configured, PATHS, MIN_PASSWORD, initialHash,
-    explain, getSession, getLeader, signOut, showNotConfigured, setStatus, setBusy,
+    explain, getSession, getLeader, getTutorId, signOut, showNotConfigured, setStatus, setBusy,
   };
 })();

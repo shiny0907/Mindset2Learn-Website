@@ -40,6 +40,7 @@ The pages themselves are public files, so they never contain secrets.
 | `migrations/027_sheet_off.sql` | The Google Sheet is switched off: its two scripts can still call in but change nothing; the Dashboard counts come from the Clients list every hour. Safe to run again |
 | `migrations/028_hired_tutors.sql` | Marking an application Hired adds that person to Tutors (or links and moves back to Current the tutor with the same email); "Can take more clients" can be not set yet. Safe to run again |
 | `migrations/029_tutor_sheets.sql` | Each tutor's "Meet your tutor" PDF: the private `tutor-sheets` bucket (PDF only, 10 MB, leaders only) and `tutors.sheet_path`. Safe to run again |
+| `migrations/030_tutor_area.sql` | The tutor area: `my_tutor_id()` (the current tutor with the signed-in email), `tutor_page()` (a tutor's own page; leaders can pass any tutor's id for Tutor view), and tutors can open their own sheet. Safe to run again |
 | `apps-script/tutor-sync.gs` | Old: Sheet → Supabase tutor sync. Turned off by 027 (the Tutors page is the list now) |
 | `apps-script/headcount.gs` | Old: the Sheet's daily count. Turned off by 027 (counted from the Clients list now) |
 | `apps-script/interview-emails.gs` | Sends interview invites and booking confirmations from the company Gmail (its own Apps Script project, deployed as a Web app) |

@@ -3,7 +3,7 @@
 (async () => {
   'use strict';
 
-  const { client, configured, PATHS, MIN_PASSWORD, initialHash, explain, getSession, getLeader, setStatus, setBusy, showNotConfigured } = window.M2L;
+  const { client, configured, PATHS, MIN_PASSWORD, initialHash, explain, getSession, getLeader, getTutorId, setStatus, setBusy, showNotConfigured } = window.M2L;
 
   const views = document.querySelectorAll('[data-view]');
   const show = (name) => views.forEach((v) => { v.hidden = v.dataset.view !== name; });
@@ -70,6 +70,12 @@
       if (error) throw error;
 
       const leader = await getLeader(session);
+      // Tutors (migration 030) go to their own page
+      if (!leader && await getTutorId(session)) {
+        setBusy(submit, 'Password saved ✓');
+        setTimeout(() => location.replace(PATHS.tutor), 800);
+        return;
+      }
       if (!leader) {
         await client.auth.signOut();
         setBusy(submit, null);

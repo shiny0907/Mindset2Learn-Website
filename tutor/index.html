@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My tutoring | Mindset2Learn</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFFEF9">
+  <link rel="icon" href="/assets/images/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" href="/assets/images/favicon-192.png" sizes="192x192">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Same ?v= as the leadership pages: raise it everywhere when any of these files change -->
+  <link rel="stylesheet" href="/css/styles.css?v=41">
+  <link rel="stylesheet" href="/css/leadership.css?v=41">
+</head>
+<body class="lead-app lead-tutor-app">
+  <!-- The tutor area (migration 030): one page for each tutor with their week,
+       their clients and how to reach the families, and their own details.
+       Leaders open any tutor's page from the profile ("Tutor view", ?as=ID). -->
+  <header class="lead-tutor-bar">
+    <a class="logo lead-tutor-logo" href="/" aria-label="Mindset2Learn home">
+      <img class="logo-mark" src="/assets/images/logo-icon.png" alt="" width="200" height="255">
+      <img class="logo-word" src="/assets/images/logo-wordmark.png" alt="" width="1376" height="155">
+    </a>
+    <button type="button" class="lead-resume" data-signout hidden>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+      Sign out
+    </button>
+  </header>
+
+  <p class="lead-loading" data-loading role="status"><span class="lead-spinner" aria-hidden="true"></span><span class="sr-only">Loading…</span></p>
+
+  <main class="lead-main" data-app hidden>
+    <!-- Tutor view: a leader seeing exactly what this tutor sees -->
+    <div class="lead-tutor-banner" data-as-banner hidden>
+      <p><strong>Tutor view.</strong> <span data-as-text></span></p>
+      <a class="lead-resume" data-as-back href="/leadership/tutors">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        Back to their profile
+      </a>
+    </div>
+
+    <header class="lead-page-head">
+      <p class="eyebrow">My tutoring</p>
+      <h1 class="page-title" data-hello>Hi!</h1>
+      <p class="section-sub">Your week and your students at Mindset2Learn.</p>
+    </header>
+
+    <div data-page>
+      <ul class="lead-stats" aria-label="Your numbers">
+        <li class="lead-stat">
+          <span class="lead-stat-label">Students</span>
+          <span class="lead-stat-value" data-stat="clients"><i class="lead-skel lead-skel--num"></i></span>
+          <span class="lead-stat-sub">You’re their tutor</span>
+        </li>
+        <li class="lead-stat">
+          <span class="lead-stat-label">Sub for</span>
+          <span class="lead-stat-value" data-stat="subs"><i class="lead-skel lead-skel--num"></i></span>
+          <span class="lead-stat-sub">Students you cover</span>
+        </li>
+        <li class="lead-stat">
+          <span class="lead-stat-label">Sessions a week</span>
+          <span class="lead-stat-value" data-stat="sessions"><i class="lead-skel lead-skel--num"></i></span>
+          <span class="lead-stat-sub">With your students</span>
+        </li>
+        <li class="lead-stat">
+          <span class="lead-stat-label">Hours a week</span>
+          <span class="lead-stat-value" data-stat="hours"><i class="lead-skel lead-skel--num"></i></span>
+          <span class="lead-stat-sub" data-hours-sub>Sessions with set times</span>
+        </li>
+      </ul>
+
+      <section class="card lead-panel lead-prof-panel" aria-labelledby="week-title">
+        <h2 class="lead-panel-title" id="week-title">Your week</h2>
+        <p class="lead-panel-sub">Every session, Sunday to Saturday. Tap one to see the student.</p>
+        <ol class="lead-prof-week" data-week></ol>
+        <p class="lead-prof-loose" data-loose hidden></p>
+      </section>
+
+      <div class="lead-prof-grid">
+        <section class="card lead-panel lead-prof-panel" aria-labelledby="students-title">
+          <h2 class="lead-panel-title" id="students-title">Your students</h2>
+          <div data-clients></div>
+        </section>
+
+        <div class="lead-prof-side">
+          <section class="card lead-panel lead-prof-panel" aria-labelledby="details-title">
+            <h2 class="lead-panel-title" id="details-title">Your details</h2>
+            <div data-details></div>
+            <p class="lead-panel-sub lead-tutor-fix">Something wrong or out of date? Let the office know and we’ll fix it.</p>
+          </section>
+          <section class="card lead-panel lead-prof-panel" aria-labelledby="sheet-title" data-sheet-panel hidden>
+            <h2 class="lead-panel-title" id="sheet-title">Your Meet your tutor sheet</h2>
+            <p class="lead-panel-sub">The one-page PDF families get about you.</p>
+            <div class="lead-prof-sheet" data-sheet></div>
+            <p class="lead-dialog-error" role="alert" data-sheet-error></p>
+          </section>
+          <!-- Only on your own page (not in Tutor view) -->
+          <section class="card lead-panel lead-prof-panel" aria-labelledby="password-title" data-password-panel hidden>
+            <h2 class="lead-panel-title" id="password-title">Change your password</h2>
+            <p class="lead-panel-sub">Got a temporary password? Change it here to one only you know.</p>
+            <form class="lead-form" data-change-password novalidate>
+              <input type="email" name="username" autocomplete="username" hidden data-username>
+              <div class="field">
+                <label for="current">Current password</label>
+                <input id="current" name="current" type="password" autocomplete="current-password" required>
+              </div>
+              <div class="field">
+                <label for="password">New password</label>
+                <input id="password" name="password" type="password" autocomplete="new-password" minlength="6" required>
+              </div>
+              <div class="field">
+                <label for="confirm">New password again</label>
+                <input id="confirm" name="confirm" type="password" autocomplete="new-password" minlength="6" required>
+              </div>
+              <button class="btn btn-primary" type="submit">Change password</button>
+              <p class="form-status lead-status" data-status role="status" aria-live="polite"></p>
+            </form>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <p class="lead-no-match" data-error hidden></p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+  <script src="/js/leadership/config.js?v=41"></script>
+  <script src="/js/leadership/auth.js?v=41"></script>
+  <script src="/js/leadership/app.js?v=41"></script>
+  <script src="/js/leadership/lists.js?v=41"></script>
+  <script src="/js/tutor.js?v=41"></script>
+</body>
+</html>
