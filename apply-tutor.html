@@ -218,12 +218,17 @@
                 <button class="avail-clear" type="button" data-avail-clear>Clear</button>
               </div>
             </fieldset>
+            <fieldset class="field">
+              <legend>How many hours a week are you willing to work? <span class="legend-note">(fewest to most)</span><span class="req" aria-hidden="true">*</span></legend>
+              <div class="grade-range">
+                <input id="hours-min" name="hours_min" type="number" inputmode="numeric" min="1" max="40" step="1" placeholder="Min" aria-label="Fewest hours a week" data-hours required>
+                <span>to</span>
+                <input id="hours-max" name="hours_max" type="number" inputmode="numeric" min="1" max="40" step="1" placeholder="Max" aria-label="Most hours a week" data-hours required>
+                <span>hours</span>
+              </div>
+            </fieldset>
             <div class="field">
-              <label for="hours">How many hours a week do you want?<span class="req" aria-hidden="true">*</span></label>
-              <input id="hours" name="hours_per_week" type="number" inputmode="numeric" min="1" max="40" step="1" placeholder="Type Here" required>
-            </div>
-            <div class="field">
-              <label for="drive">How many minutes are you willing to drive to a student? <span class="legend-note">(0 if you don’t drive)</span><span class="req" aria-hidden="true">*</span></label>
+              <label for="drive">What’s your maximum travel time to a student, in minutes? <span class="legend-note">(0 if you can only tutor online)</span><span class="req" aria-hidden="true">*</span></label>
               <input id="drive" name="drive_time" type="number" inputmode="numeric" min="0" max="120" step="1" placeholder="Type Here" required>
             </div>
             <div class="field">

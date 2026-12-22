@@ -1325,6 +1325,10 @@
     if (low && high && !high.disabled && low.value && high.value && Number(low.value) > Number(high.value)) {
       return [high, 'The lowest grade can’t be above the highest.'];
     }
+    const [fewest, most] = field.querySelectorAll('[data-hours]');
+    if (fewest && most && fewest.value && most.value && Number(fewest.value) > Number(most.value)) {
+      return [most, 'The fewest hours can’t be more than the most.'];
+    }
     return null;
   }
 
@@ -1469,7 +1473,7 @@
         math_grades: answers.math_grades || '',
         reading_grades: answers.reading_grades || '',
         availability: data.getAll('availability'),
-        hours_per_week: data.get('hours_per_week'),
+        hours_per_week: hoursRange(data), // "5–10", or "10" when both are the same
         drive_time: data.get('drive_time'),
         heard_from: heardFrom(data),
         resume_path: path,
@@ -1481,6 +1485,13 @@
     // Ask the company email script to send the "Thanks for applying" email
     // now instead of at its next 5-minute check (it sends nothing extra)
     pingEmails();
+  }
+
+  // Hours a week as one answer: "5–10" (fewest to most), or "10"
+  function hoursRange(data) {
+    const fewest = String(data.get('hours_min') || '').trim();
+    const most = String(data.get('hours_max') || '').trim();
+    return fewest === most ? most : `${fewest}–${most}`;
   }
 
   // "Other" plus what they typed in the box under it: "Other: Flyer at the library"

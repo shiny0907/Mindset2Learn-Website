@@ -150,7 +150,7 @@
   const grades = (text) => String(text || '').replace(/ to /, '–');
   const hours = (n) => (n ? `${n} hr${n === '1' ? '' : 's'}` : '—');
   // Minutes from the Apply page; old Google Form answers ("0–10 miles") show as written
-  const drive = (n) => (n === '0' ? 'Doesn’t drive' : /^\d+$/.test(n || '') ? `${n} min` : n || '—');
+  const drive = (n) => (n === '0' ? 'Online only' : /^\d+$/.test(n || '') ? `${n} min` : n || '—');
   const pct = (n, total) => (total ? Math.round((n / total) * 100) : 0);
   const name = (a) => `${a.first_name} ${a.last_name}`.trim();
 
@@ -368,7 +368,7 @@
       cell('Applied', when),
       cell('Grades', subjects),
       cell('Hours/week', hours(app.hours_per_week)),
-      cell('Drive', drive(app.drive_time)),
+      cell('Travel', drive(app.drive_time)),
       cell('Resume', resumeLink(app)),
       cell('Status', statusSelect(app)),
       cell('Actions', rowActions(app)),
@@ -616,7 +616,7 @@
           ['Math grades', app.math_grades ? grades(app.math_grades) : null],
           ['Reading/writing', app.reading_grades ? grades(app.reading_grades) : null],
           ['Hours a week', hours(app.hours_per_week)],
-          ['Will drive', drive(app.drive_time)],
+          ['Max travel time', drive(app.drive_time)],
         ])),
       week,
       notesBox(app),

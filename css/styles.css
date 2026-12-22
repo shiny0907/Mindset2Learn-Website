@@ -1606,6 +1606,7 @@ fieldset.field legend { margin-bottom: 0.6rem; padding: 0; font-size: 0.875rem; 
 
 /* Grade range: lowest and highest dropdowns */
 .grade-range { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem; }
+.grade-range input { width: 5rem; }
 .field select {
   width: 6rem;
   padding: 0.45rem 1.3rem 0.45rem 0;
