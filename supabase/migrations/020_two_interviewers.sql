@@ -6,6 +6,8 @@
 --
 -- Migration 025 replaces interview_times() and calendar_todo() below (only
 -- working calendars). If you re-run this file, re-run 024 and 025 after it.
+-- Migration 033 replaces free_leaders() below (skips times a leader is
+-- tutoring); re-run 033 after 025.
 --
 -- What applicants see on /interview:
 --   • Only start times when at least 2 leaders are free for the whole

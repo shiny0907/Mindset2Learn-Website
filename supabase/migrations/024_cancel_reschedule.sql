@@ -6,7 +6,7 @@
 --
 -- Migration 025 replaces pick_leaders(), interview_people() and
 -- change_interview_people() below (only working calendars). If you re-run
--- this file, re-run 025 after it.
+-- this file, re-run 025 after it, then 033.
 --
 -- Leaders (any leader, on any upcoming interview; Interviews page and the
 -- Applications row):
@@ -438,7 +438,9 @@ grant execute on function public.invite_for_email(text) to authenticated;
 -- busy      = already in another interview then (can't be picked)
 -- Test accounts are left out.
 -- ---------------------------------------------------------
-create or replace function public.interview_people(p_id uuid)
+-- (033 adds a column to it: drop first so re-running this file still works)
+drop function if exists public.interview_people(uuid);
+create function public.interview_people(p_id uuid)
 returns table (user_id uuid, full_name text, connected boolean, free boolean, busy boolean)
 language plpgsql
 stable

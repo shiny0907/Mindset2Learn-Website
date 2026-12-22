@@ -22,6 +22,9 @@
 -- Replaces from 013: create_my_calendar_key; from 020: calendar_todo,
 -- interview_times; from 024: pick_leaders, interview_people,
 -- change_interview_people. If you re-run 013, 020 or 024, re-run this after.
+-- Migration 033 replaces interview_times(), interview_people() and
+-- change_interview_people() below (skips times a leader is tutoring): if
+-- you re-run this file, re-run 033 after it.
 -- =========================================================
 
 alter table private.calendar_keys add column if not exists last_seen_at timestamptz; -- last check-in
@@ -260,7 +263,9 @@ $$;
 -- ---------------------------------------------------------
 -- The "Change who" popup (024): "connected" now means working
 -- ---------------------------------------------------------
-create or replace function public.interview_people(p_id uuid)
+-- (033 adds a column to it: drop first so re-running this file still works)
+drop function if exists public.interview_people(uuid);
+create function public.interview_people(p_id uuid)
 returns table (user_id uuid, full_name text, connected boolean, free boolean, busy boolean)
 language plpgsql
 stable

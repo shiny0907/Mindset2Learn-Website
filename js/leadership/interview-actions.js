@@ -212,10 +212,13 @@ window.M2L_IVACT = (() => {
       people.forEach((p) => {
         const mineNow = p.user_id === iv.leader_id || p.user_id === iv.note_taker_id;
         const busyThen = p.busy && !mineNow;
-        const why = busyThen ? 'In another interview' : !p.connected ? 'Calendar not working' : !p.free ? 'Not marked free' : '';
-        hostGroup.append(chip('iv-host', p.user_id, firstOf(p.full_name), why, busyThen || !p.connected));
-        const notesWhy = p.user_id === host ? 'Interviewer' : busyThen ? 'In another interview' : !p.free ? 'Not marked free' : '';
-        notesGroup.append(chip('iv-notes', p.user_id, firstOf(p.full_name), notesWhy, busyThen || p.user_id === host));
+        // Tutoring (or driving to or from it) then: can't be picked, unless already on it
+        const tutoringThen = p.tutoring && !mineNow;
+        const taken = busyThen ? 'In another interview' : tutoringThen ? 'Tutoring then' : '';
+        const why = taken || (!p.connected ? 'Calendar not working' : !p.free ? 'Not marked free' : '');
+        hostGroup.append(chip('iv-host', p.user_id, firstOf(p.full_name), why, !!taken || !p.connected));
+        const notesWhy = p.user_id === host ? 'Interviewer' : taken || (!p.free ? 'Not marked free' : '');
+        notesGroup.append(chip('iv-notes', p.user_id, firstOf(p.full_name), notesWhy, !!taken || p.user_id === host));
       });
       notesGroup.append(chip('iv-notes', '', 'Nobody', '', false));
       const h = hostGroup.querySelector(`input[value="${host}"]`);
