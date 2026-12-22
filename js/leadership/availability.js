@@ -32,7 +32,7 @@ window.M2L_AVAIL = (() => {
           <div class="lead-list-fields">
             <div class="field">
               <label for="avail-max">Most hours a week ${you ? 'you' : 'they'} can tutor</label>
-              <input id="avail-max" name="max_hours" type="number" inputmode="numeric" min="1" max="60" step="1" placeholder="10">
+              <input id="avail-max" name="max_hours" type="number" inputmode="numeric" min="0" max="60" step="1" placeholder="10">
             </div>
             <fieldset class="field lead-list-wide lead-list-pick">
               <legend>${you ? 'Can you' : 'Can they'} take more students?</legend>
@@ -99,9 +99,9 @@ window.M2L_AVAIL = (() => {
       if (busy) return;
       const v = values();
       const maxBox = form.elements.max_hours;
-      if (v.max_hours != null && !(Number.isInteger(v.max_hours) && v.max_hours >= 1 && v.max_hours <= 60)) {
+      if (v.max_hours != null && !(Number.isInteger(v.max_hours) && v.max_hours >= 0 && v.max_hours <= 60)) {
         maxBox.closest('.field').classList.add('has-error');
-        errorEl.textContent = 'Hours a week: a whole number from 1 to 60.';
+        errorEl.textContent = 'Hours a week: a whole number from 0 to 60.';
         maxBox.focus();
         return;
       }
@@ -122,7 +122,7 @@ window.M2L_AVAIL = (() => {
       const { t, clients } = now;
       const name = t.nickname || t.name.split(' ')[0];
       form.querySelector('[data-title]').textContent = you ? 'Edit your availability' : `Edit ${name}’s availability`;
-      form.elements.max_hours.value = t.max_hours || '';
+      form.elements.max_hours.value = t.max_hours ?? '';
       form.elements.taking.value = t.taking_clients === true ? 'yes' : t.taking_clients === false ? 'no' : 'unset';
       const busyMap = L.busyHours(clients);
       grid = L.hourGrid(form.querySelector('[data-grid]'), { free: t.free_hours || [], busy: busyMap, editable: true, onChange: countText });
@@ -145,7 +145,7 @@ window.M2L_AVAIL = (() => {
       if (dialog.open) return; // don't redraw under someone editing
       const booked = L.bookedHours(clients);
       let hours = `${L.hoursText(booked)} booked`;
-      if (t.max_hours) {
+      if (t.max_hours != null) {
         const open = Math.max(0, t.max_hours - booked);
         hours = `${L.hoursText(booked)} booked of ${t.max_hours} · ${open ? `${L.hoursText(open)} open` : 'full'}`;
       } else hours += ` · most hours not set yet`;

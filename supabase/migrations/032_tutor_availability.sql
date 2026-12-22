@@ -6,7 +6,7 @@
 --
 -- • free_hours: the hours a tutor is free to tutor, one box per day and
 --   hour, the same as the Apply page ("Mon 3 PM" = 3–4 PM).
--- • max_hours: the most hours a week they can tutor.
+-- • max_hours: the most hours a week they can tutor (0 = none right now).
 -- • availability_updated_at: when someone last changed them on the site
 --   (empty + free_hours filled = copied from their application).
 -- • Tutors change them on their page (tutor_save_availability, a
@@ -33,7 +33,7 @@ $$;
 
 alter table public.tutors drop constraint if exists tutors_availability_check;
 alter table public.tutors add constraint tutors_availability_check check (
-  (max_hours is null or max_hours between 1 and 60)
+  (max_hours is null or max_hours between 0 and 60)
   and (free_hours is null or (cardinality(free_hours) <= 168 and private.valid_hour_boxes(free_hours)))
 );
 
@@ -164,7 +164,7 @@ begin
     raise exception 'bad hours' using errcode = '22023';
   end if;
   if nullif(p->>'max_hours', '') is not null then
-    if p->>'max_hours' !~ '^\d{1,2}$' or (p->>'max_hours')::int not between 1 and 60 then
+    if p->>'max_hours' !~ '^\d{1,2}$' or (p->>'max_hours')::int not between 0 and 60 then
       raise exception 'bad max' using errcode = '22023';
     end if;
     v_max := (p->>'max_hours')::smallint;

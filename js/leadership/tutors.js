@@ -69,7 +69,7 @@
   const TAKING = { yes: 'Can take more', no: 'Full', unset: 'Not set yet' };
   const takingKey = (t) => (t.taking_clients === true ? 'yes' : t.taking_clients === false ? 'no' : 'unset');
   // Room for more (032): their hours a week minus the hours booked
-  const openHours = (t) => (t.max_hours ? t.max_hours - L.bookedHours(teaches(t)) : null);
+  const openHours = (t) => (t.max_hours != null ? t.max_hours - L.bookedHours(teaches(t)) : null);
   const roomKey = (t) => {
     if (t.taking_clients === false) return 'no';
     const open = openHours(t);
