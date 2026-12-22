@@ -34,7 +34,7 @@
   window.M2L_APP.skeleton(rowsEl, { rows: 6, cols: tableEl.querySelectorAll('thead th').length });
 
   // ---------- Load ----------
-  const COLS = 'id, created_at, updated_at, updated_by, name, nickname, status, phone, email, address, lat, lng, subjects, grades, taking_clients, notes, sheet_path';
+  const COLS = 'id, created_at, updated_at, updated_by, updated_by_tutor, name, nickname, status, phone, email, address, lat, lng, subjects, grades, taking_clients, notes, sheet_path';
   const loadTutors = () => client.from('tutors').select(COLS).order('name');
   const loadClients = () => client.from('clients').select('id, name, grade, sessions, schedule_note, tutor_ids, sub_tutor_ids').eq('status', 'current').order('name');
 

@@ -1,11 +1,16 @@
-// The tutor area (/tutor/, migration 030): a tutor's own page. Their numbers,
-// their week (Sunday to Saturday), their students with the parents' names and
-// phones and where they meet, their own details and "Meet your tutor" sheet,
-// and Change your password.
+// The tutor area (/tutor/, migrations 030 and 031): a tutor's own page. Their
+// numbers, their week (Sunday to Saturday), their students with the parents'
+// names and phones and where they meet, their own details and "Meet your
+// tutor" sheet, and Change your password.
+// Tutors change things here too (031): Edit on Your details (phone, address,
+// subjects, grades, can take more), Edit on each of their own students (grade,
+// subjects, days and times, where; not the ones they sub for), and Request a
+// change on their sheet. Each one makes a notification for the leaders.
 // Everything comes from tutor_page() in the database, which only ever returns
 // the signed-in tutor's own students. Leaders open any tutor's page from the
-// profile ("Tutor view", ?as=ID): exactly what that tutor sees, without the
-// password box. Redraws on its own every 20 seconds and when you come back.
+// profile ("Tutor view", ?as=ID): exactly what that tutor sees, with the
+// buttons that change things turned off and no password box.
+// Redraws on its own every 20 seconds and when you come back.
 (async () => {
   'use strict';
 
@@ -61,6 +66,7 @@
     signOutBtn.hidden = false;
     signOutBtn.addEventListener('click', () => { setBusy(signOutBtn, 'Signing out…'); signOut(); });
     $('[data-password-panel]').hidden = false;
+    if (leader) $('[data-to-leadership]').hidden = false; // a leader who tutors too
   }
   loading.hidden = true;
   $('[data-app]').hidden = false;
@@ -68,6 +74,8 @@
   // ---------- Little bits of text ----------
   const OFFICE = '9701 Main Street, Office 17, Fairfax, VA 22031';
   const PLACES = { virtual: 'Virtual', home: 'Student’s home', library: 'Library', office: 'Our office', other: 'Somewhere else' };
+  const needsWhere = (place) => place === 'home' || place === 'library' || place === 'other';
+  const canEdit = !asId; // Tutor view: buttons that change things are off
   const short = (t) => t.nickname || t.name.split(' ')[0];
   const telHref = (p) => `tel:${String(p).replace(/\D/g, '')}`;
   const mapHref = (a) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}`;
@@ -96,6 +104,8 @@
   const ICON = {
     file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
     download: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/>',
+    message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
   };
   const pill = (text, icon, go) => {
     const b = el('button', 'lead-resume');
@@ -103,6 +113,11 @@
     b.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICON[icon]}</svg>`;
     b.append(text);
     b.addEventListener('click', go);
+    return b;
+  };
+  // A button that changes something: off in Tutor view
+  const changer = (b) => {
+    if (!canEdit) { b.disabled = true; b.title = 'Only the tutor can use this'; }
     return b;
   };
 
@@ -160,6 +175,13 @@
     const head = el('div', 'lead-tutor-student-head');
     head.append(el('h3', 'lead-tutor-student-name', c.name));
     if (c.is_sub) head.append(el('span', 'lead-tutor-tag', 'You’re the sub'));
+    // Their own students only (the main tutor keeps the days and times right)
+    else {
+      const edit = changer(pill('Edit', 'edit', () => openStudent(c.id)));
+      edit.classList.add('lead-tutor-student-edit');
+      edit.setAttribute('aria-label', `Edit ${c.name}’s details`);
+      head.append(edit);
+    }
     li.append(head);
     const pairs = [
       ['Grade', c.grade],
@@ -220,15 +242,179 @@
       ['Address', t.address],
       ['Subjects', t.subjects],
       ['Grades', L.gradesText(t.grades)],
+      ['New students', t.taking_clients === true ? 'Can take more' : t.taking_clients === false ? 'Full right now' : 'Not set yet'],
     ]));
-    const sheetPanel = $('[data-sheet-panel]');
-    sheetPanel.hidden = !t.sheet_path;
-    if (t.sheet_path) {
-      $('[data-sheet]').replaceChildren(
-        pill('View', 'file', () => openSheet(t, false)),
-        pill('Download', 'download', () => openSheet(t, true)),
-      );
+    $('[data-sheet-sub]').textContent = t.sheet_path
+      ? 'The one-page PDF families get about you.'
+      : 'You don’t have one yet. It’s the one-page PDF families get about you.';
+    $('[data-sheet]').replaceChildren(...(t.sheet_path ? [
+      pill('View', 'file', () => openSheet(t, false)),
+      pill('Download', 'download', () => openSheet(t, true)),
+    ] : []), changer(pill(t.sheet_path ? 'Request a change' : 'Ask for one', 'message', openRequest)));
+  }
+
+  // ---------- Changing things (031): your details, a student, the sheet ----------
+  const confirmFirst = L.asker($('[data-ask-dialog]'));
+  const clearError = (node) => node.closest('.field')?.classList.remove('has-error');
+  const showProblem = (form, box, message) => {
+    form.querySelectorAll('.field.has-error').forEach((x) => x.classList.remove('has-error'));
+    if (box) { box.closest('.field')?.classList.add('has-error'); box.focus(); }
+    form.querySelector('[data-form-error]').textContent = message;
+  };
+  const saveProblem = (error) => (error && error.code === '42501'
+    ? 'This can’t be changed from your page. Please let the office know.'
+    : 'Couldn’t save. Check your connection and try again.');
+  // Save, then load the page again so everything shows the change
+  async function afterSave() {
+    const next = await load();
+    if (!next.error && next.data) { page = next; render(); }
+  }
+  // One popup's Cancel / × / Esc / click outside, Save busy text, and errors
+  function formSetup(dialog, state, save) {
+    const form = dialog.querySelector('form');
+    const saveBtn = form.querySelector('[data-form-save]');
+    const cancelBtn = form.querySelector('[data-form-cancel]');
+    let busy = false;
+    const popup = L.formPopup({ dialog, state, ask: confirmFirst, busy: () => busy });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (busy) return;
+      busy = true;
+      cancelBtn.disabled = true;
+      setBusy(saveBtn, saveBtn.dataset.busy || 'Saving…');
+      form.querySelector('[data-form-error]').textContent = '';
+      const problem = await save(form);
+      busy = false;
+      cancelBtn.disabled = false;
+      setBusy(saveBtn, null);
+      if (problem) { if (problem !== true) showProblem(form, null, problem); return; }
+      dialog.close();
+    });
+    return {
+      form,
+      open() {
+        form.querySelectorAll('.field.has-error').forEach((x) => x.classList.remove('has-error'));
+        form.querySelector('[data-form-error]').textContent = '';
+        dialog.showModal();
+        popup.opened();
+      },
+    };
+  }
+
+  // Your details: phone, address, subjects, grades, can take more
+  const detailsDialog = $('[data-details-dialog]');
+  const dForm = detailsDialog.querySelector('form');
+  const dSubjects = L.chipPicker(dForm.querySelector('[data-subjects]'), L.SUBJECTS);
+  const dGrades = L.chipPicker(dForm.querySelector('[data-grades]'), L.GRADES);
+  L.phoneBox(dForm.elements.phone);
+  dForm.elements.phone.addEventListener('input', () => clearError(dForm.elements.phone));
+  const detailsValues = () => ({
+    phone: dForm.elements.phone.value.trim(),
+    address: dForm.elements.address.value.trim(),
+    subjects: dSubjects.get(),
+    grades: dGrades.get(),
+    taking: dForm.elements.taking.value === 'unset' ? null : dForm.elements.taking.value,
+  });
+  const details = formSetup(detailsDialog, () => JSON.stringify([detailsValues(), dSubjects.typed()]), async (form) => {
+    dSubjects.finish();
+    const v = detailsValues();
+    if (v.phone && v.phone.replace(/\D/g, '').length !== 10) { showProblem(form, form.elements.phone, 'Phone numbers need all 10 digits.'); return true; }
+    const { error } = await client.rpc('tutor_save_details', { p: v });
+    if (error) return saveProblem(error);
+    await afterSave();
+    return null;
+  });
+  function openDetails() {
+    const t = page.data.tutor;
+    dForm.elements.phone.value = L.phoneText(t.phone) || t.phone || '';
+    dForm.elements.address.value = t.address || '';
+    dSubjects.set(t.subjects);
+    dGrades.set(t.grades);
+    dForm.elements.taking.value = t.taking_clients === true ? 'yes' : t.taking_clients === false ? 'no' : 'unset';
+    details.open();
+    dForm.elements.phone.focus();
+  }
+  changer($('[data-details-edit]')).addEventListener('click', openDetails);
+
+  // A student: grade, subjects, days and times, where
+  const studentDialog = $('[data-student-dialog]');
+  const sForm = studentDialog.querySelector('form');
+  const sGrade = sForm.querySelector('[data-grade-pick]');
+  const sSubjects = L.chipPicker(sForm.querySelector('[data-subjects]'), L.SUBJECTS);
+  const sSessions = L.sessionPicker(sForm.querySelector('[data-days]'), sForm.querySelector('[data-times]'));
+  const placeSel = sForm.querySelector('[data-place-pick]');
+  const whereField = sForm.querySelector('[data-where-field]');
+  const whereLabel = sForm.querySelector('[data-where-label]');
+  const whereInput = sForm.querySelector('[data-where-input]');
+  const WHERE = {
+    home: ['Address', 'Street, city'],
+    library: ['Which library', 'Centreville Library'],
+    other: ['Where', 'Describe the place'],
+  };
+  function syncPlace() {
+    const kind = placeSel.value;
+    whereField.hidden = !WHERE[kind];
+    sForm.querySelector('[data-office-note]').hidden = kind !== 'office';
+    if (WHERE[kind]) [whereLabel.textContent, whereInput.placeholder] = WHERE[kind];
+  }
+  placeSel.addEventListener('change', syncPlace);
+  let editingId = null;
+  const studentValues = () => {
+    const place = placeSel.value || null;
+    return {
+      grade: sGrade.value || null,
+      subjects: sSubjects.get() || null,
+      sessions: sSessions.get(),
+      schedule_note: sForm.elements.schedule_note.value.trim() || null,
+      place,
+      location: needsWhere(place) ? whereInput.value.trim() || null : null,
+    };
+  };
+  const student = formSetup(studentDialog, () => JSON.stringify([studentValues(), sSubjects.typed(), whereInput.value.trim()]), async () => {
+    sSubjects.finish();
+    const { error } = await client.rpc('tutor_save_client', { p_client: editingId, p: studentValues() });
+    if (error) return saveProblem(error);
+    await afterSave();
+    return null;
+  });
+  function openStudent(id) {
+    const c = page.data.clients.find((x) => x.id === id);
+    if (!c || c.is_sub) return;
+    editingId = c.id;
+    $('[data-student-title]').textContent = `Edit ${c.name}’s details`;
+    L.fillSelect(sGrade, 'Pick a grade', L.GRADES.map((g) => [g, g]), c.grade);
+    sSubjects.set(c.subjects);
+    sSessions.set(c.sessions);
+    sForm.elements.schedule_note.value = c.schedule_note || '';
+    placeSel.value = c.place || '';
+    window.M2L_DROPDOWN.enhance(placeSel).sync();
+    whereInput.value = c.location || '';
+    syncPlace();
+    student.open();
+  }
+
+  // Request a change to the sheet: a message in the leaders' Notifications
+  const requestDialog = $('[data-request-dialog]');
+  const rForm = requestDialog.querySelector('form');
+  rForm.querySelector('[data-form-save]').dataset.busy = 'Sending…';
+  const sheetDone = $('[data-sheet-done]');
+  const request = formSetup(requestDialog, () => rForm.elements.message.value.trim(), async (form) => {
+    const message = form.elements.message.value.trim();
+    if (!message) { showProblem(form, form.elements.message, 'Write what should change.'); return true; }
+    const { error } = await client.rpc('tutor_request_sheet_change', { p_message: message });
+    if (error) {
+      return error.code === '54000'
+        ? 'You’ve sent a few already. Please try again in an hour.'
+        : 'Couldn’t send it. Check your connection and try again.';
     }
+    setStatus(sheetDone, 'Sent. The office will update your sheet and let you know.');
+    return null;
+  });
+    function openRequest() {
+    rForm.reset();
+    setStatus(sheetDone, '');
+    request.open();
+    rForm.elements.message.focus();
   }
 
   // ---------- The whole page ----------
@@ -236,7 +422,7 @@
     const { tutor: t, clients } = page.data;
     document.title = `${asId ? `${t.name} (tutor view)` : 'My tutoring'} | Mindset2Learn`;
     $('[data-hello]').textContent = `Hi, ${short(t)}!`;
-    if (asId) $('[data-as-text]').textContent = `This is exactly what ${short(t)} sees when they sign in.`;
+    if (asId) $('[data-as-text]').textContent = `This is exactly what ${short(t)} sees when they sign in. The buttons that change things are off here.`;
 
     const own = clients.filter((c) => !c.is_sub);
     const sessions = own.flatMap((c) => c.sessions);

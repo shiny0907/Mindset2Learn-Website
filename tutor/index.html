@@ -12,22 +12,31 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- Same ?v= as the leadership pages: raise it everywhere when any of these files change -->
-  <link rel="stylesheet" href="/css/styles.css?v=41">
-  <link rel="stylesheet" href="/css/leadership.css?v=41">
+  <link rel="stylesheet" href="/css/styles.css?v=42">
+  <link rel="stylesheet" href="/css/leadership.css?v=42">
 </head>
 <body class="lead-app lead-tutor-app">
-  <!-- The tutor area (migration 030): one page for each tutor with their week,
-       their clients and how to reach the families, and their own details.
+  <!-- The tutor area (migrations 030, 031): one page for each tutor with their
+       week, their clients and how to reach the families, and their own details.
+       Tutors change their own details and their students' days, times and
+       place, and ask for changes to their sheet.
        Leaders open any tutor's page from the profile ("Tutor view", ?as=ID). -->
   <header class="lead-tutor-bar">
     <a class="logo lead-tutor-logo" href="/" aria-label="Mindset2Learn home">
       <img class="logo-mark" src="/assets/images/logo-icon.png" alt="" width="200" height="255">
       <img class="logo-word" src="/assets/images/logo-wordmark.png" alt="" width="1376" height="155">
     </a>
-    <button type="button" class="lead-resume" data-signout hidden>
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
-      Sign out
-    </button>
+    <div class="lead-tutor-bar-actions">
+      <!-- Leaders who tutor too: back to the leadership pages -->
+      <a class="lead-resume" href="/leadership/" data-to-leadership hidden>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        Leadership
+      </a>
+      <button type="button" class="lead-resume" data-signout hidden>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        Sign out
+      </button>
+    </div>
   </header>
 
   <p class="lead-loading" data-loading role="status"><span class="lead-spinner" aria-hidden="true"></span><span class="sr-only">Loading…</span></p>
@@ -87,15 +96,22 @@
 
         <div class="lead-prof-side">
           <section class="card lead-panel lead-prof-panel" aria-labelledby="details-title">
-            <h2 class="lead-panel-title" id="details-title">Your details</h2>
+            <div class="lead-prof-head">
+              <h2 class="lead-panel-title" id="details-title">Your details</h2>
+              <button type="button" class="lead-resume lead-prof-edit" data-details-edit>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg>
+                Edit
+              </button>
+            </div>
             <div data-details></div>
-            <p class="lead-panel-sub lead-tutor-fix">Something wrong or out of date? Let the office know and we’ll fix it.</p>
+            <p class="lead-panel-sub lead-tutor-fix">Your email is how you sign in. To change it, let the office know.</p>
           </section>
-          <section class="card lead-panel lead-prof-panel" aria-labelledby="sheet-title" data-sheet-panel hidden>
+          <section class="card lead-panel lead-prof-panel" aria-labelledby="sheet-title">
             <h2 class="lead-panel-title" id="sheet-title">Your Meet your tutor sheet</h2>
-            <p class="lead-panel-sub">The one-page PDF families get about you.</p>
+            <p class="lead-panel-sub" data-sheet-sub>The one-page PDF families get about you.</p>
             <div class="lead-prof-sheet" data-sheet></div>
             <p class="lead-dialog-error" role="alert" data-sheet-error></p>
+            <p class="form-status lead-status" role="status" aria-live="polite" data-sheet-done></p>
           </section>
           <!-- Only on your own page (not in Tutor view) -->
           <section class="card lead-panel lead-prof-panel" aria-labelledby="password-title" data-password-panel hidden>
@@ -124,13 +140,155 @@
     </div>
 
     <p class="lead-no-match" data-error hidden></p>
+
+    <!-- Edit your details -->
+    <dialog class="lead-dialog lead-dialog--form" aria-labelledby="details-form-title" data-details-dialog>
+      <form class="lead-list-form" data-details-form novalidate>
+        <div class="lead-form-head">
+          <h2 class="lead-panel-title" id="details-form-title">Edit your details</h2>
+          <button type="button" class="lead-row-btn lead-dialog-x" aria-label="Close" data-form-x>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="lead-form-body" data-form-body>
+          <div class="lead-list-fields">
+            <div class="field">
+              <label for="d-phone">Phone</label>
+              <input id="d-phone" name="phone" type="tel" inputmode="tel" maxlength="40" autocomplete="tel" placeholder="571-555-0100">
+            </div>
+            <div class="field">
+              <label for="d-address">Home address</label>
+              <input id="d-address" name="address" maxlength="300" autocomplete="street-address" placeholder="Street, city, state">
+            </div>
+          </div>
+          <div class="lead-list-fields">
+            <fieldset class="field lead-list-wide lead-list-pick">
+              <legend>Subjects you teach</legend>
+              <div class="chips lead-list-chips" data-subjects>
+                <button class="chip-add" type="button" aria-label="Add another subject" data-chip-add><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+                <input class="chip-input" type="text" maxlength="60" placeholder="Add a subject" aria-label="Another subject" hidden data-chip-input>
+              </div>
+            </fieldset>
+            <fieldset class="field lead-list-wide lead-list-pick">
+              <legend>Grades you teach</legend>
+              <div class="chips lead-list-chips" data-grades></div>
+            </fieldset>
+            <fieldset class="field lead-list-wide lead-list-pick">
+              <legend>Can you take more students?</legend>
+              <div class="chips lead-list-chips">
+                <label class="chip"><input type="radio" name="taking" value="yes"><span>Yes, I can take more</span></label>
+                <label class="chip"><input type="radio" name="taking" value="no"><span>No, I’m full</span></label>
+                <label class="chip"><input type="radio" name="taking" value="unset"><span>Not sure yet</span></label>
+              </div>
+            </fieldset>
+          </div>
+        </div>
+        <div class="lead-form-foot">
+          <p class="lead-dialog-error" role="alert" data-form-error></p>
+          <div class="lead-dialog-actions">
+            <button type="button" class="btn btn-secondary" data-form-cancel>Cancel</button>
+            <button type="submit" class="btn btn-primary" data-form-save>Save changes</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Edit a student: grade, subjects, days and times, where -->
+    <dialog class="lead-dialog lead-dialog--form" aria-labelledby="student-form-title" data-student-dialog>
+      <form class="lead-list-form" data-student-form novalidate>
+        <div class="lead-form-head">
+          <h2 class="lead-panel-title" id="student-form-title" data-student-title>Edit student</h2>
+          <button type="button" class="lead-row-btn lead-dialog-x" aria-label="Close" data-form-x>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="lead-form-body" data-form-body>
+          <p class="lead-dialog-text">Parents’ contact info and who tutors them are changed by the office.</p>
+          <div class="lead-list-fields">
+            <div class="field">
+              <label for="s-grade">Grade</label>
+              <select id="s-grade" name="grade" class="select-full" data-grade-pick></select>
+            </div>
+            <fieldset class="field lead-list-wide lead-list-pick">
+              <legend>Subjects</legend>
+              <div class="chips lead-list-chips" data-subjects>
+                <button class="chip-add" type="button" aria-label="Add another subject" data-chip-add><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+                <input class="chip-input" type="text" maxlength="60" placeholder="Add a subject" aria-label="Another subject" hidden data-chip-input>
+              </div>
+            </fieldset>
+          </div>
+          <h3 class="lead-app-sec-title lead-list-group">Sessions</h3>
+          <div class="lead-list-fields">
+            <fieldset class="field lead-list-wide lead-list-pick">
+              <legend>Days</legend>
+              <div class="chips lead-list-chips" data-days></div>
+              <div class="lead-list-times" data-times></div>
+            </fieldset>
+            <div class="field lead-list-wide">
+              <label for="s-note">Anything else about the days <span class="legend-note">(optional)</span></label>
+              <input id="s-note" name="schedule_note" maxlength="300" autocomplete="off" placeholder="Every other week, starting Jan 5…">
+            </div>
+            <div class="field">
+              <label for="s-place">Where</label>
+              <select id="s-place" name="place" class="select-full" data-place-pick>
+                <option value="">Pick a place</option>
+                <option value="virtual">Virtual</option>
+                <option value="home">Student’s home</option>
+                <option value="library">Library</option>
+                <option value="office">Our office</option>
+                <option value="other">Somewhere else</option>
+              </select>
+            </div>
+            <div class="field" data-where-field hidden>
+              <label for="s-location" data-where-label>Address</label>
+              <input id="s-location" name="location" maxlength="500" autocomplete="off" data-where-input>
+            </div>
+            <p class="lead-app-muted lead-list-office" data-office-note hidden>9701 Main Street, Office 17, Fairfax</p>
+          </div>
+        </div>
+        <div class="lead-form-foot">
+          <p class="lead-dialog-error" role="alert" data-form-error></p>
+          <div class="lead-dialog-actions">
+            <button type="button" class="btn btn-secondary" data-form-cancel>Cancel</button>
+            <button type="submit" class="btn btn-primary" data-form-save>Save changes</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Request a change to your Meet your tutor sheet (goes to the leaders' Notifications) -->
+    <dialog class="lead-dialog" aria-labelledby="request-title" data-request-dialog>
+      <form data-request-form novalidate>
+        <h2 class="lead-panel-title" id="request-title">Request a change</h2>
+        <p class="lead-dialog-text">Tell the office what should change on your Meet your tutor sheet.</p>
+        <label class="sr-only" for="request-text">What should change</label>
+        <textarea class="lead-app-notes-box lead-tutor-request-box" id="request-text" name="message" rows="5" maxlength="1000" placeholder="New photo, a subject to add, a typo…"></textarea>
+        <p class="lead-dialog-error" role="alert" data-form-error></p>
+        <div class="lead-dialog-actions">
+          <button type="button" class="btn btn-secondary" data-form-cancel>Cancel</button>
+          <button type="submit" class="btn btn-primary" data-form-save>Send</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- "Discard your changes?" -->
+    <dialog class="lead-dialog" aria-labelledby="ask-title" aria-describedby="ask-text" data-ask-dialog>
+      <h2 class="lead-panel-title" id="ask-title" data-ask-title></h2>
+      <p class="lead-dialog-text" id="ask-text" data-ask-text></p>
+      <p class="lead-dialog-error" role="alert" data-ask-error></p>
+      <div class="lead-dialog-actions">
+        <button type="button" class="btn btn-secondary" data-ask-cancel>Cancel</button>
+        <button type="button" class="btn btn-primary" data-ask-confirm></button>
+      </div>
+    </dialog>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
-  <script src="/js/leadership/config.js?v=41"></script>
-  <script src="/js/leadership/auth.js?v=41"></script>
-  <script src="/js/leadership/app.js?v=41"></script>
-  <script src="/js/leadership/lists.js?v=41"></script>
-  <script src="/js/tutor.js?v=41"></script>
+  <script src="/js/leadership/config.js?v=42"></script>
+  <script src="/js/leadership/auth.js?v=42"></script>
+  <script src="/js/leadership/app.js?v=42"></script>
+  <script src="/js/dropdown.js?v=42"></script>
+  <script src="/js/leadership/lists.js?v=42"></script>
+  <script src="/js/tutor.js?v=42"></script>
 </body>
 </html>

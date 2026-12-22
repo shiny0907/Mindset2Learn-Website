@@ -25,6 +25,10 @@ window.M2L_NOTES = (() => {
     calendar_stopped: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M12 14v3M12 19.5v.01"/>',
     calendar_working: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M9 16l2 2 4-4"/>',
     inquiry_received: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+    // Tutors' changes from their own page (migration 031)
+    tutor_details: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h1"/><path d="M14 21h3l5-5-3-3-5 5z"/>',
+    tutor_client: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/>',
+    tutor_sheet_request: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
   };
 
   // ---------- Dates ----------
@@ -66,7 +70,7 @@ window.M2L_NOTES = (() => {
       client.from('leaders').select('notifications_seen_at').eq('user_id', me).maybeSingle(),
       client
         .from('activity')
-        .select('id, created_at, kind, actor_id, interviewer_id, note_taker_id, applicant_name, starts_at, mode, application_id, old_starts_at, email_applicant, invite_id, inquiry_id')
+        .select('id, created_at, kind, actor_id, interviewer_id, note_taker_id, applicant_name, starts_at, mode, application_id, old_starts_at, email_applicant, invite_id, inquiry_id, tutor_id, client_id, about, note')
         .order('created_at', { ascending: false })
         .limit(limit),
     ]);
@@ -174,6 +178,21 @@ window.M2L_NOTES = (() => {
           if (a.interviewer_id === me) p.append(b('Your'), ' Google Calendar is working again');
           else p.append(b(who(a.interviewer_id)), '’s Google Calendar is working again');
           break;
+        // A tutor changed something on their own page (031): applicant_name is the tutor
+        case 'tutor_details':
+          // "Hannah updated their details"
+          if (a.actor_id === me) p.append(b('You'), ' updated your tutor details');
+          else p.append(b(a.applicant_name || 'A tutor'), ' updated their tutor details');
+          break;
+        case 'tutor_client':
+          // "Hannah updated Jane's details"
+          p.append(b(a.actor_id === me ? 'You' : a.applicant_name || 'A tutor'), ' updated ', b(a.about || 'a student'), '’s details');
+          break;
+        case 'tutor_sheet_request':
+          // "Hannah asked for a change to their Meet your tutor sheet"
+          if (a.actor_id === me) p.append(b('You'), ' asked for a change to your Meet your tutor sheet');
+          else p.append(b(a.applicant_name || 'A tutor'), ' asked for a change to their Meet your tutor sheet');
+          break;
         default:
           p.append(applicant);
       }
@@ -185,6 +204,8 @@ window.M2L_NOTES = (() => {
     function linkFor(a) {
       if (a.kind === 'calendar_stopped' && a.interviewer_id === me) return '/leadership/account';
       if (a.kind === 'inquiry_received') return a.inquiry_id ? `/leadership/inquiries?open=${a.inquiry_id}` : '';
+      if (a.kind === 'tutor_client') return a.client_id ? `/leadership/clients?open=${a.client_id}` : '';
+      if (a.kind === 'tutor_details' || a.kind === 'tutor_sheet_request') return a.tutor_id ? `/leadership/tutor?id=${a.tutor_id}` : '';
       const appId = a.application_id || inviteApp.get(a.invite_id);
       if (appId && apps.has(appId)) return `/leadership/applications?open=${appId}`;
       return a.invite_id || a.interview_id ? '/leadership/appointments' : '';
@@ -205,6 +226,13 @@ window.M2L_NOTES = (() => {
         body.append(el('p', 'lead-note-detail', a.interviewer_id === me
           ? 'You can’t be the interviewer until it’s fixed. Your Account page says how.'
           : 'They can’t be the interviewer until it’s fixed. They were emailed how to fix it.'));
+      }
+      // What the tutor changed, or what they asked for (in their words)
+      if ((a.kind === 'tutor_details' || a.kind === 'tutor_client') && a.note) {
+        body.append(el('p', 'lead-note-detail', `Changed: ${a.note}`));
+      }
+      if (a.kind === 'tutor_sheet_request' && a.note) {
+        body.append(el('p', 'lead-note-detail lead-note-quote', `“${a.note}”`));
       }
       if (a.kind === 'application_received' && appliedFor(a.application_id)) {
         body.append(el('p', 'lead-note-detail', appliedFor(a.application_id)));

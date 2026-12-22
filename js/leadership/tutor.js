@@ -28,7 +28,7 @@
   const PLACES = { virtual: 'Virtual', home: 'Student’s home', library: 'Library', office: 'Our office', other: 'Somewhere else' };
 
   // ---------- Load ----------
-  const TUTOR_COLS = 'id, created_at, updated_at, updated_by, name, nickname, status, phone, email, address, subjects, grades, taking_clients, notes, sheet_path';
+  const TUTOR_COLS = 'id, created_at, updated_at, updated_by, updated_by_tutor, name, nickname, status, phone, email, address, subjects, grades, taking_clients, notes, sheet_path';
   const loadTutors = () => client.from('tutors').select(TUTOR_COLS).order('name');
   const loadClients = () => client.from('clients')
     .select('id, name, grade, subjects, sessions, schedule_note, place, location, tutor_ids, sub_tutor_ids')
@@ -41,6 +41,8 @@
   let tutors = [];
   let clients = [];
   let team = null;
+  // Your own profile, if you're a tutor too: "My tutor page" instead of "Tutor view"
+  const { data: myTutorId } = await client.rpc('my_tutor_id');
 
   async function load() {
     const [t, c, tm] = await Promise.all([loadTutors(), loadClients(), team ? team : window.M2L_APP.team().catch(() => null)]);
@@ -228,7 +230,8 @@
     ]));
     $('[data-notes-panel]').hidden = !t.notes;
     $('[data-notes]').textContent = t.notes || '';
-    $('[data-edited]').textContent = edited(t, team);
+    $('[data-edited]').textContent = edited(t, team, tutors);
+    document.querySelectorAll('[data-edit-link]').forEach((a) => { a.href = `/leadership/tutors?edit=${t.id}&from=profile`; });
   }
 
   // ---------- Meet your tutor sheet: one PDF per tutor ----------
@@ -339,8 +342,10 @@
 
     const actions = $('[data-actions]');
     const buttons = [pill('Edit details', 'edit', `/leadership/tutors?edit=${t.id}&from=profile`)];
-    // What this tutor sees when they sign in (/tutor/, migration 030)
-    buttons.push(pill('Tutor view', 'eye', `/tutor/?as=${t.id}`));
+    // What this tutor sees when they sign in (/tutor/, migration 030); your own
+    // profile opens your own tutor page instead, where you can change things
+    if (t.id === myTutorId) buttons.push(pill('My tutor page', 'eye', '/tutor/'));
+    else buttons.push(pill('Tutor view', 'eye', `/tutor/?as=${t.id}`));
     if (t.phone) buttons.push(pill('Call', 'phone', `tel:${t.phone.replace(/\D/g, '')}`));
     if (t.email) buttons.push(pill('Email', 'mail', `mailto:${t.email}`));
     if (t.status === 'current') buttons.push(pill('Move to Past tutors', 'move', () => askMove(t)));

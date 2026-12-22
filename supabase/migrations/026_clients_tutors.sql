@@ -67,6 +67,7 @@ create policy "Leaders can delete tutors"
   using ((select public.is_leader()));
 
 -- Who changed it and when; a new address means a new map pin
+-- (031 replaces this and client_touch so tutors' edits work: run 031 again after this file)
 create or replace function private.tutor_touch()
 returns trigger
 language plpgsql

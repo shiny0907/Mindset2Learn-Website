@@ -33,7 +33,7 @@
   window.M2L_APP.skeleton(rowsEl, { rows: 6, cols: tableEl.querySelectorAll('thead th').length });
 
   // ---------- Load ----------
-  const COLS = 'id, created_at, updated_at, updated_by, name, grade, subjects, parents, place, location, sessions, schedule_note, tutor_ids, sub_tutor_ids, status, ended_at, notes, inquiry_id';
+  const COLS = 'id, created_at, updated_at, updated_by, updated_by_tutor, name, grade, subjects, parents, place, location, sessions, schedule_note, tutor_ids, sub_tutor_ids, status, ended_at, notes, inquiry_id';
   const loadClients = () => client.from('clients').select(COLS).order('name');
   const loadTutors = () => client.from('tutors').select('id, name, nickname, status').order('name');
 
@@ -452,7 +452,7 @@
 
     // Who changed it last, then the buttons
     const foot = el('div', 'lead-app-foot lead-list-foot');
-    foot.append(el('span', 'lead-app-muted lead-list-edited', edited(c, team)));
+    foot.append(el('span', 'lead-app-muted lead-list-edited', edited(c, team, tutors)));
     const buttons = el('div', 'lead-list-buttons');
     buttons.append(pill('Edit details', ICON_EDIT, () => openForm(c)));
     if (c.status === 'current') buttons.append(pill('Move to Old clients', ICON_MOVE, () => askMove(c)));
@@ -631,68 +631,7 @@
   })).filter((p) => p.name || p.role || p.phone || p.email);
 
   // ---------- Days: a chip per day; each picked day gets its times ----------
-  const daysHost = form.querySelector('[data-days]');
-  const timesHost = form.querySelector('[data-times]');
-  const chosenTimes = new Map(); // day → { start, end } (kept while days are ticked on and off)
-  L.DAYS.forEach(([d, long]) => {
-    const label = el('label', 'chip');
-    label.title = long;
-    const input = el('input');
-    input.type = 'checkbox';
-    input.value = d;
-    input.addEventListener('change', renderTimes);
-    label.append(input, el('span', null, d));
-    daysHost.append(label);
-  });
-  const timeChoices = (after) => L.TIMES.filter((t) => !after || L.minutes(t) > L.minutes(after)).map((t) => [t, L.timeLabel(t)]);
-  function renderTimes() {
-    timesHost.replaceChildren();
-    [...daysHost.querySelectorAll('input:checked')].forEach((input) => {
-      const day = input.value;
-      const t = chosenTimes.get(day) || { start: null, end: null };
-      chosenTimes.set(day, t);
-      const rowEl = el('div', 'lead-list-time');
-      rowEl.append(el('span', 'lead-list-time-day', L.DAYS[L.dayIndex(day)][1]));
-      const start = el('select', 'lead-list-time-pick');
-      start.setAttribute('aria-label', `${L.DAYS[L.dayIndex(day)][1]} start time`);
-      const to = el('span', 'lead-list-time-to', 'to');
-      const end = el('select', 'lead-list-time-pick');
-      end.setAttribute('aria-label', `${L.DAYS[L.dayIndex(day)][1]} end time`);
-      rowEl.append(start, to, end);
-      timesHost.append(rowEl);
-
-      const sync = () => {
-        to.hidden = !t.start;
-        dropdown(end).wrap.hidden = !t.start;
-      };
-      fillSelect(start, 'Pick a time', [['none', 'No set time'], ...timeChoices()], t.start || '');
-      fillSelect(end, 'End', [['none', 'No end time'], ...timeChoices(t.start)], t.start ? (t.end || 'none') : '');
-      start.addEventListener('change', () => {
-        t.start = start.value === 'none' ? null : start.value;
-        // A new start: the end moves to an hour later (or stays, if it's still after)
-        if (t.start && (!t.end || L.minutes(t.end) <= L.minutes(t.start))) {
-          const hour = L.TIMES.find((x) => L.minutes(x) === L.minutes(t.start) + 60);
-          t.end = hour || null;
-        }
-        if (!t.start) t.end = null;
-        fillSelect(end, 'End', [['none', 'No end time'], ...timeChoices(t.start)], t.start ? (t.end || 'none') : '');
-        sync();
-      });
-      end.addEventListener('change', () => { t.end = end.value === 'none' ? null : end.value; });
-      sync();
-    });
-    timesHost.hidden = !timesHost.children.length;
-  }
-  function setDays(sessions) {
-    chosenTimes.clear();
-    (sessions || []).forEach((s) => chosenTimes.set(s.day, { start: s.start || null, end: s.end || null }));
-    daysHost.querySelectorAll('input').forEach((i) => { i.checked = chosenTimes.has(i.value); });
-    renderTimes();
-  }
-  const getSessions = () => [...daysHost.querySelectorAll('input:checked')].map((i) => {
-    const t = chosenTimes.get(i.value) || {};
-    return { day: i.value, start: t.start || null, end: t.start ? t.end || null : null };
-  });
+  const sessionsPick = L.sessionPicker(form.querySelector('[data-days]'), form.querySelector('[data-times]')); // shared with the tutor page
 
   // ---------- Where: the kind of place, then the address or name ----------
   const placeSel = form.querySelector('[data-place-pick]');
@@ -755,7 +694,7 @@
     parentsHost.replaceChildren();
     const ps = parentsOf(src);
     (ps.length ? ps : [{}]).forEach((p) => parentBlock(p));
-    setDays(src.sessions);
+    sessionsPick.set(src.sessions);
     form.elements.schedule_note.value = src.schedule_note || '';
     placeSel.value = src.place || '';
     dropdown(placeSel).sync();
@@ -795,7 +734,7 @@
       grade: gradeSel.value || null,
       subjects: subjectsPick.get() || null,
       parents: getParents(),
-      sessions: getSessions(),
+      sessions: sessionsPick.get(),
       schedule_note: form.elements.schedule_note.value.trim() || null,
       place,
       location: needsWhere(place) ? whereInput.value.trim() || null : null,

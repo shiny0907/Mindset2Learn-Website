@@ -83,8 +83,11 @@
 
   // "Last edited by Neena, Dec 21" (or "Added Dec 21" when nobody has edited it on the site)
   const SHORT = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' });
-  function edited(row, team) {
+  // A tutor's own change from their page (031): "Last edited by Hannah (tutor), Dec 21"
+  function edited(row, team, tutors) {
     const when = SHORT.format(new Date(row.updated_at));
+    const byTutor = !row.updated_by && row.updated_by_tutor && (tutors || []).find((t) => t.id === row.updated_by_tutor);
+    if (byTutor) return `Last edited by ${byTutor.nickname || byTutor.name.split(' ')[0]} (tutor), ${when}`;
     if (!row.updated_by || !team) return `Last changed ${when}`;
     return `Last edited by ${team.firstName(row.updated_by)}, ${when}`;
   }
@@ -232,6 +235,89 @@
     };
   }
 
+  // ---------- Dropdowns (the site's dropdown, js/dropdown.js) ----------
+  const dropdown = (select) => window.M2L_DROPDOWN.enhance(select);
+  const option = (value, text) => {
+    const o = el('option', null, text);
+    o.value = value;
+    return o;
+  };
+  // Fill a dropdown; a saved value that isn't one of the choices stays as an extra one
+  function fillSelect(select, placeholder, choices, value) {
+    const extra = value && !choices.some(([v]) => v === value) ? [[value, value]] : [];
+    select.replaceChildren(option('', placeholder), ...[...extra, ...choices].map(([v, t]) => option(v, t)));
+    select.value = value || '';
+    dropdown(select).refresh();
+  }
+
+  // ---------- Days and times picker (Clients form, the tutor page) ----------
+  // A chip per day in daysHost; each picked day gets start/end dropdowns in
+  // timesHost. set(sessions) fills it; get() → [{ day, start, end }].
+  function sessionPicker(daysHost, timesHost) {
+    const chosenTimes = new Map(); // day → { start, end } (kept while days are ticked on and off)
+    DAYS.forEach(([d, long]) => {
+      const label = el('label', 'chip');
+      label.title = long;
+      const input = el('input');
+      input.type = 'checkbox';
+      input.value = d;
+      input.addEventListener('change', renderTimes);
+      label.append(input, el('span', null, d));
+      daysHost.append(label);
+    });
+    const timeChoices = (after) => TIMES.filter((t) => !after || minutes(t) > minutes(after)).map((t) => [t, timeLabel(t)]);
+    function renderTimes() {
+      timesHost.replaceChildren();
+      [...daysHost.querySelectorAll('input:checked')].forEach((input) => {
+        const day = input.value;
+        const t = chosenTimes.get(day) || { start: null, end: null };
+        chosenTimes.set(day, t);
+        const rowEl = el('div', 'lead-list-time');
+        rowEl.append(el('span', 'lead-list-time-day', DAYS[dayIndex(day)][1]));
+        const start = el('select', 'lead-list-time-pick');
+        start.setAttribute('aria-label', `${DAYS[dayIndex(day)][1]} start time`);
+        const to = el('span', 'lead-list-time-to', 'to');
+        const end = el('select', 'lead-list-time-pick');
+        end.setAttribute('aria-label', `${DAYS[dayIndex(day)][1]} end time`);
+        rowEl.append(start, to, end);
+        timesHost.append(rowEl);
+
+        const sync = () => {
+          to.hidden = !t.start;
+          dropdown(end).wrap.hidden = !t.start;
+        };
+        fillSelect(start, 'Pick a time', [['none', 'No set time'], ...timeChoices()], t.start || '');
+        fillSelect(end, 'End', [['none', 'No end time'], ...timeChoices(t.start)], t.start ? (t.end || 'none') : '');
+        start.addEventListener('change', () => {
+          t.start = start.value === 'none' ? null : start.value;
+          // A new start: the end moves to an hour later (or stays, if it's still after)
+          if (t.start && (!t.end || minutes(t.end) <= minutes(t.start))) {
+            const hour = TIMES.find((x) => minutes(x) === minutes(t.start) + 60);
+            t.end = hour || null;
+          }
+          if (!t.start) t.end = null;
+          fillSelect(end, 'End', [['none', 'No end time'], ...timeChoices(t.start)], t.start ? (t.end || 'none') : '');
+          sync();
+        });
+        end.addEventListener('change', () => { t.end = end.value === 'none' ? null : end.value; });
+        sync();
+      });
+      timesHost.hidden = !timesHost.children.length;
+    }
+    return {
+      set(sessions) {
+        chosenTimes.clear();
+        (sessions || []).forEach((s) => chosenTimes.set(s.day, { start: s.start || null, end: s.end || null }));
+        daysHost.querySelectorAll('input').forEach((i) => { i.checked = chosenTimes.has(i.value); });
+        renderTimes();
+      },
+      get: () => [...daysHost.querySelectorAll('input:checked')].map((i) => {
+        const t = chosenTimes.get(i.value) || {};
+        return { day: i.value, start: t.start || null, end: t.start ? t.end || null : null };
+      }),
+    };
+  }
+
   // ---------- Popups ----------
   // True when a click landed outside the popup's box (on the dimmed page)
   const outside = (dialog, e) => {
@@ -322,7 +408,7 @@
   }
 
   window.M2L_LISTS = {
-    el, linked, downloadCsv, today, tabs, edited, SHORT, outside, asker, formPopup,
+    el, linked, downloadCsv, today, tabs, edited, SHORT, outside, asker, formPopup, fillSelect, sessionPicker,
     GRADES, SUBJECTS, gradesText, chipPicker,
     phoneText, phoneBox, DAYS, dayIndex, TIMES, minutes, timeText, timeLabel, rangeText, listText, scheduleText, scheduleLines,
   };

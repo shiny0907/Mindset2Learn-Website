@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- ?v= on our CSS/JS: raise it on every page when any of them change, so browsers never mix old and new copies -->
-  <link rel="stylesheet" href="/css/styles.css?v=41">
-  <link rel="stylesheet" href="/css/leadership.css?v=41">
+  <link rel="stylesheet" href="/css/styles.css?v=42">
+  <link rel="stylesheet" href="/css/leadership.css?v=42">
 </head>
 <body class="lead-app">
   <p class="lead-loading" data-loading role="status"><span class="lead-spinner" aria-hidden="true"></span><span class="sr-only">Loading…</span></p>
@@ -89,11 +89,23 @@
             <p class="lead-dialog-error" role="alert" data-sheet-error></p>
           </section>
           <section class="card lead-panel lead-prof-panel" aria-labelledby="contact-title">
-            <h2 class="lead-panel-title" id="contact-title">Contact</h2>
+            <div class="lead-prof-head">
+              <h2 class="lead-panel-title" id="contact-title">Contact</h2>
+              <a class="lead-resume lead-prof-edit" href="/leadership/tutors" data-edit-link>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg>
+                Edit
+              </a>
+            </div>
             <div data-contact></div>
           </section>
           <section class="card lead-panel lead-prof-panel" aria-labelledby="teach-title">
-            <h2 class="lead-panel-title" id="teach-title">What they teach</h2>
+            <div class="lead-prof-head">
+              <h2 class="lead-panel-title" id="teach-title">What they teach</h2>
+              <a class="lead-resume lead-prof-edit" href="/leadership/tutors" data-edit-link>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg>
+                Edit
+              </a>
+            </div>
             <div data-teach></div>
           </section>
           <section class="card lead-panel lead-prof-panel" aria-labelledby="notes-title" data-notes-panel hidden>
@@ -121,11 +133,11 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
-  <script src="/js/leadership/config.js?v=41"></script>
-  <script src="/js/leadership/auth.js?v=41"></script>
-  <script src="/js/leadership/app.js?v=41"></script>
-  <script src="/js/dropdown.js?v=41"></script>
-  <script src="/js/leadership/lists.js?v=41"></script>
-  <script src="/js/leadership/tutor.js?v=41"></script>
+  <script src="/js/leadership/config.js?v=42"></script>
+  <script src="/js/leadership/auth.js?v=42"></script>
+  <script src="/js/leadership/app.js?v=42"></script>
+  <script src="/js/dropdown.js?v=42"></script>
+  <script src="/js/leadership/lists.js?v=42"></script>
+  <script src="/js/leadership/tutor.js?v=42"></script>
 </body>
 </html>

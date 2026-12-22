@@ -41,6 +41,7 @@ The pages themselves are public files, so they never contain secrets.
 | `migrations/028_hired_tutors.sql` | Marking an application Hired adds that person to Tutors (or links and moves back to Current the tutor with the same email); "Can take more clients" can be not set yet. Safe to run again |
 | `migrations/029_tutor_sheets.sql` | Each tutor's "Meet your tutor" PDF: the private `tutor-sheets` bucket (PDF only, 10 MB, leaders only) and `tutors.sheet_path`. Safe to run again |
 | `migrations/030_tutor_area.sql` | The tutor area: `my_tutor_id()` (the current tutor with the signed-in email), `tutor_page()` (a tutor's own page; leaders can pass any tutor's id for Tutor view), and tutors can open their own sheet. Safe to run again |
+| `migrations/031_tutor_edits.sql` | Tutors change their own page: `tutor_save_details()`, `tutor_save_client()` (their own students only, not subs), `tutor_request_sheet_change()`, each making a notification; "Last edited by" a tutor (`updated_by_tutor`; replaces the two touch triggers from 026, so run 031 again after 026 if 026 is ever re-run). Safe to run again |
 | `apps-script/tutor-sync.gs` | Old: Sheet → Supabase tutor sync. Turned off by 027 (the Tutors page is the list now) |
 | `apps-script/headcount.gs` | Old: the Sheet's daily count. Turned off by 027 (counted from the Clients list now) |
 | `apps-script/interview-emails.gs` | Sends interview invites and booking confirmations from the company Gmail (its own Apps Script project, deployed as a Web app) |

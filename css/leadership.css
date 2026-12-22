@@ -1948,3 +1948,12 @@ a.lead-app-name { text-decoration: none; transition: color var(--dur); }
 .lead-tutor-none { margin-top: 1rem; }
 .lead-tutor-fix { margin-top: 1rem; font-size: 0.875rem; }
 .lead-tutor-app [data-password-panel] .lead-form { margin-top: 1rem; }
+
+/* Changing things on the tutor page and the profile (031) */
+.lead-prof-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.lead-tutor-bar-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+.lead-tutor-student-edit { margin-left: auto; }
+.lead-tutor-request-box { display: block; margin-top: 1rem; min-height: 7rem; }
+[data-sheet-done]:empty { display: none; }
+.lead-prof-panel [data-sheet-done] { margin-top: 0.75rem; text-align: left; }
+.lead-note-quote { white-space: pre-line; overflow-wrap: anywhere; }

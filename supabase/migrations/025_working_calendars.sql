@@ -33,7 +33,8 @@ alter table public.activity add constraint activity_kind_check check (kind in (
   'application_received', 'inquiry_received',
   'interview_rescheduled', 'interview_moved', 'interview_changed',
   'calendar_stopped',   -- interviewer_id = whose calendar stopped checking in
-  'calendar_working'    -- ... and checked in again
+  'calendar_working',   -- ... and checked in again
+  'tutor_details', 'tutor_client', 'tutor_sheet_request' -- tutors' changes (031)
 ));
 
 -- Is this leader's calendar working? (checked in within the last hour)
