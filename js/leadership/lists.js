@@ -329,31 +329,54 @@
     .filter((s) => s.start && s.end)
     .reduce((sum, s) => sum + (minutes(s.end) - minutes(s.start)) / 60, 0);
   const hoursText = (h) => { const q = Math.round(h * 4) / 4; return Number.isInteger(q) ? String(q) : q.toFixed(2).replace(/0$/, ''); };
-  // Which boxes their sessions take: 'tutoring' (and with whom), or 'drive'
-  // (the 30 minutes before and after one that isn't virtual).
-  // clients: their own students [{ name, place, sessions }] → Map "Mon 3 PM" → { kind, names, label }
+  // Which boxes their sessions take, by half hour: 'tutoring' (and with whom),
+  // or 'drive' (the 30 minutes before and after one that isn't virtual).
+  // clients: their own students [{ name, place, sessions }] → Map "Mon 3 PM" →
+  //   { kind: 'tutoring' if any of the hour is, else 'drive', names, label,
+  //     halves: [first half, second half], each null or { kind, names, label } }
   function busyHours(clients) {
     const out = new Map();
+    const mark = (key, i, kind, name, label) => {
+      if (!out.has(key)) out.set(key, { kind, names: [], label: '', halves: [null, null] });
+      const box = out.get(key);
+      const now = box.halves[i];
+      if (!now || (now.kind === 'drive' && kind === 'tutoring')) box.halves[i] = { kind, names: [name], label };
+      else if (now.kind === kind && !now.names.includes(name)) { now.names.push(name); if (label && !now.label) now.label = label; }
+    };
     clients.forEach((c) => (c.sessions || []).forEach((s) => {
       if (!s.start) return;
       const a = minutes(s.start);
       const b = s.end ? minutes(s.end) : a + 60;
       const away = c.place !== 'virtual';
-      for (let h = HOUR_FIRST; h <= HOUR_LAST; h++) {
-        const key = `${s.day} ${hourName(h)}`;
-        const lo = h * 60;
-        const hi = lo + 60;
-        const now = out.get(key);
-        if (a < hi && b > lo) {
-          const first = a >= lo || h === HOUR_FIRST; // the box the session starts in gets the name
-          if (now && now.kind === 'tutoring') { now.names.push(c.name); if (first && !now.label) now.label = c.name; }
-          else out.set(key, { kind: 'tutoring', names: [c.name], label: first ? c.name : '' });
-        } else if (away && ((a - DRIVE < hi && a > lo) || (b < hi && b + DRIVE > lo)) && !now) {
-          out.set(key, { kind: 'drive', names: [c.name], label: '' });
+      let named = false; // the first half hour of the session gets the name
+      for (let m = HOUR_FIRST * 60; m < (HOUR_LAST + 1) * 60; m += 30) {
+        const key = `${s.day} ${hourName(Math.floor(m / 60))}`;
+        const i = m % 60 ? 1 : 0;
+        if (a < m + 30 && b > m) {
+          mark(key, i, 'tutoring', c.name, named ? '' : c.name);
+          named = true;
+        } else if (away && ((a - DRIVE < m + 30 && a > m) || (b < m + 30 && b + DRIVE > m))) {
+          mark(key, i, 'drive', c.name, '');
         }
       }
     }));
+    out.forEach((box) => {
+      const parts = box.halves.filter(Boolean);
+      const tutoring = parts.filter((p) => p.kind === 'tutoring');
+      box.kind = tutoring.length ? 'tutoring' : 'drive';
+      box.names = [...new Set((tutoring.length ? tutoring : parts).flatMap((p) => p.names))];
+      box.label = (tutoring.find((p) => p.label) || {}).label || '';
+    });
     return out;
+  }
+  // "5–5:30 PM: driving time (Erina)\n5:30–6 PM: tutoring Erina"
+  const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  function busyText(b, h) {
+    const say = (p) => (p.kind === 'tutoring' ? `tutoring ${listText(p.names)}` : `driving time (${listText(p.names)})`);
+    const [x, y] = b.halves;
+    if (x && y && x.kind === y.kind && x.names.join() === y.names.join()) return say(x);
+    return b.halves.map((p, i) => (p ? `${rangeText(hhmm(h * 60 + i * 30), hhmm(h * 60 + i * 30 + 30))}: ${say(p)}` : ''))
+      .filter(Boolean).join('\n');
   }
   // The week grid. free: the boxes ticked; busy: busyHours(). Editable: click
   // or drag to tick (mouse), tap (touch), Space (keyboard); session boxes can't
@@ -372,8 +395,19 @@
       DAYS.forEach(([d, long]) => {
         const key = `${d} ${hourName(h)}`;
         const b = busy.get(key);
-        const face = el('span', null, b && b.kind === 'tutoring' && b.label ? b.label.split(/[\s,&]/)[0] : null);
-        const what = b ? (b.kind === 'tutoring' ? `tutoring ${listText(b.names)}` : `driving time (${listText(b.names)})`) : '';
+        const first = (n) => n.split(/[\s,&]/)[0];
+        // The whole hour the same (all tutoring or all driving): one color.
+        // Otherwise each half hour its own color (a stripe), so a 5:30 session
+        // shows its driving time in the 5:00–5:30 half.
+        const halves = b ? b.halves : [null, null];
+        const whole = b && halves[0] && halves[1] && halves[0].kind === halves[1].kind;
+        const face = el('span', null, whole && b.kind === 'tutoring' && b.label ? first(b.label) : null);
+        if (b && !whole) {
+          halves.forEach((p, i) => {
+            if (p) face.append(el('i', `lead-half is-${i ? 'bottom' : 'top'} is-${p.kind}`, p.kind === 'tutoring' && p.label ? first(p.label) : null));
+          });
+        }
+        const what = b ? busyText(b, h) : '';
         const name = `${long} ${hourName(h)} to ${hourName(h + 1)}`;
         let cell;
         if (editable) {
@@ -383,17 +417,18 @@
           input.value = key;
           input.checked = picked.has(key);
           input.disabled = !!(b && b.kind === 'tutoring');
-          input.setAttribute('aria-label', what ? `${name}, ${what}` : name);
+          input.setAttribute('aria-label', what ? `${name}, ${what.replace(/\n/g, ', ')}` : name);
           cell.append(input, face);
           boxes.push(input);
         } else {
           cell = el('span', `lead-hour${picked.has(key) ? ' is-free' : ''}`);
           cell.setAttribute('role', 'img');
-          cell.setAttribute('aria-label', `${name}: ${what || (picked.has(key) ? 'free' : 'not free')}`);
+          cell.setAttribute('aria-label', `${name}: ${what.replace(/\n/g, ', ') || (picked.has(key) ? 'free' : 'not free')}`);
           cell.append(face);
         }
-        if (b) cell.classList.add(`is-${b.kind}`);
-        if (what) cell.title = what[0].toUpperCase() + what.slice(1);
+        if (b) cell.classList.add(whole ? `is-${b.kind}` : 'is-split');
+        if (b && !whole && b.kind === 'tutoring') cell.classList.add('is-part-tutoring'); // can't be ticked
+        if (what) cell.title = what.split('\n').map((t) => t.replace(/^[a-z]/, (c) => c.toUpperCase()).replace(/: ([a-z])/, (m, c) => `: ${c.toUpperCase()}`)).join('\n');
         host.append(cell);
       });
     }
@@ -443,7 +478,7 @@
       k.append(el('i', `lead-avail-swatch ${cls}`), text);
       return k;
     };
-    const kinds = new Set([...busy.values()].map((b) => b.kind));
+    const kinds = new Set([...busy.values()].flatMap((b) => (b.halves || [b]).filter(Boolean).map((p) => p.kind)));
     host.replaceChildren(key('is-free', freeText),
       ...(kinds.has('tutoring') ? [key('is-tutoring', 'Tutoring')] : []),
       ...(kinds.has('drive') ? [key('is-drive', 'Driving time (30 min before and after in-person sessions)')] : []));

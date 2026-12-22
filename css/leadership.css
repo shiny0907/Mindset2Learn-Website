@@ -1987,11 +1987,32 @@ a.lead-app-name { text-decoration: none; transition: color var(--dur); }
 .field .lead-hours .avail-cell.is-tutoring { cursor: default; }
 .lead-hours .lead-hour.is-drive > span,
 .lead-hours .avail-cell.is-drive input + span { border-color: var(--bg-gray-dark); background: var(--bg-gray-dark); }
-/* free, but right next to a session: half orange */
+/* ticked free, but the whole hour is driving time: gray with an orange edge */
 .lead-hours .lead-hour.is-drive.is-free > span,
-.lead-hours .avail-cell.is-drive input:checked + span { border-color: var(--orange); background: color-mix(in srgb, var(--orange) 45%, var(--card)); }
+.lead-hours .avail-cell.is-drive input:checked + span { border-color: var(--orange); background: var(--bg-gray-dark); }
 @media (hover: hover) and (pointer: fine) {
   .lead-hours .avail-cell.is-drive:hover input:not(:checked) + span { background: var(--yellow-soft); }
+}
+/* part of the hour taken: each half hour its own stripe (dark = tutoring, gray = driving) */
+.lead-hours .is-split > span { position: relative; }
+.lead-half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  overflow: hidden;
+  padding: 0 0.25rem;
+  font-style: normal;
+  line-height: calc(0.8rem - 1px);
+  white-space: nowrap;
+}
+.lead-half.is-top { top: 0; }
+.lead-half.is-bottom { bottom: 0; }
+.lead-half.is-tutoring { background: var(--ink); color: var(--bg); }
+.lead-half.is-drive { background: var(--bg-gray-dark); }
+.field .lead-hours .avail-cell.is-part-tutoring { cursor: default; }
+@media (hover: hover) and (pointer: fine) {
+  .lead-hours .avail-cell.is-part-tutoring:hover input + span { background: var(--card); }
 }
 .lead-avail-swatch.is-free { background: var(--orange); }
 .lead-avail-swatch.is-tutoring,
