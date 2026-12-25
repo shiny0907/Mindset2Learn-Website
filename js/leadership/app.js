@@ -483,5 +483,48 @@
     frames.set(el, requestAnimationFrame(step));
   }
 
+  // ---------- Wide tables: a sideways scroll bar that's always on screen ----------
+  // Shows only when a table is wider than its box. Drag it, or click beside it.
+  // Also tells the CSS how much of the table shows (--table-room), so an open row fits.
+  document.querySelectorAll('.lead-table-wrap').forEach((wrap) => {
+    const bar = document.createElement('div');
+    bar.className = 'lead-hbar';
+    bar.setAttribute('aria-hidden', 'true'); // mouse only: the keyboard already scrolls the table
+    bar.hidden = true;
+    bar.innerHTML = '<div class="lead-hbar-track"><div class="lead-hbar-thumb"></div></div>';
+    wrap.after(bar);
+    const track = bar.firstElementChild;
+    const thumb = track.firstElementChild;
+    const extra = () => wrap.scrollWidth - wrap.clientWidth;
+    const free = () => track.clientWidth - thumb.offsetWidth; // how far the thumb can travel
+
+    const move = () => { thumb.style.transform = `translateX(${extra() > 0 ? (wrap.scrollLeft / extra()) * free() : 0}px)`; };
+    const fit = () => {
+      wrap.style.setProperty('--table-room', `${wrap.clientWidth}px`);
+      bar.hidden = getComputedStyle(wrap).overflowX === 'visible' || extra() < 2; // phones show cards, not a table
+      if (bar.hidden) return;
+      thumb.style.width = `${Math.max(48, (wrap.clientWidth / wrap.scrollWidth) * track.clientWidth)}px`;
+      move();
+    };
+    const sizes = new ResizeObserver(fit);
+    sizes.observe(wrap);
+    sizes.observe(wrap.querySelector('table'));
+    wrap.addEventListener('scroll', move, { passive: true });
+
+    let grab = null; // where on the thumb it was grabbed
+    const to = (x) => { wrap.scrollLeft = ((x - track.getBoundingClientRect().left - grab) / free()) * extra(); };
+    track.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      e.preventDefault();
+      const t = thumb.getBoundingClientRect();
+      grab = e.target === thumb ? e.clientX - t.left : t.width / 2;
+      track.setPointerCapture(e.pointerId);
+      track.classList.add('is-dragging');
+      to(e.clientX);
+    });
+    track.addEventListener('pointermove', (e) => { if (grab !== null) to(e.clientX); });
+    track.addEventListener('lostpointercapture', () => { grab = null; track.classList.remove('is-dragging'); });
+  });
+
   window.M2L_APP = { start, avatar, team, byName, skeleton, countUp, refreshNotifications, onActivity };
 })();

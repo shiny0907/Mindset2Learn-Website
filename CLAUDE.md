@@ -118,6 +118,7 @@ The company script (`interview-emails.gs`) runs in the company Gmail, which Shin
 - **Same element, same behavior everywhere.** Example: every outlined pill button turns its border, text and icon `--orange` on hover. When changing one button, check its siblings.
 - Inputs are unfilled: page-color background with a `--line` border.
 - **Busy text goes in the button.** While an action runs, the button's own label changes ("Sending…") and it's disabled. Text under a button is only for the result (success or a real error). Public forms: `say(text, 'sending')` in `js/main.js`. Leadership: `setBusy(button, text)` in `js/leadership/auth.js`.
+- **Wide tables:** `app.js` gives every `.lead-table-wrap` a sideways scroll bar (`.lead-hbar`) that stays at the bottom of the screen, only when the table is wider than its box; an open row's details always fit the visible width (`--table-room`).
 - **Loading:** gray skeleton shapes (`M2L_APP.skeleton` in `js/leadership/app.js`), hidden for the first ~0.15 s. Never add fake waiting time. Every error path must clear the skeletons.
 - **Live updates:** new leadership pages should redraw with `M2L_APP.onActivity(fn)`, so nobody has to refresh.
 - Users aren't technical. Write labels and messages in plain words. Times are Eastern Time (`America/New_York`).
@@ -125,4 +126,4 @@ The company script (`interview-emails.gs`) runs in the company Gmail, which Shin
 
 ## Cache busting
 
-Browsers keep copies of CSS/JS files for a while. Every `leadership/*.html` page loads its CSS/JS with `?v=N` (one shared number, now 48; `tutor/index.html` uses it too). **When any leadership CSS or JS changes (including `css/styles.css`), raise `?v=` on ALL leadership pages in the same commit**, so nobody gets an old file mixed with a new page. `interview.html` has its own `?v=` on `interview.js`.
+Browsers keep copies of CSS/JS files for a while. Every `leadership/*.html` page loads its CSS/JS with `?v=N` (one shared number, now 49; `tutor/index.html` uses it too). **When any leadership CSS or JS changes (including `css/styles.css`), raise `?v=` on ALL leadership pages in the same commit**, so nobody gets an old file mixed with a new page. `interview.html` has its own `?v=` on `interview.js`.

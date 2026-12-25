@@ -816,7 +816,39 @@ html.side-collapsed .lead-nav-sub { margin-left: 0; padding-left: 0; border-left
   background: var(--card);
   box-shadow: var(--shadow-sm);
   overflow-x: auto;
+  position: relative; /* keeps the hidden labels inside, so the page never scrolls sideways */
+  scrollbar-width: none; /* .lead-hbar below shows it instead */
 }
+.lead-table-wrap::-webkit-scrollbar { display: none; }
+/* A table wider than its box: its sideways scroll bar, kept at the bottom of the
+   screen (the table's own would be below the last row). app.js makes it. */
+.lead-hbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin-top: 0.35rem;
+  padding-block: 0.25rem;
+  background: var(--bg);
+}
+.lead-hbar-track {
+  position: relative;
+  height: 0.75rem;
+  border-radius: 1rem;
+  background: var(--bg-gray);
+  box-shadow: inset 0 0 0 1px var(--line);
+  cursor: pointer;
+  touch-action: none;
+}
+.lead-hbar-thumb {
+  position: absolute;
+  inset-block: 2px;
+  left: 0;
+  border-radius: 1rem;
+  background: var(--muted);
+  transition: background-color var(--dur);
+}
+.lead-hbar-track:hover .lead-hbar-thumb,
+.lead-hbar-track.is-dragging .lead-hbar-thumb { background: var(--orange); }
 .lead-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .lead-table th {
   padding: 0.7rem 1rem;
@@ -1012,8 +1044,10 @@ th[aria-sort="descending"] .lead-sort-icon .lead-sort-down { opacity: 1; color: 
 
 .lead-table .lead-app-detail td { padding: 0; text-align: left; }
 .lead-app-slide {
-  width: 0;          /* with min-width: fills the row, without */
-  min-width: 100%;   /* changing the table's column widths */
+  position: sticky;  /* stays in view when the table scrolls sideways */
+  left: 0;
+  width: 0;          /* with min-width: as wide as the part of the table you see, */
+  min-width: min(100%, var(--table-room, 100%)); /* without changing the column widths */
   display: grid;
   grid-template-rows: 0fr;
   transition: grid-template-rows 0.3s var(--ease);
