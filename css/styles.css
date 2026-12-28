@@ -1518,13 +1518,7 @@ html.subjects-animating { overflow-anchor: none; }
 .subject-body .subject-link { justify-self: start; align-self: auto; margin-top: 1.6rem; padding-top: 0; }
 
 /* =========================================================
-   Request a Tutor page (book.html): a Careers-style intro, then the form panel
-   ========================================================= */
-.careers--families { min-height: 0; padding-bottom: 0; }
-.book { padding-block: var(--space-head) var(--section-y); }
-
-/* =========================================================
-   Job page + application form
+   Job page + application form (also the Request a Tutor page, book.html)
    ========================================================= */
 /* less top space than other pages: the back link sits in it */
 .job-page { padding-block: var(--page-top) calc(var(--section-y) * 3); } /* lots of room under Submit, so a little extra scrolling doesn't pull the footer up */

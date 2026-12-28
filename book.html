@@ -93,41 +93,51 @@
 
   <main id="main">
 
-    <!-- ============ TUTORING FOR FAMILIES (laid out like Careers) ============ -->
-    <section class="careers careers--families">
+    <!-- ============ REQUEST A TUTOR (laid out like apply-tutor.html) ============ -->
+    <section class="job-page">
       <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">Request a Tutor</span>
+        </nav>
         <header data-reveal-group>
-          <p class="eyebrow" data-split>For families</p>
-          <h1 class="page-title page-title--narrow" data-split>Find the right tutor for your child.</h1>
+          <h1 class="page-title page-title--narrow" data-split>Request a Tutor</h1>
         </header>
-
-        <ul class="job-list">
-          <li class="job-card">
-            <h2 class="job-title" data-split>One-on-One Tutoring</h2>
-            <p class="job-text" data-split data-delay="0.1">Help in reading, writing, math, science, and test prep, plus support for ADHD, dyslexia, and other learning differences. Fill out a short form and we’ll call you to learn about your child’s needs and goals. Then Mr. Robinson hand-picks the tutor who fits best, and that tutor builds a plan around your child.</p>
-            <ul class="job-meta">
-              <li><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>Pre-K through college</li>
-              <li><svg class="icon" aria-hidden="true"><use href="#i-map-pin"/></svg>Northern Virginia, Maryland, DC</li>
-              <li><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>At home, our office, or online</li>
-              <li><svg class="icon" aria-hidden="true"><use href="#i-calendar-check"/></svg>Usually once or twice a week</li>
-            </ul>
-            <a class="btn btn-primary" href="#contact" data-pop>Request a Tutor</a>
-          </li>
+        <ul class="job-meta">
+          <li><svg class="icon" aria-hidden="true"><use href="#i-map-pin"/></svg>Northern Virginia, Maryland, DC</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>At home, our office, or online</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>Pre-K through college</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-calendar-check"/></svg>Usually once or twice a week</li>
         </ul>
-      </div>
-    </section>
 
-    <!-- ============ THE FORM ============ -->
-    <section class="book" id="contact">
-      <div class="container">
-        <div class="cta-card">
-          <div class="cta-copy" data-reveal-group>
-            <p class="eyebrow" data-split>Get started</p>
-            <h2 class="section-title" data-split>Ready to see what your child can do?</h2>
-            <p class="section-sub" data-split>Tell us a little about your child. We’ll call you for a short pre-screening to learn about their needs and goals, then match them with the right tutor.</p>
+        <div class="apply-grid">
+          <div class="job-details">
+            <section>
+              <h2 class="job-subhead">About our tutoring</h2>
+              <p>One-on-one tutoring that builds confidence, not just grades. Your child’s tutor comes to your home or a spot you choose, like a library. You can also meet at our office in Fairfax or online.</p>
+            </section>
+            <section>
+              <h2 class="job-subhead">What we help with</h2>
+              <ul class="job-bullets">
+                <li>Math, reading, writing, science, and social studies</li>
+                <li>SOL, SAT, and ACT prep</li>
+                <li>Focus, organization, and study skills</li>
+                <li>ADHD, dyslexia, and other learning differences</li>
+              </ul>
+            </section>
+            <section>
+              <h2 class="job-subhead">What happens next</h2>
+              <ul class="job-bullets">
+                <li>Fill out this short form</li>
+                <li>We call you to learn about your child’s needs and goals</li>
+                <li>Mr. Robinson hand-picks the tutor who fits best</li>
+                <li>Your tutor builds a plan around your child</li>
+              </ul>
+            </section>
           </div>
 
-          <form class="cta-form" data-form="assessment" data-success="Thanks! We’ll give you a call shortly to talk about your child’s needs." action="#" method="post" novalidate>
+          <form class="apply-form" id="contact" data-form="assessment" data-success="Thanks! We’ll give you a call shortly to talk about your child’s needs." action="#" method="post" novalidate>
             <div class="form-row">
               <div class="field">
                 <label for="first-name">First Name<span class="req" aria-hidden="true">*</span></label>
