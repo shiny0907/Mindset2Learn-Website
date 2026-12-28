@@ -36,6 +36,12 @@
  * in for a day, that leader gets one "Your Google Calendar stopped
  * working" email with how to fix it.
  *
+ * Reminders (migration 034): about 30 minutes before each interview, the
+ * applicant gets a reminder with the time and the Meet link or address.
+ *
+ * Invite links (migration 035): the invite email says "Please pick a time
+ * by Monday, January 4" (7 days), and the link stops working after that day.
+ *
  * Setup for confirmations (once): Project Settings (gear) → Script
  * properties → INTERVIEW_SECRET = the value 013 showed. Then pick
  * "setupConfirmations" in the function menu → Run.
@@ -87,19 +93,34 @@ function sendInvite_(body) {
   if (MailApp.getRemainingDailyQuota() < 1) return { ok: false, error: 'quota' };
 
   const link = BOOKING_PAGE + '?t=' + encodeURIComponent(token);
+  const by = pickBy_();
   const mail = {
     to: inv.applicant_email,
     // A reschedule (migration 024) says which interview it replaces
     subject: inv.moved_from ? 'Please pick a new time for your Mindset2Learn interview' : 'Pick a time for your Mindset2Learn interview',
     name: FROM_NAME,
-    htmlBody: inviteHtml_(inv, link),
-    body: inviteText_(inv, link),
+    htmlBody: inviteHtml_(inv, link, by),
+    body: inviteText_(inv, link, by),
   };
   if (inv.sender_email) mail.replyTo = inv.sender_email;
   MailApp.sendEmail(mail);
 
   rpc_('mark_invite_emailed', { p_token: token }, jwt);
+  // The email is out, so a problem here must not look like it failed.
+  // Worst case, the link just doesn't expire.
+  try {
+    rpc_('start_invite_expiry', { p_token: token }, jwt);
+  } catch (err) {
+    console.error('Invite expiry: ' + err);
+  }
   return { ok: true };
+}
+
+/** The last day to pick a time: 7 days from today (Eastern Time), "Monday, January 4". */
+function pickBy_() {
+  const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd').split('-').map(Number);
+  const last = new Date(Date.UTC(today[0], today[1] - 1, today[2] + 7, 12)); // noon, so no time zone can shift the day
+  return Utilities.formatDate(last, 'UTC', 'EEEE, MMMM d');
 }
 
 /** Calls a Supabase function as the signed-in leader. */
@@ -171,6 +192,7 @@ function sendConfirmations() {
     sendAlerts_(secret);
     sendBookingEmails_(secret);
     sendChangeEmails_(secret);
+    sendReminders_(secret);
     sendCalendarWarnings_(secret);
     findMapPins_(secret);
   } finally {
@@ -595,6 +617,84 @@ function sendChangeEmails_(secret) {
   console.log('Sent ' + sent + ' email(s) about ' + list.length + ' change(s).');
 }
 
+// ---------- Reminder 30 minutes before (migration 034) ----------
+
+/**
+ * Emails each applicant whose interview starts in the next 35 minutes and
+ * hasn't had a reminder yet (one each). Checks run every 5 minutes, so it
+ * goes out about 30 minutes before. Runs inside sendConfirmations.
+ */
+function sendReminders_(secret) {
+  const res = UrlFetchApp.fetch(SUPABASE_URL + '/rest/v1/rpc/claim_interview_reminders', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
+    payload: JSON.stringify({ p_secret: secret }),
+    muteHttpExceptions: true,
+  });
+  if (res.getResponseCode() === 404) return; // migration 034 not run yet
+  if (res.getResponseCode() >= 300) {
+    console.error('Reminders: Supabase said ' + res.getResponseCode() + ': ' + res.getContentText());
+    return;
+  }
+  const list = JSON.parse(res.getContentText() || '[]') || [];
+  list.forEach((iv) => {
+    const mail = {
+      to: iv.applicant_email,
+      subject: 'Reminder: your Mindset2Learn interview today at ' + Utilities.formatDate(new Date(iv.starts_at), TZ, 'h:mm a'),
+      name: FROM_NAME,
+      htmlBody: reminderHtml_(iv),
+      body: reminderText_(iv),
+    };
+    if (iv.reply_to) mail.replyTo = iv.reply_to;
+    MailApp.sendEmail(mail);
+  });
+  console.log('Sent ' + list.length + ' reminder(s).');
+}
+
+function reminderHtml_(iv) {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const p = (html) => '<p style="margin:0 0 16px">' + html + '</p>';
+  const row = (k, v) => '<tr><td style="padding:6px 16px 6px 0;color:#5F5D56;vertical-align:top;white-space:nowrap">' + k +
+    '</td><td style="padding:6px 0;color:#1C1B18">' + v + '</td></tr>';
+  const virtual = iv.mode === 'virtual';
+  const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(OFFICE);
+  return '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#1C1B18;max-width:560px">' +
+    p('Hi ' + esc(iv.applicant_name) + ',') +
+    p('Just a reminder: your tutor interview with Mindset2Learn starts soon.') +
+    '<table style="border-collapse:collapse;margin:0 0 16px">' +
+    row('When', esc(whenText_(iv)) + ' (Eastern Time)') +
+    (virtual
+      ? row('Where', 'Google Meet')
+      : row('Where', esc(OFFICE) + '<br><a href="' + maps + '" style="color:#F26A1B">Open in Google Maps</a>')) +
+    '</table>' +
+    (virtual
+      ? '<p style="margin:24px 0">' +
+        '<a href="' + esc(iv.meet_url) + '" style="display:inline-block;padding:12px 28px;border-radius:999px;background:#F26A1B;color:#FFFFFF;font-weight:bold;text-decoration:none">Join Google Meet</a>' +
+        '</p>' +
+        p('When you open the link, click <b>Ask to join</b> and your interviewer will let you in.')
+      : '') +
+    p('Running late or can’t make it? Just reply to this email.') +
+    '<p style="margin:0">See you soon!<br>' + esc(iv.sender_name ? iv.sender_name : 'The Mindset2Learn team') +
+    (iv.sender_name ? '<br>' + FROM_NAME : '') + '</p>' +
+    (virtual
+      ? '<p style="margin:24px 0 0;font-size:13px;color:#5F5D56">Meet link: <a href="' + esc(iv.meet_url) + '" style="color:#5F5D56">' + esc(iv.meet_url) + '</a></p>'
+      : '') +
+    '</div>';
+}
+
+function reminderText_(iv) {
+  const virtual = iv.mode === 'virtual';
+  return 'Hi ' + iv.applicant_name + ',\n\n' +
+    'Just a reminder: your tutor interview with Mindset2Learn starts soon.\n\n' +
+    'When: ' + whenText_(iv) + ' (Eastern Time)\n' +
+    (virtual
+      ? 'Where: Google Meet, ' + iv.meet_url + '\nWhen you open the link, click "Ask to join" and your interviewer will let you in.\n\n'
+      : 'Where: ' + OFFICE + '\n\n') +
+    'Running late or can’t make it? Just reply to this email.\n\n' +
+    'See you soon!\n' + (iv.sender_name ? iv.sender_name + '\n' + FROM_NAME : 'The Mindset2Learn team');
+}
+
 // ---------- Tutor Map pins (migration 026) ----------
 
 /**
@@ -896,7 +996,7 @@ function signOff_(inv) {
   return inv.sender_name ? [inv.sender_name, FROM_NAME] : ['The Mindset2Learn team'];
 }
 
-function inviteHtml_(inv, link) {
+function inviteHtml_(inv, link, by) {
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const p = (html) => '<p style="margin:0 0 16px">' + html + '</p>';
   return '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#1C1B18;max-width:560px">' +
@@ -910,6 +1010,7 @@ function inviteHtml_(inv, link) {
     '<p style="margin:24px 0">' +
     '<a href="' + esc(link) + '" style="display:inline-block;padding:12px 28px;border-radius:999px;background:#F26A1B;color:#FFFFFF;font-weight:bold;text-decoration:none">' + (inv.moved_from ? 'Pick a new time' : 'Pick a time') + '</a>' +
     '</p>' +
+    p('Please pick a time by <b>' + esc(by) + '</b>. After that, the link stops working.') +
     p('This link is just for you, so please don’t share it. If none of the times work, reply to this email and we’ll figure something out.') +
     '<p style="margin:0">Best,<br>' + signOff_(inv).map(esc).join('<br>') + '</p>' +
     '<p style="margin:24px 0 0;font-size:13px;color:#5F5D56">If the button doesn’t work, copy this link into your browser:<br>' +
@@ -917,7 +1018,7 @@ function inviteHtml_(inv, link) {
     '</div>';
 }
 
-function inviteText_(inv, link) {
+function inviteText_(inv, link, by) {
   return 'Hi ' + inv.applicant_name + ',\n\n' +
     (inv.moved_from
       ? 'We need to move your tutor interview on ' + shortWhen_(inv.moved_from) + '. Sorry about that!\n\n' +
@@ -927,6 +1028,7 @@ function inviteText_(inv, link) {
       : 'Thanks for applying to tutor with Mindset2Learn! We’d love to meet you.\n\n' +
         'Please pick a time for a 45-minute interview. You can meet us in person at our Fairfax office or virtually on Google Meet.\n\n' +
         'Pick a time: ' + link + '\n\n') +
+    'Please pick a time by ' + by + '. After that, the link stops working.\n\n' +
     'This link is just for you, so please don’t share it. If none of the times work, reply to this email and we’ll figure something out.\n\n' +
     'Best,\n' + signOff_(inv).join('\n');
 }

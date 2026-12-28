@@ -86,6 +86,7 @@
     const { data, error } = await client.rpc('interview_slots', { p_token: token });
     if (error || !data) { show('error'); return; }
     if (data.status === 'invalid') { show('invalid'); return; }
+    if (data.status === 'expired') { show('expired'); return; } // not booked within 7 days (migration 035)
     firstName = data.name || '';
     if (data.status === 'cancelled') { showCancelled(data.rebook ? 'rebook' : 'cancelled'); return; }
     if (data.status === 'booked') {
@@ -248,6 +249,7 @@
     }
     const why = (error && error.message) || '';
     if (why.includes('invalid_link')) { show('invalid'); return; }
+    if (why.includes('link_expired')) { show('expired'); return; }
     if (why.includes('already_booked') || why.includes('not_booked')) { changing = false; load(); return; }
     if (why.includes('in_person_closed')) {
       say('In person isn’t available at that time. Pick another time, or choose Virtual.', 'error');

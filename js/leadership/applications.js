@@ -97,7 +97,7 @@
   // by email. Shows on the Invite button ("Invited", "Booked") and in the
   // opened row, so two leaders don't invite the same person.
   const loadInvites = () => client.from('interview_invites')
-    .select('applicant_id, applicant_email, sent_by, created_at, used_at, revoked_at')
+    .select('applicant_id, applicant_email, sent_by, created_at, used_at, revoked_at, expires_at')
     .is('revoked_at', null)
     .order('created_at', { ascending: false });
   const loadInterviews = () => client.from('interviews')
@@ -136,6 +136,10 @@
     return `${ET_WHEN.format(s)}, ${ET_TIME.format(s)} · ${iv.mode === 'virtual' ? 'Virtual' : 'In person'} · ${cap(roles(iv))}`;
   };
   const isPast = (iv) => new Date(iv.ends_at) < new Date();
+  // An invite link stops working 7 days after its email (migration 035); empty = never
+  const expired = (inv) => Boolean(inv && !inv.used_at && inv.expires_at && new Date(inv.expires_at) <= new Date());
+  const lastDay = (inv) => ET_WHEN.format(new Date(new Date(inv.expires_at).getTime() - 1)); // it ends at midnight
+  const linkText = (inv) => (!inv.used_at && inv.expires_at ? ` · Link ${expired(inv) ? 'expired after' : 'works until'} ${lastDay(inv)}` : '');
   const invitedText = (inv) => `${ET_DAY.format(new Date(inv.created_at))} by ${byWho(inv.sent_by)}`;
   // "Today", "Yesterday", then "Dec 15" (hover shows the exact time)
   const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -581,7 +585,7 @@
     const iv = interviewFor(app);
     const interview = iv || inv
       ? facts([
-        ['Invited', inv ? invitedText(inv) : 'Yes'],
+        ['Invited', inv ? invitedText(inv) + (iv && !isPast(iv) ? '' : linkText(inv)) : 'Yes'],
         [iv && isPast(iv) ? 'Interviewed' : 'Interview', iv ? interviewText(iv) : 'Not booked yet'],
       ])
       : el('p', 'lead-app-muted', 'Not invited yet.');
@@ -693,9 +697,10 @@
 
   function inviteButton(app) {
     // A pill with a word, like "View": the envelope alone read as "send an email"
-    // Four states:
+    // Five states:
     //   Invite       never invited
     //   Invited      invited, no time picked yet: can re-send (popup warns; old link stops)
+    //   Expired      invited, but they didn't book within 7 days: can re-send
     //   Booked       an interview is coming up: no new invite (that would let them
     //                book twice); clicking opens their row, which shows the time
     //   Invite       (again) their interview is over, or the booking was cancelled;
@@ -704,16 +709,17 @@
     const iv = interviewFor(app);
     const upcoming = iv && !isPast(iv) ? iv : null;
     const waiting = !upcoming && inv && !inv.used_at ? inv : null; // invited, not booked
+    const late = expired(waiting); // their link ran out
     const again = !upcoming && !waiting && (iv || inv);
     const btn = el('button', 'lead-resume lead-row-invite');
     btn.type = 'button';
     const ENVELOPE = '<path d="M3 6h18v12H3z"/><path d="m3 7 9 6 9-6"/>';
     const CHECK = '<path d="m5 12.5 4.5 4.5L19 7.5"/>';
-    btn.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${upcoming || waiting ? CHECK : ENVELOPE}</svg>`;
-    btn.append(upcoming ? 'Booked' : waiting ? 'Invited' : 'Invite'); // short words keep the rows tidy
-    btn.classList.toggle('is-done', Boolean(upcoming || waiting));
+    btn.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${upcoming || (waiting && !late) ? CHECK : ENVELOPE}</svg>`;
+    btn.append(upcoming ? 'Booked' : late ? 'Expired' : waiting ? 'Invited' : 'Invite'); // short words keep the rows tidy
+    btn.classList.toggle('is-done', Boolean(upcoming || (waiting && !late)));
     const status = upcoming ? `Interview ${interviewText(upcoming)}`
-      : waiting ? `Invited ${invitedText(waiting)}, not booked yet`
+      : waiting ? `Invited ${invitedText(waiting)}, not booked yet${linkText(waiting)}`
         : iv ? `Interviewed ${interviewText(iv)}` : '';
     if (status) btn.dataset.tip = status;
 
@@ -730,7 +736,9 @@
     btn.addEventListener('click', () => {
       inviting = app;
       ivTitle.textContent = waiting || again ? `Invite ${firstName(app)} again?` : `Invite ${firstName(app)} to an interview?`;
-      ivText.textContent = waiting
+      ivText.textContent = late
+        ? `${firstName(app)}’s link expired after ${lastDay(waiting)}, and they hadn’t booked. A new invite emails ${app.email} a fresh link.`
+        : waiting
         ? `${cap(byWho(waiting.sent_by))} already invited ${firstName(app)} on ${ET_DAY.format(new Date(waiting.created_at))}. A new invite emails ${app.email} a fresh link, and the old link stops working.`
         : iv
           ? `${firstName(app)} had an interview on ${ET_WHEN.format(new Date(iv.starts_at))}. A new invite emails ${app.email} a link to book another time.`

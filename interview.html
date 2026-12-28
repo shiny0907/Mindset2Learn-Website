@@ -190,6 +190,13 @@
           <p class="section-sub">It may have been replaced by a newer invite. Check your email for the latest one, or reply to your invite email and we’ll send you a new link.</p>
         </div>
 
+        <!-- Not booked within 7 days (migration 035) -->
+        <div class="iv-message" data-iv-state="expired" hidden>
+          <p class="eyebrow">Tutor interview</p>
+          <h1 class="page-title">This link has expired</h1>
+          <p class="section-sub">Still interested? Just reply to your invite email and we’ll send you a new link.</p>
+        </div>
+
         <!-- Couldn't reach the server -->
         <div class="iv-message" data-iv-state="error" hidden>
           <p class="eyebrow">Tutor interview</p>
@@ -269,7 +276,7 @@
   <script src="/js/main.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous" defer></script>
   <script src="/js/leadership/config.js" defer></script>
-  <script src="/js/interview.js?v=7" defer></script> <!-- bump v= when this script changes, so browsers never mix an old copy with new HTML -->
+  <script src="/js/interview.js?v=8" defer></script> <!-- bump v= when this script changes, so browsers never mix an old copy with new HTML -->
   <!-- Cloudflare Web Analytics (cookie-free visitor stats) -->
   <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "49812268f6d94f899c4c43f275f93ea6"}'></script>
 </body>
