@@ -10,6 +10,10 @@
 --   If they're already on the list (same application, or same email), that
 --   tutor is linked instead, and moved back to Current if they were Past.
 --   Setting the status to something else later leaves the tutor alone.
+-- • Their address starts as the town they gave ("Herndon, VA"), so they
+--   get a map pin near home right away (the company script looks it up
+--   within 5 minutes). Typing their street address later replaces it.
+--   An address already on the list is never overwritten.
 -- • "Can take more clients" can now be not set yet (null): new tutors
 --   start that way, and the Tutors page shows "Not set yet".
 -- =========================================================
@@ -88,7 +92,8 @@ begin
   if found_id is not null then
     update public.tutors
     set application_id = coalesce(application_id, new.id),
-        status = 'current'
+        status = 'current',
+        address = coalesce(address, nullif(left(trim(coalesce(new.town, '')), 300), ''))
     where id = found_id;
     return new;
   end if;
@@ -101,12 +106,13 @@ begin
   into all_grades
   from (select distinct unnest(private.grade_range(new.math_grades) || private.grade_range(new.reading_grades)) as g) x;
 
-  insert into public.tutors (name, email, phone, subjects, grades, taking_clients, status, notes, application_id)
+  insert into public.tutors (name, email, phone, address, subjects, grades, taking_clients, status, notes, application_id)
   values (
     left(trim(concat_ws(' ', trim(new.first_name), trim(new.last_name))), 200),
     nullif(left(trim(coalesce(new.email, '')), 254), ''),
     case when length(digits) = 10 then substr(digits, 1, 3) || '-' || substr(digits, 4, 3) || '-' || substr(digits, 7)
          else nullif(left(trim(coalesce(new.phone, '')), 100), '') end,
+    nullif(left(trim(coalesce(new.town, '')), 300), ''), -- town for now, so the map has a pin
     nullif(left((
       select string_agg(s, ', ' order by first_at)
       from (select private.tutor_subject(x) as s, min(o) as first_at
