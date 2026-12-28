@@ -9,7 +9,7 @@
 
   const NS = 'http://www.w3.org/2000/svg';
   const SERIES = [
-    { key: 'tutors', label: 'Tutors', color: 'var(--orange)' },
+    { key: 'tutors', label: 'Active tutors', color: 'var(--orange)' },
     { key: 'clients', label: 'Clients', color: 'var(--chart-blue)' },
   ];
   const PAD = { top: 12, right: 12, bottom: 28, left: 34 };
@@ -121,7 +121,7 @@
     tip.className = 'm2l-chart-tip';
     tip.hidden = true;
     host.tabIndex = 0;
-    host.setAttribute('aria-label', 'Tutors and clients over time. Use the left and right arrow keys to read each day.');
+    host.setAttribute('aria-label', 'Active tutors and clients over time. Use the left and right arrow keys to read each day.');
     host.replaceChildren(svg, tip);
 
     let geo = null; // positions from the last draw, for hovering
@@ -212,7 +212,7 @@
 
       geo = { sx, sy, x0, x1, guide, dots };
       const last = shown[shown.length - 1];
-      svg.setAttribute('aria-label', `On ${fmtFull.format(last.t)}: ${last.tutors} tutors and ${last.clients} clients.`);
+      svg.setAttribute('aria-label', `On ${fmtFull.format(last.t)}: ${last.tutors} active tutors and ${last.clients} clients.`);
       showActive(active);
     }
 
