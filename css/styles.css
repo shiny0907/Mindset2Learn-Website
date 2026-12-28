@@ -1518,10 +1518,10 @@ html.subjects-animating { overflow-anchor: none; }
 .subject-body .subject-link { justify-self: start; align-self: auto; margin-top: 1.6rem; padding-top: 0; }
 
 /* =========================================================
-   Get Started page (just the form panel)
+   Request a Tutor page (book.html): a Careers-style intro, then the form panel
    ========================================================= */
-/* The panel has its own padding, so it only needs a small gap under the header */
-.book { padding-block: clamp(1rem, 2.5vw, 2rem) var(--section-y); }
+.careers--families { min-height: 0; padding-bottom: 0; }
+.book { padding-block: var(--space-head) var(--section-y); }
 
 /* =========================================================
    Job page + application form
