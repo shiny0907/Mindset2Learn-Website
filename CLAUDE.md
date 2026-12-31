@@ -90,7 +90,7 @@ All four are "leaders" with /leadership accounts. Leaders other than Shining are
 
 ### Next, in order
 1. **Fill in the rest of the tutors' subjects and grades** on the Tutors page. The 5 who applied on the site were filled in from their applications on 2026-12-21 (one had no grades); the 5 with no application still need them by hand. Also Jerome's address if he should be on the map.
-2. **Tutor accounts**: make the 6 tutors who aren't leaders an account in Supabase (Caleb, Hannah, Joe, Joycelyn, Matt, Sharnice), then email them how to sign in.
+2. **Tutor accounts**: make the 5 tutors who aren't leaders an account in Supabase (Caleb, Hannah, Joe, Matt, Sharnice; Joycelyn left: off the About page and moved to Past tutors 2026-12-30), then email them how to sign in.
 3. **Later**: tutor self sign-up (needs custom email sending), tutor zones on the map.
 
 ### Open questions (ask Shining when relevant)
