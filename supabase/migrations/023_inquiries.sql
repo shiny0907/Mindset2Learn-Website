@@ -8,13 +8,14 @@
 --   • a notification for every new inquiry ("NAME reached out")
 --   • inquiry_views: seen/unseen per leader, like Applications (018)
 -- Like Applications: a notification (which counts toward the number on
--- Notifications), no number on the Inquiries tab itself, and no email
--- (decided 2026-12-20).
+-- Notifications) and no number on the Inquiries tab itself. The email to
+-- leaders is in 036.
 -- Statuses: New, Called, Became client, Not a fit. Just a list of the
 -- families' responses: nothing goes on a calendar.
 -- (It's a free consultation; we never say "assessment".)
 --
--- Safe to run more than once.
+-- Already run. Don't run it again: 024, 025, 031 and 032 added more
+-- notification kinds, and this file's shorter list would undo that.
 -- =========================================================
 
 create table if not exists public.inquiries (
@@ -30,7 +31,6 @@ create table if not exists public.inquiries (
   status       text not null default 'New',
   notes        text              -- shared notes for the whole team
 );
-alter table public.inquiries drop column if exists notified_at; -- an email was planned, then dropped
 
 create index if not exists inquiries_created_at_idx on public.inquiries (created_at desc);
 
@@ -166,8 +166,5 @@ create trigger on_inquiry_received
   after insert on public.inquiries
   for each row
   execute function public.log_new_inquiry();
-
--- No "New family inquiry" email (it was planned, then dropped)
-drop function if exists public.claim_inquiry_alerts(text);
 
 drop function if exists public.unseen_inquiries(); -- a tab number was tried, then dropped
