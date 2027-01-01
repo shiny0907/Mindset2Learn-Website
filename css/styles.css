@@ -1045,6 +1045,9 @@ main {
   box-shadow: var(--shadow);
 }
 .founder-media img { object-position: center 30%; }
+/* About Us: every portrait has the same yellow frame */
+.founder-media,
+.team-photo { border: 3px solid var(--yellow); }
 .founder-bio { color: var(--muted); font-size: 1.0625rem; }
 /* bio at the top, specialization pinned to the bottom (level with the photo) */
 .founder-side {
